@@ -23,6 +23,9 @@ const clip = (s, n) => {
   return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : t;
 };
 
+// Fingerprint of a card's content, identical to the one in api/light.js. The share link carries it as ?v=…
+const fingerprint = (t) => { let x = 2166136261; for (let i = 0; i < t.length; i++) { x ^= t.charCodeAt(i); x = Math.imul(x, 16777619); } return (x >>> 0).toString(36); };
+
 // tiny element helper (no JSX needed)
 const h = (style, children) => ({ type: 'div', props: { style: { display: 'flex', ...style }, children } });
 
@@ -144,6 +147,16 @@ export default async function handler(req) {
     if (!/^[a-z0-9]{6,16}$/.test(id)) return fallback();
     const d = await fetchLight(id);
     if (!d) return fallback();
+    // Only the current version of a card is drawn. A missing, old or made-up ?v= is sent to the right one
+    // (a cheap redirect, never a new drawing), so nobody can force fresh renders by changing ?v=.
+    const q = new URL(req.url).searchParams, got = q.get('v');
+    const v = fingerprint([d.color, d.name, d.msg, d.country].join('|'));
+    // Any other parameter would be a separate cache entry (= a fresh drawing), so it goes to the canonical link too.
+    // The canonical link has nothing but ?v, so it can't redirect again (no ?v at all = an old link: drawn as before).
+    const extra = [...q.keys()].some((k) => k !== 'id' && k !== 'v');
+    if ((got !== null && got !== v) || extra) {
+      return new Response(null, { status: 302, headers: { Location: `${SITE}/og/light/${id}?v=${v}`, 'Cache-Control': 'public, max-age=300, s-maxage=300' } });
+    }
     const msg = clip(d.msg, 170), name = clip(d.name, 40) || 'A BSB Army fan', where = country(d.country);
     const size = msg.length > 120 ? 34 : msg.length > 70 ? 40 : 46;
 
@@ -172,12 +185,11 @@ export default async function handler(req) {
       : h({ width: 1200, height: 630, backgroundColor: '#0B0E1C', fontFamily: 'Manrope', color: '#F0F3FA',   // picture unavailable: draw it
           backgroundImage: 'radial-gradient(circle at 26% 45%, #17284a 0%, #0f1830 40%, #0B0E1C 78%)', padding: '0 70px 0 50px', alignItems: 'center' }, [stick(d.color), words]);
 
-    // The link carries ?v=<fingerprint of the card's content> (see api/light.js), so a card can be kept for a long
-    // time: if the fan edits their light, the link changes and a new card is drawn.
-    const versioned = new URL(req.url).searchParams.has('v');
+    // With the right ?v this is the current version of the card, kept for a year: if the fan edits their light,
+    // the fingerprint (and so the link) changes and a new card is drawn.
     return new ImageResponse(tree, {
       width: 1200, height: 630, fonts: await fonts(text), emoji: 'twemoji',
-      headers: { 'Cache-Control': versioned ? 'public, max-age=86400, s-maxage=31536000, stale-while-revalidate=31536000, immutable'
+      headers: { 'Cache-Control': got === v ? 'public, max-age=86400, s-maxage=31536000, stale-while-revalidate=31536000, immutable'
                                             : 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800' },
     });
   } catch (e) {
