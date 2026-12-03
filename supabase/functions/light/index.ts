@@ -5,6 +5,7 @@
 //   • optional Cloudflare Turnstile bot check (when TURNSTILE_SECRET is set)
 //   • one lightstick per device (an anonymous random id the browser keeps)
 //   • at most 3 a day per connection, and no duplicate or near-copy messages (checked in the database)
+//   • optional referral (Top Sharers): the /light/<id> link that brought the fan, validated in the database
 // IP addresses and device ids are only stored as salted hashes.
 //
 // Secrets (shared with the contact function — nothing new to add):
@@ -48,6 +49,9 @@ Deno.serve(async (req) => {
 
   // shape checks (the database checks every field again)
   const id = str(b.id, 16), device = str(b.device, 64), token = str(b.token, 64), country = str(b.country, 2);
+  // the lightstick whose shared link brought this fan (optional; the database checks it and ignores anything odd)
+  const rawRef = String(b.ref ?? '');
+  const ref = /^[a-z0-9]{6,16}$/.test(rawRef) && rawRef !== id ? rawRef : '';
   const color = b.color === 'white' ? 'white' : 'blue';
   const lon = Number(b.lon), lat = Number(b.lat), since = Number(b.since);
   if (!/^[a-z0-9]{6,16}$/.test(id) || !/^[a-z0-9]{16,64}$/.test(device) || token.length < 16 || !/^[A-Z]{2}$/.test(country)
@@ -67,11 +71,18 @@ Deno.serve(async (req) => {
   }
 
   const db = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } });
-  const { data, error } = await db.rpc('light_stick', {
+  const args = {
     p_id: id, p_color: color, p_name: str(b.name, 40), p_country: country, p_city: str(b.city, 60), p_since: since,
     p_msg: str(b.msg, 500), p_lon: lon, p_lat: lat, p_token: token,
     p_ip_hash: await sha256('ip:' + ip + SALT), p_device_hash: await sha256('device:' + device + SALT),
-  });
+  };
+  // With a referral: light_stick_ref (Top Sharers). If that function isn't installed (yet, or after a
+  // rollback), light exactly as before — a referral must never stop anyone from lighting.
+  let { data, error } = ref ? await db.rpc('light_stick_ref', { ...args, p_ref: ref }) : await db.rpc('light_stick', args);
+  if (ref && error && (error.code === 'PGRST202' || /light_stick_ref/.test(error.message || ''))) {
+    console.warn('light_stick_ref unavailable, lighting without referral');
+    ({ data, error } = await db.rpc('light_stick', args));
+  }
   if (error) {
     console.error('light_stick failed', error);
     return reply({ ok: false, error: /required|invalid/.test(error.message || '') ? 'invalid' : 'server' }, /required|invalid/.test(error.message || '') ? 400 : 500, h);

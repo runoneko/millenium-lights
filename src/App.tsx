@@ -14,6 +14,7 @@ import { achieved, dueCelebration, Due, markSeen, milestoneFor, milestoneFromUrl
 import { fmt, LS, reducedMotion, shownAt } from './lib/util';
 import { Mode, resolveMode } from './lib/palette';
 import { lightIdFromUrl, syncRoute } from './lib/route';
+import { captureRef } from './lib/ref';
 import { DET, LightPoint, mine, store } from './lib/store';
 import { toast } from './lib/toast';
 import { startAnalytics, track } from './lib/analytics';
@@ -57,6 +58,8 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
     setPanel(p); setOpen(true); setPanelKey((k) => k + 1);
   }, []);
   useEffect(() => { startAnalytics(); }, []);
+  // Top Sharers: did this visit start from someone's shared /light/<id> link? (runs before the address bar changes)
+  useEffect(() => { captureRef(lightIdFromUrl(), mine.all().length > 0); }, []);
   const close = useCallback(() => {
     setOpen(false); setSelected(null);
     map.current?.ease(false);
@@ -220,8 +223,8 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
 
       <main className="ui" id="main">
         <header className="top">
-          <p className="eyebrow">BACKSTREET BOYS</p>
-          <h1>Millennium Lights</h1>
+          <p className="eyebrow" translate="no">BACKSTREET BOYS</p>
+          <h1 translate="no">Millennium Lights</h1>
         </header>
         <div className="mapbox" id="mapbox">
           {note ? <p className="mapnote">{note}</p> : null}
@@ -232,7 +235,7 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
           </div>
         </div>
         <footer className="bottom">
-          <p className="tag">Larger than life. Brighter together.</p>
+          <p className="tag" translate="no">Larger than life. Brighter together.</p>
           <button className="primary" id="bLight" onClick={() => show({ kind: 'form' })}>Light your lightstick</button>
           <div className="sec">
             <button className="ghost" onClick={() => show({ kind: 'explore' })}>Explore lights</button>

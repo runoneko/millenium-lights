@@ -3,9 +3,9 @@ import { useApp } from '../AppContext';
 import { LightStick } from '../components/LightStick';
 import { SheetHead } from '../components/Sheet';
 import { cname } from '../lib/countries';
-import { details, isDetail, LightDetail, LightPoint, mine as mineStore, store } from '../lib/store';
+import { details, isDetail, LightDetail, LightPoint, mine as mineStore, Spark, store } from '../lib/store';
 import { toast } from '../lib/toast';
-import { dateStr } from '../lib/util';
+import { dateStr, fmt } from '../lib/util';
 import { milestoneFor, ordinal } from '../lib/milestones';
 
 export function LightPanel({ light, mine }: { light: LightPoint; mine?: boolean }) {
@@ -52,6 +52,7 @@ export function LightPanel({ light, mine }: { light: LightPoint; mine?: boolean 
             ✦ You lit our {ordinal(milestoneFor(d.id)!.threshold)} light — see your milestone card
           </button>
         ) : null}
+        {canEdit ? <Sparks id={d.id} onShare={() => open({ kind: 'share', light: d })} /> : null}
         <div className="acts">
           <button className="ghost" onClick={() => open({ kind: 'share', light: d })}>Share</button>
           {canEdit
@@ -65,5 +66,43 @@ export function LightPanel({ light, mine }: { light: LightPoint; mine?: boolean 
         </p>
       </div>
     </>
+  );
+}
+
+/**
+ * Top Sharers, for the owner only: how many new lights their shared link inspired (always, whether or not they
+ * take part in the public ranking), and the choice to take part in it. Hidden if it can't be loaded (the rest of the panel never waits for it).
+ */
+function Sparks({ id, onShare }: { id: string; onShare: () => void }) {
+  const [s, setS] = useState<Spark | null>(null);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    let live = true;
+    store.mySparks(mineStore.all()).then((a) => { if (live) setS(a.find((x) => x.id === id) || null); }).catch(() => { /* optional */ });
+    return () => { live = false; };
+  }, [id]);
+  if (!s) return null;
+  const token = mineStore.all().find((x) => x.id === id)?.token || '';
+  const toggle = async (on: boolean) => {
+    setSaving(true); setS({ ...s, public: on });
+    try { if (!(await store.setSharerPublic(id, token, on))) throw 0; toast(on ? 'You’re in Top Sharers. It can take up to 5 minutes to show.' : 'You’ve left Top Sharers. Your name disappears within 5 minutes.'); }
+    catch { setS({ ...s, public: !on }); toast('Could not save that. Try again later.'); }
+    setSaving(false);
+  };
+  if (!s.inspired) return (
+    <p className="inspired">
+      Every fan who lights a lightstick from your shared link will be counted here.{' '}
+      <button className="link" onClick={onShare}>Share your light</button>
+    </p>
+  );
+  return (
+    <div className="inspired">
+      <p>✦ Because of you, <b>{fmt(s.inspired)}</b> more {s.inspired === 1 ? 'light is' : 'lights are'} shining around the world.</p>
+      <button className="link" onClick={onShare}>Share your light again</button>
+      <label className="toggle">
+        <input type="checkbox" checked={s.public} disabled={saving} onChange={(e) => toggle(e.target.checked)} />
+        Take part in Top Sharers (shows my name)
+      </label>
+    </div>
   );
 }

@@ -151,7 +151,7 @@ summary{cursor:pointer;color:var(--ink2);font-size:14px}
 details p{font-size:14px;color:#c0cde4;margin:8px 0 0}
 .seg{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:999px;border:1px solid var(--line);margin:12px 0}
 .seg button{height:34px;border-radius:999px;font-size:13px;color:var(--ink2)}
-.seg button[aria-checked=true]{background:rgba(146,169,207,.18);color:var(--ink)}
+.seg button[aria-checked=true],.seg button[aria-selected=true]{background:rgba(146,169,207,.18);color:var(--ink)}
 .shot{display:block;margin:0 auto;max-width:100%;max-height:44dvh;border-radius:14px;border:1px solid var(--line)}
 /* ceremony */
 .cer{position:fixed;inset:0;z-index:20;display:none;place-items:center;background:radial-gradient(60% 50% at 50% 45%,rgba(17,27,48,.92),rgba(7,9,18,.96));opacity:0;transition:opacity .35s}
@@ -227,6 +227,9 @@ h1{text-transform:uppercase}
 @keyframes msp{0%,100%{opacity:0;transform:translateY(6px)}45%{opacity:.75}70%{opacity:.35;transform:translateY(-8px)}}
 .ms-social{display:flex;justify-content:center;gap:18px;margin:14px 0 0;font-size:14px}
 .ms-social a{color:#bcd2f0;text-decoration:none;border-bottom:1px solid rgba(188,210,240,.35)}
+.inspired{margin:14px 0 0;padding:10px 14px;border-radius:14px;border:1px solid rgba(233,243,255,.18);background:linear-gradient(90deg,rgba(98,188,255,.10),rgba(233,243,255,.05));color:#c9d5ea;font-size:14px}
+.inspired p{margin:0 0 6px;color:#e9f3ff}
+.inspired .toggle{margin-top:8px}
 .ms-badge{display:block;width:100%;margin:14px 0 0;padding:10px 14px;border-radius:14px;border:1px solid rgba(233,243,255,.28);background:linear-gradient(90deg,rgba(98,188,255,.14),rgba(233,243,255,.08));color:#e9f3ff;font-size:14px;text-align:left}
 .hl.special i{border-color:#e9f3ff;box-shadow:0 0 22px #62BCFF;width:76px;height:76px;left:-38px;top:-38px}
 .hl.special i:nth-child(2){border-color:#62BCFF;box-shadow:0 0 22px #e9f3ff}
