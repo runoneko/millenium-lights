@@ -24,7 +24,7 @@ export function NewsPanel() {
           </li>
           <li>
             <b>A hidden piano</b>
-            <span>A little white grand piano is hiding somewhere in the world, in a different city every day. Zoom in close… you might just find it.</span>
+            <span>Kevin’s white grand piano is hiding somewhere in the world, in a different city every day. Zoom in close… you might just find it.</span>
           </li>
           <li>
             <b>FAQ</b>
