@@ -11,6 +11,7 @@ import { toast } from '../lib/toast';
 import { LS, rid } from '../lib/util';
 import { loadWorld, placeInCity } from '../lib/world';
 import { CityHit, lookupCity, searchCities } from '../lib/geocode';
+import { clearRef, current as currentRef } from '../lib/ref';
 
 type Draft = { color: Color; name: string; country: string; city: string; since: string; msg: string; cityPos?: CityHit | null };
 const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
@@ -100,7 +101,7 @@ function LightForm() {
     else { track('city-search-down'); setBusy(false); setErr({ city: 'We couldn’t look up your city just now. Please try again in a minute — or pick it from the suggestions.' }); refs.city.current?.focus(); return; }
     const doc = { id, color: draft.color, name: name.slice(0, 40), country: draft.country, city: city.slice(0, 60), since, msg: msg.slice(0, 500), at: Date.now(), lon: +lon.toFixed(4), lat: +lat.toFixed(4) };
     let status: string;
-    try { status = await store.light(doc, token, deviceId(), bot.current?.token() || ''); }
+    try { status = await store.light(doc, token, deviceId(), bot.current?.token() || '', currentRef()); }
     catch { setBusy(false); bot.current?.reset(); setErr({ all: 'Your lightstick could not be saved. Please try again.' }); return; }
     const problems: Record<string, string> = {
       already_lit: 'This device has already lit a lightstick. Each fan lights one — find yours with “Find my lightstick”.',
@@ -112,6 +113,7 @@ function LightForm() {
     if (problems[status]) { track('lightstick-blocked', { reason: status }); setBusy(false); bot.current?.reset(); setErr({ all: problems[status] }); return; }
     const st = status === 'published' ? 'published' : 'pending';
     track('lightstick-lit', { color: doc.color, country: doc.country });
+    clearRef();   // a referral is used once
     mine.set([...mine.all(), { id, token, at: doc.at }]);
     if (st === 'published') DET.set(id, { ...doc, status: st });
     LS.set('ml_draft', { ...draft, msg: '' });

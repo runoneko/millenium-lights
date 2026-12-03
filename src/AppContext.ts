@@ -21,6 +21,8 @@ export type Panel =
   | { kind: 'milestone-mine'; t: number; id: string }
   | { kind: 'edit'; id: string }
   | { kind: 'countries'; period?: 'all' | 'day' }
+  | { kind: 'sharers' }
+  | { kind: 'news' }
   | { kind: 'cshare'; period: 'all' | 'day' }
   | { kind: 'mshare'; t: number; light: LightDetail | null; link?: boolean };
 

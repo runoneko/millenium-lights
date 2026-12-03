@@ -8,9 +8,24 @@ export type LightDetail = LightPoint & { name: string; city: string; since: numb
 export type StatusOnly = { id: string; status: string };
 export type NewLight = Omit<LightDetail, 'status'>;
 export type MilestoneRec = { threshold: number; at: number; until: number };
+export type Spark = { id: string; inspired: number; public: boolean };
+export type Sharer = { id: string | null; name: string | null; country: string; count: number };
 
 let sb: any = null;
-export const DET = new Map<string, LightDetail>();   // details cache
+// Details cache. Entries expire after 10 minutes (the same rhythm as the full refresh of the map points),
+// and the full refresh also drops any light that is no longer on the map (removed, hidden or banned).
+class DetailCache extends Map<string, LightDetail> {
+  private at = new Map<string, number>();
+  set(id: string, d: LightDetail) { this.at.set(id, Date.now()); return super.set(id, d); }
+  get(id: string) { return this.has(id) ? super.get(id) : undefined; }
+  has(id: string) {
+    const t = this.at.get(id);
+    if (t !== undefined && Date.now() - t > 10 * 60_000) { this.delete(id); return false; }
+    return super.has(id);
+  }
+  delete(id: string) { this.at.delete(id); return super.delete(id); }
+}
+export const DET = new DetailCache();
 
 const pick = (d: any): LightDetail => ({
   id: String(d.id), color: d.color === 'white' ? 'white' : 'blue', name: String(d.name || '').slice(0, 40), country: String(d.country || ''),
@@ -50,12 +65,12 @@ export const store = {
   },
   // light a stick through the "light" Edge Function, which enforces one lightstick per person.
   // Returns 'published' | 'pending' | 'already_lit' | 'rate_limited' | 'duplicate' | 'similar' | 'bot_check'.
-  async light(doc: NewLight, token: string, device: string, turnstile = ''): Promise<string> {
+  async light(doc: NewLight, token: string, device: string, turnstile = '', ref = ''): Promise<string> {
     if (sb) {
       const r = await fetch(CONFIG.SUPABASE_URL.replace(/\/$/, '') + '/functions/v1/light', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', apikey: CONFIG.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + CONFIG.SUPABASE_ANON_KEY },
-        body: JSON.stringify({ ...doc, token, device, turnstile }),
+        body: JSON.stringify({ ...doc, token, device, turnstile, ...(ref ? { ref } : {}) }),
       });
       const out = await r.json().catch(() => ({}));
       if (r.ok && out.ok) return out.status;
@@ -140,16 +155,63 @@ export const store = {
     Object.assign(d, { name: f.name, city: f.city, msg: f.msg, lon: +f.lon.toFixed(4), lat: +f.lat.toFixed(4), status });
     LS.set('ml_local', a); return status;
   },
+  // Top Sharers. How many lights each of MY lightsticks inspired (needs the private key; never public).
+  // Kept for 5 minutes on this device so reopening my light doesn't ask Supabase again.
+  async mySparks(own: { id: string; token?: string }[], fresh = false): Promise<Spark[]> {
+    const withKey = own.filter((m) => m.token).slice(-20);
+    if (!withKey.length || !sb) return [];
+    const key = 'ml_sparks', c = LS.get<{ at: number; ids: string; list: Spark[] } | null>(key, null), ids = withKey.map((m) => m.id).join(',');
+    if (!fresh && c && c.ids === ids && Date.now() - c.at < 5 * 60e3) return c.list;
+    const { data, error } = await sb.rpc('my_sparks', { p_ids: withKey.map((m) => m.id), p_tokens: withKey.map((m) => m.token) });
+    if (error) throw error;
+    const list = (data || []).map((s: any) => ({ id: String(s.id), inspired: Math.max(0, +s.inspired || 0), public: !!s.public }));
+    LS.set(key, { at: Date.now(), ids, list }); return list;
+  },
+  async setSharerPublic(id: string, token: string, on: boolean): Promise<boolean> {
+    if (!sb) return false;
+    const { data, error } = await sb.rpc('set_sharer_public', { p_id: id, p_token: token, p_on: on });
+    if (error) throw error;
+    try { localStorage.removeItem('ml_sparks'); } catch { /* ignore */ }
+    return !!data;
+  },
+  /** The 10 fans whose links inspired the most lights. From the shared 5-minute cache (/api/sharers); Supabase directly only if that fails. */
+  async topSharers(): Promise<Sharer[]> {
+    if (!sb) return [];
+    let rows: any;
+    try { rows = await cached('/api/sharers'); }
+    catch { const { data, error } = await sb.rpc('top_sharers'); if (error) throw error; rows = data; }
+    return (Array.isArray(rows) ? rows : []).map((r: any) => ({
+      id: typeof r.id === 'string' ? r.id : null, name: typeof r.name === 'string' ? r.name.slice(0, 40) : null,
+      country: String(r.country || ''), count: Math.max(0, +r.count || 0) }));
+  },
   async report(id: string) {
     if (sb) { const { error } = await sb.rpc('report_light', { p_id: id }); if (error) throw error; return; }
     const a = LS.get<any[]>('ml_reports', []); a.push({ id, at: Date.now() }); LS.set('ml_reports', a);
   },
 };
+// One request per light at a time: if the same light is asked for again while it's loading, share the answer.
+const INFLIGHT = new Map<string, Promise<LightDetail | StatusOnly | null>>();
 export async function details(id: string): Promise<LightDetail | StatusOnly | null> {
   if (DET.has(id)) return DET.get(id)!;
-  const [d] = await store.byIds([id]);
-  if (d && d.status === 'published') DET.set(id, d as LightDetail);
-  return d || null;
+  let p = INFLIGHT.get(id);
+  if (!p) {
+    p = store.byIds([id]).then(([d]) => { if (d && d.status === 'published') DET.set(id, d as LightDetail); return d || null; })
+      .finally(() => INFLIGHT.delete(id));
+    INFLIGHT.set(id, p);
+  }
+  return p;
+}
+/** Drops cached details of lights that are no longer on the map (after a full refresh of the points). */
+export function pruneDetails(live: Set<string>) { for (const id of [...DET.keys()]) if (!live.has(id)) DET.delete(id); }
+
+// A shared /light/<id> page already carries that light's public details (written by api/light.js), so the panel
+// can open complete at once, without asking Supabase again. Read once, when the app starts in the browser.
+if (typeof document !== 'undefined') {
+  try {
+    const el = document.getElementById('ml-light');
+    const d = el && JSON.parse(el.textContent || 'null');
+    if (d && d.status === 'published' && /^[a-z0-9]{6,16}$/.test(String(d.id))) DET.set(String(d.id), pick(d));
+  } catch { /* no seed: the panel loads it as usual */ }
 }
 export const isDetail = (d: any): d is LightDetail => !!d && d.status === 'published' && 'msg' in d;
 export type Mine = { id: string; token?: string; at: number };

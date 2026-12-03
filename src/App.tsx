@@ -1,20 +1,22 @@
-import { CONFIG } from './config';
+import { CONFIG, NEWS } from './config';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppCtx, Ctx, NewDoc, Panel } from './AppContext';
 import { AboutContent } from './components/AboutContent';
 import { Ceremony, CeremonyDoc } from './components/Ceremony';
-import { InfoIcon, LocateIcon, ShareIcon, RankIcon } from './components/Icons';
+import { InfoIcon, LocateIcon, ShareIcon, RankIcon, UsersIcon } from './components/Icons';
 import { LightingMenu } from './components/LightingMenu';
 import { Sheet } from './components/Sheet';
 import { Toast } from './components/Toast';
 import { MapApi, WorldMap } from './components/WorldMap';
 import { MilestoneWave } from './components/MilestoneWave';
 import { Santa } from './components/Santa';
+import { Piano } from './components/Piano';
 import { achieved, dueCelebration, Due, markSeen, milestoneFor, milestoneFromUrl, refreshMilestones, seen } from './lib/milestones';
 import { fmt, LS, reducedMotion, shownAt } from './lib/util';
 import { Mode, resolveMode } from './lib/palette';
 import { lightIdFromUrl, syncRoute } from './lib/route';
-import { DET, LightPoint, mine, store } from './lib/store';
+import { captureRef } from './lib/ref';
+import { DET, LightPoint, mine, pruneDetails, store } from './lib/store';
 import { toast } from './lib/toast';
 import { startAnalytics, track } from './lib/analytics';
 import { PanelView, panelMeta } from './panels';
@@ -22,7 +24,7 @@ import { PanelView, panelMeta } from './panels';
 // Which sheets count as an event in the visit stats (opening a lightstick counts too, as "light-viewed").
 const TRACKED: Partial<Record<Panel['kind'], string>> = {
   form: 'form-opened', explore: 'explore-opened', find: 'find-opened', stats: 'stats-opened',
-  share: 'share-opened', contact: 'contact-opened', countries: 'countries-opened', light: 'light-viewed', group: 'group-viewed',
+  share: 'share-opened', contact: 'contact-opened', countries: 'countries-opened', sharers: 'sharers-opened', news: 'news-shown', light: 'light-viewed', group: 'group-viewed',
 };
 
 export default function App({ initialPath = '/' }: { initialPath?: string }) {
@@ -51,12 +53,38 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
 
   const lights = useMemo(() => [...points.values()].filter((l) => !hidden.has(l.id) && Number.isFinite(l.lon) && Number.isFinite(l.lat)), [points, hidden]);
   const countries = useMemo(() => new Set(lights.map((l) => l.country)).size, [lights]);
+  // The counter under the buttons: never show "0 lightsticks lit" while the map is loading. Returning visitors see
+  // the last numbers they saw straight away (updated as soon as the lights arrive); first-time visitors see the line
+  // fade in once the real numbers are there. Read after mount so the prerendered HTML hydrates cleanly.
+  const [lastSeen, setLastSeen] = useState<{ n: number; c: number } | null>(null);
+  useEffect(() => { const s = LS.get<{ n: number; c: number } | null>('ml_counts', null); if (s && s.n > 0) setLastSeen(s); }, []);
+  useEffect(() => { if (loaded && lights.length) LS.set('ml_counts', { n: lights.length, c: countries }); }, [loaded, lights.length, countries]);
+  const shown = loaded && lights.length ? { n: lights.length, c: countries } : lastSeen;
 
   const show = useCallback((p: Panel) => {
     if (TRACKED[p.kind]) track(TRACKED[p.kind]);
     setPanel(p); setOpen(true); setPanelKey((k) => k + 1);
   }, []);
   useEffect(() => { startAnalytics(); }, []);
+
+  // ---- "What's new": once per device, only for fans who have been here before ----
+  // Decided from what this browser had stored BEFORE this visit wrote anything (read during the first render).
+  const [returning] = useState(() => {
+    try { return Object.keys(localStorage).some((k) => k.startsWith('ml_') || k.startsWith('millennium-lights:')); } catch { return false; }
+  });
+  const newsDone = useRef(false);
+  useEffect(() => {
+    if (newsDone.current || !NEWS.enabled || !loaded) return;
+    const KEY = 'ml_news', mark = () => { newsDone.current = true; LS.set(KEY, NEWS.id); };
+    if (LS.get<string>(KEY, '') === NEWS.id) { newsDone.current = true; return; }
+    if (!returning) { mark(); return; }            // first visit: everything is new anyway
+    if (open || wave || cer) return;               // never on top of a panel, a celebration or the lighting ceremony
+    if (celebrating.current || explicit.current || dueCelebration()) return;   // a milestone celebration goes first
+    const t = setTimeout(() => { mark(); show({ kind: 'news' }); }, NEWS.delayMs);
+    return () => clearTimeout(t);
+  }, [loaded, open, wave, cer, returning, show]);
+  // Top Sharers: did this visit start from someone's shared /light/<id> link? (runs before the address bar changes)
+  useEffect(() => { captureRef(lightIdFromUrl(), mine.all().length > 0); }, []);
   const close = useCallback(() => {
     setOpen(false); setSelected(null);
     map.current?.ease(false);
@@ -82,7 +110,7 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
     try {
       if (full) {   // the cached list can be a few minutes old: top it up with the recent ones
         const [pts, add] = await Promise.all([store.points(), store.recentPoints().catch(() => [])]);
-        lastFull.current = Date.now(); setPoints(new Map([...pts, ...add].map((p) => [p.id, p]))); setLoaded(true);
+        lastFull.current = Date.now(); const all = new Map([...pts, ...add].map((p) => [p.id, p])); pruneDetails(new Set(all.keys())); setPoints(all); setLoaded(true);
       }
       else { const add = await store.recentPoints(); if (add.length) setPoints((m) => { const n = new Map(m); for (const p of add) n.set(p.id, p); return n; }); }
     }
@@ -217,11 +245,14 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
       {/* Christmas Easter egg (Dec 1-25 only; settings and kill switch: SANTA in src/config.ts) */}
       <Santa mode={resolveMode(mode)} busy={!!wave} project={(lon, lat) => map.current?.project(lon, lat) || null}
         center={() => map.current?.center() || null} zoom={() => map.current?.zoom() || 0} />
+      {/* Hidden all year: a little white grand piano somewhere in the world (settings: PIANO in src/config.ts) */}
+      <Piano mode={resolveMode(mode)} project={(lon, lat) => map.current?.project(lon, lat) || null}
+        center={() => map.current?.center() || null} zoom={() => map.current?.zoom() || 0} />
 
       <main className="ui" id="main">
         <header className="top">
-          <p className="eyebrow">BACKSTREET BOYS</p>
-          <h1>Millennium Lights</h1>
+          <p className="eyebrow" translate="no">BACKSTREET BOYS</p>
+          <h1 translate="no">Millennium Lights</h1>
         </header>
         <div className="mapbox" id="mapbox">
           {note ? <p className="mapnote">{note}</p> : null}
@@ -232,14 +263,16 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
           </div>
         </div>
         <footer className="bottom">
-          <p className="tag">Larger than life. Brighter together.</p>
+          <p className="tag" translate="no">Larger than life. Brighter together.</p>
           <button className="primary" id="bLight" onClick={() => show({ kind: 'form' })}>Light your lightstick</button>
           <div className="sec">
             <button className="ghost" onClick={() => show({ kind: 'explore' })}>Explore lights</button>
             <button className="ghost" onClick={() => show({ kind: 'find' })}>Find my lightstick</button>
           </div>
-          <button className="stats" aria-label={`${lights.length} lightsticks lit, ${countries} countries represented. Show details.`} onClick={() => show({ kind: 'stats' })}>
-            <b>{fmt(lights.length)}</b> lightsticks lit · <b>{fmt(countries)}</b> countries represented
+          <button className={'stats' + (shown ? ' on' : '')} aria-hidden={!shown} tabIndex={shown ? undefined : -1}
+            aria-label={shown ? `${shown.n} lightsticks lit, ${shown.c} countries represented. Show details.` : undefined}
+            onClick={() => shown && show({ kind: 'stats' })}>
+            <b>{fmt(shown?.n || 0)}</b> lightsticks lit · <b>{fmt(shown?.c || 0)}</b> countries represented
           </button>
           <p className="foot">A worldwide fan celebration of the Backstreet Boys.</p>
           {CONFIG.MAP_PROVIDER === 'maplibre' ? (<>
@@ -253,9 +286,12 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
         </footer>
       </main>
 
-      <nav className="ltools" aria-label="Top countries">
+      <nav className="ltools" aria-label="Rankings">
         <button className="rankbtn" aria-label="Top countries: where the Millennium Lights shine brightest" onClick={() => show({ kind: 'countries' })}>
           <RankIcon /><span>Top countries</span>
+        </button>
+        <button className="rankbtn" aria-label="Top sharers: the fans behind the sparks" onClick={() => show({ kind: 'sharers' })}>
+          <UsersIcon /><span>Top sharers</span>
         </button>
       </nav>
       <nav className="tools" aria-label="Site">

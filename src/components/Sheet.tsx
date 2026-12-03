@@ -45,7 +45,7 @@ export function Sheet({ open, wide, soft, live, panelKey, onClose, children }: {
   );
 }
 
-export function SheetHead({ title, sub, onClose }: { title: string; sub?: string; onClose: () => void }) {
+export function SheetHead({ title, sub, onClose }: { title: ReactNode; sub?: string; onClose: () => void }) {
   return (
     <div className="sh-h">
       <div style={{ flex: 1 }}><h2 id="shTitle">{title}</h2>{sub ? <p>{sub}</p> : null}</div>

@@ -1,5 +1,5 @@
 // Public settings. Set them as environment variables in Vercel (or a local .env file):
-//   VITE_SANTA (off = no Christmas sleigh), VITE_MAP_PROVIDER (mapbox | maplibre), VITE_MAPBOX_TOKEN (Mapbox only), VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, VITE_TURNSTILE_SITE_KEY (optional), VITE_UMAMI_WEBSITE_ID (optional)
+//   VITE_SANTA (off = no Christmas sleigh), VITE_PIANO (off = no hidden piano), VITE_MAP_PROVIDER (mapbox | maplibre), VITE_MAPBOX_TOKEN (Mapbox only), VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, VITE_TURNSTILE_SITE_KEY (optional), VITE_UMAMI_WEBSITE_ID (optional)
 const env: Record<string, string | undefined> = ((import.meta as any).env || {}) as any;
 
 export const CONFIG = {
@@ -32,6 +32,12 @@ export const ABOUT_TITLE = 'About Millennium Lights | A Backstreet Boys Fan Proj
  * Kill switch: set VITE_SANTA=off in Vercel and redeploy (or set enabled: false here).
  * Test any day of the year: open bsbarmy.com/?santa=now (appears after ~2 s, at the Christmas Eve rhythm).
  */
+// Kevin's white grand piano (permanent Easter egg): a different city every day, visible only zoomed in.
+export const PIANO = { enabled: env.VITE_PIANO !== 'off', minZoom: 9.5, size: 1, opacity: .95 };
+
+// "What's new" note, shown once per device to returning fans. Change the id to announce a new batch.
+export const NEWS = { enabled: env.VITE_NEWS !== 'off', id: '2026-12-sharers', delayMs: 2500 };
+
 export const SANTA = {
   enabled: env.VITE_SANTA !== 'off',
   month: 12, firstDay: 1, lastDay: 25,      // the visitor's own date: Dec 1-25, gone automatically from Dec 26

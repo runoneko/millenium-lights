@@ -26,6 +26,11 @@
       "source": "/about/",
       "destination": "/about",
       "permanent": true
+    },
+    {
+      "source": "/concerts/",
+      "destination": "/concerts",
+      "permanent": true
     }
   ],
   "rewrites": [

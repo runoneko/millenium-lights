@@ -160,6 +160,18 @@ When a fan types their city, the form suggests matching places in the chosen cou
 - To approve: Supabase → **Table Editor → lights** → filter `status = pending` → set `status` to `published` (or `hidden`).
 - Five reports send a light back to `pending`.
 
+## "What's new" note
+
+Returning fans (anyone whose browser already has Millennium Lights data) see a short "What's new" panel once per device, a few seconds after the map loads. It never opens on top of another panel, a milestone celebration or the lighting ceremony. First-time visitors don't see it. The text is in `src/panels/NewsPanel.tsx`. To announce the next batch, edit that list and change `NEWS.id` in `src/config.ts`. `VITE_NEWS=off` turns it off.
+
+## Hidden piano (permanent Easter egg)
+
+A tiny white grand piano with its bench, a soft blue-white glow and now and then a few floating notes. It hides in a
+different city every day (picked from the UTC date, so everyone sees the same place) and only appears when you zoom
+right in there. Tap it: "Reserved for Mr. Richardson." Nothing is fetched, stored or counted; it only draws while it's
+on screen (`src/components/Piano.tsx`). Settings in `PIANO` (`src/config.ts`); `VITE_PIANO=off` turns it off.
+Test without revealing today's spot: open `/?piano=here`, then zoom in where you are. Don't document the daily city anywhere public.
+
 ## Christmas Easter egg (Santa's sleigh)
 
 From December 1 to 25 (the visitor's own date) a small silver sleigh with three reindeer crosses the globe now and
