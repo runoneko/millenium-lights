@@ -23,8 +23,8 @@ export function NewsPanel() {
             <button className="link" onClick={go('mine', () => open({ kind: 'find' }))}>Find my lightstick</button>
           </li>
           <li>
-            <b>A hidden piano</b>
-            <span>Kevin’s white grand piano is hiding somewhere in the world, in a different city every day. Zoom in close… you might just find it.</span>
+            <b>Where in the world is Kevin’s piano?</b>
+            <span>Have you seen it on the map? Help him find it before the next tour date.</span>
           </li>
           <li>
             <b>FAQ</b>
