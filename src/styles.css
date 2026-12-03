@@ -292,4 +292,6 @@ h1{text-transform:uppercase}
 .ltools{position:fixed;top:calc(var(--safeT) + 10px);left:10px;z-index:6;display:flex;gap:2px}
 .rankbtn{display:flex;align-items:center;gap:7px;height:40px;padding:0 10px;border-radius:20px;color:var(--ink2);font-size:14px;transition:color .2s,background .2s}
 .rankbtn:hover{color:var(--ink);background:rgba(146,169,207,.12)}
+.rankbtn .ic{position:relative;display:inline-flex;font-style:normal}
+.rankbtn .dot{position:absolute;top:-1px;right:-2px;width:7px;height:7px;border-radius:50%;background:#62BCFF;box-shadow:0 0 6px rgba(98,188,255,.9)}
 @media (max-width:1199px){.rankbtn{width:40px;padding:0;justify-content:center}.rankbtn span{display:none}}

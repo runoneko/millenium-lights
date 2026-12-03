@@ -1,5 +1,5 @@
-// "What's new": a one-time note for returning fans about the newest features. Shown once per device
-// (see NEWS in src/config.ts and the effect in App.tsx). To announce the next batch, change NEWS.id and the list below.
+// "What's new": opened from its button (top left), never by itself. A small dot marks it until this device has
+// seen the latest news (see NEWS in src/config.ts). To announce the next batch, change NEWS.id and the list below.
 import { useApp } from '../AppContext';
 import { SheetHead } from '../components/Sheet';
 import { track } from '../lib/analytics';
