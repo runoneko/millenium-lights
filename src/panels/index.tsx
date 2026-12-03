@@ -15,7 +15,12 @@ import { StatsPanel } from './StatsPanel';
 
 /** Panels that leave the map interactive beside them on desktop (soft) and the wide form. */
 export function panelMeta(p: Panel) {
-  return { wide: p.kind === 'form' || p.kind === 'edit', soft: ['light', 'group', 'explore', 'area', 'published', 'milestone', 'milestone-mine'].includes(p.kind) };
+  return {
+    wide: p.kind === 'form' || p.kind === 'edit',
+    soft: ['light', 'group', 'explore', 'area', 'published', 'milestone', 'milestone-mine'].includes(p.kind),
+    // panels about lights leave the map usable: tap another light to jump straight to it, tap empty map to close
+    live: ['light', 'group', 'explore', 'area'].includes(p.kind),
+  };
 }
 
 export function PanelView({ panel }: { panel: Panel }) {

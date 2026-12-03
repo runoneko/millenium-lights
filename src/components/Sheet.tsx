@@ -2,9 +2,10 @@ import { ReactNode, useEffect, useRef, useState } from 'react';
 import { CloseIcon } from './Icons';
 import { isMobileWidth } from '../lib/util';
 
-/** Modal on desktop, bottom sheet on mobile. Stays mounted so it can slide in and out. */
-export function Sheet({ open, wide, soft, panelKey, onClose, children }: {
-  open: boolean; wide?: boolean; soft?: boolean; panelKey: string; onClose: () => void; children: ReactNode;
+/** Modal on desktop, bottom sheet on mobile. Stays mounted so it can slide in and out.
+ *  live: no blocking overlay, the map behind stays usable (e.g. jump from one light to another). */
+export function Sheet({ open, wide, soft, live, panelKey, onClose, children }: {
+  open: boolean; wide?: boolean; soft?: boolean; live?: boolean; panelKey: string; onClose: () => void; children: ReactNode;
 }) {
   const ref = useRef<HTMLElement>(null);
   const lastFocus = useRef<HTMLElement | null>(null);
@@ -29,11 +30,11 @@ export function Sheet({ open, wide, soft, panelKey, onClose, children }: {
 
   return (
     <>
-      <div className={'scrim' + (open ? ' on' : '') + (soft && !mobile ? ' soft' : '')} onClick={onClose} />
+      <div className={'scrim' + (open && !live ? ' on' : '') + (soft && !mobile ? ' soft' : '')} onClick={onClose} />
       <section
         ref={ref}
         className={'sheet' + (open ? ' on' : '') + (wide ? ' wide' : '')}
-        role="dialog" aria-modal="true" aria-labelledby="shTitle" aria-hidden={!open}
+        role="dialog" aria-modal={!live} aria-labelledby="shTitle" aria-hidden={!open}
         onTouchStart={(e) => { const b = ref.current?.querySelector('.sh-b'); if (!b || b.scrollTop <= 0) y0.current = e.touches[0].clientY; }}
         onTouchEnd={(e) => { if (y0.current != null && e.changedTouches[0].clientY - y0.current > 90) onClose(); y0.current = null; }}
       >

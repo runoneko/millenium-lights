@@ -196,7 +196,7 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
     } else show({ kind: 'pending', id: doc.id });
   };
 
-  const meta = panel ? panelMeta(panel) : { wide: false, soft: false };
+  const meta = panel ? panelMeta(panel) : { wide: false, soft: false, live: false };
   const changeMode = (m: Mode) => { setMode(m); LS.set('ml_mode', m); };
 
   return (
@@ -273,7 +273,7 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
         <AboutContent />
       </section>
 
-      <Sheet open={open} wide={meta.wide} soft={meta.soft} panelKey={String(panelKey)} onClose={close}>
+      <Sheet open={open} wide={meta.wide} soft={meta.soft} live={meta.live} panelKey={String(panelKey)} onClose={close}>
         {panel ? <PanelView key={panelKey} panel={panel} /> : null}
       </Sheet>
 
