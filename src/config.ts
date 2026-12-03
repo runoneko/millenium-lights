@@ -35,8 +35,9 @@ export const ABOUT_TITLE = 'About Millennium Lights | A Backstreet Boys Fan Proj
 // Kevin's white grand piano (permanent Easter egg): a different city every day, visible only zoomed in.
 export const PIANO = { enabled: env.VITE_PIANO !== 'off', minZoom: 9.5, size: 1, opacity: .95 };
 
-// "What's new" note, shown once per device to returning fans. Change the id to announce a new batch.
-export const NEWS = { enabled: env.VITE_NEWS !== 'off', id: '2026-12-sharers', delayMs: 2500 };
+// "What's new" button (top left). A small blue dot shows until this device opens the latest news.
+// Change the id when there's a new batch to announce, so the dot comes back for everyone.
+export const NEWS = { enabled: env.VITE_NEWS !== 'off', id: '2026-12-sharers' };
 
 export const SANTA = {
   enabled: env.VITE_SANTA !== 'off',

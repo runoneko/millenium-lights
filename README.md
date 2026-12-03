@@ -160,9 +160,9 @@ When a fan types their city, the form suggests matching places in the chosen cou
 - To approve: Supabase → **Table Editor → lights** → filter `status = pending` → set `status` to `published` (or `hidden`).
 - Five reports send a light back to `pending`.
 
-## "What's new" note
+## "What's new" button
 
-Returning fans (anyone whose browser already has Millennium Lights data) see a short "What's new" panel once per device, a few seconds after the map loads. It never opens on top of another panel, a milestone celebration or the lighting ceremony. First-time visitors don't see it. The text is in `src/panels/NewsPanel.tsx`. To announce the next batch, edit that list and change `NEWS.id` in `src/config.ts`. `VITE_NEWS=off` turns it off.
+A sparkle button at the top left, next to the two rankings, opens a short "What's new" panel. It never opens by itself, because the map is the welcome. A small blue dot marks the button until this device has opened the latest news. The text is in `src/panels/NewsPanel.tsx`. To announce the next batch, edit that list and change `NEWS.id` in `src/config.ts`, and the dot comes back for everyone. `VITE_NEWS=off` hides the button.
 
 ## Hidden piano (permanent Easter egg)
 

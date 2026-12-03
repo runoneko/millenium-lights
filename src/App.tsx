@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppCtx, Ctx, NewDoc, Panel } from './AppContext';
 import { AboutContent } from './components/AboutContent';
 import { Ceremony, CeremonyDoc } from './components/Ceremony';
-import { InfoIcon, LocateIcon, ShareIcon, RankIcon, UsersIcon } from './components/Icons';
+import { InfoIcon, LocateIcon, ShareIcon, RankIcon, SparkleIcon, UsersIcon } from './components/Icons';
 import { LightingMenu } from './components/LightingMenu';
 import { Sheet } from './components/Sheet';
 import { Toast } from './components/Toast';
@@ -24,7 +24,7 @@ import { PanelView, panelMeta } from './panels';
 // Which sheets count as an event in the visit stats (opening a lightstick counts too, as "light-viewed").
 const TRACKED: Partial<Record<Panel['kind'], string>> = {
   form: 'form-opened', explore: 'explore-opened', find: 'find-opened', stats: 'stats-opened',
-  share: 'share-opened', contact: 'contact-opened', countries: 'countries-opened', sharers: 'sharers-opened', news: 'news-shown', light: 'light-viewed', group: 'group-viewed',
+  share: 'share-opened', contact: 'contact-opened', countries: 'countries-opened', sharers: 'sharers-opened', news: 'news-opened', light: 'light-viewed', group: 'group-viewed',
 };
 
 export default function App({ initialPath = '/' }: { initialPath?: string }) {
@@ -67,22 +67,10 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
   }, []);
   useEffect(() => { startAnalytics(); }, []);
 
-  // ---- "What's new": once per device, only for fans who have been here before ----
-  // Decided from what this browser had stored BEFORE this visit wrote anything (read during the first render).
-  const [returning] = useState(() => {
-    try { return Object.keys(localStorage).some((k) => k.startsWith('ml_') || k.startsWith('millennium-lights:')); } catch { return false; }
-  });
-  const newsDone = useRef(false);
-  useEffect(() => {
-    if (newsDone.current || !NEWS.enabled || !loaded) return;
-    const KEY = 'ml_news', mark = () => { newsDone.current = true; LS.set(KEY, NEWS.id); };
-    if (LS.get<string>(KEY, '') === NEWS.id) { newsDone.current = true; return; }
-    if (!returning) { mark(); return; }            // first visit: everything is new anyway
-    if (open || wave || cer) return;               // never on top of a panel, a celebration or the lighting ceremony
-    if (celebrating.current || explicit.current || dueCelebration()) return;   // a milestone celebration goes first
-    const t = setTimeout(() => { mark(); show({ kind: 'news' }); }, NEWS.delayMs);
-    return () => clearTimeout(t);
-  }, [loaded, open, wave, cer, returning, show]);
+  // ---- "What's new": a button, never a popup (the map is the welcome). A small dot until this device has seen the latest news ----
+  const [newsUnseen, setNewsUnseen] = useState(false);   // decided in the browser only, so the pre-rendered HTML hydrates cleanly
+  useEffect(() => { setNewsUnseen(NEWS.enabled && LS.get<string>('ml_news', '') !== NEWS.id); }, []);
+  const openNews = useCallback(() => { LS.set('ml_news', NEWS.id); setNewsUnseen(false); show({ kind: 'news' }); }, [show]);
   // Top Sharers: did this visit start from someone's shared /light/<id> link? (runs before the address bar changes)
   useEffect(() => { captureRef(lightIdFromUrl(), mine.all().length > 0); }, []);
   const close = useCallback(() => {
@@ -293,6 +281,11 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
         <button className="rankbtn" aria-label="Top sharers: the fans behind the sparks" onClick={() => show({ kind: 'sharers' })}>
           <UsersIcon /><span>Top sharers</span>
         </button>
+        {NEWS.enabled ? (
+          <button className="rankbtn" aria-label={newsUnseen ? "What's new (new updates)" : "What's new"} onClick={openNews}>
+            <i className="ic"><SparkleIcon />{newsUnseen ? <b className="dot" aria-hidden="true" /> : null}</i><span>What’s new</span>
+          </button>
+        ) : null}
       </nav>
       <nav className="tools" aria-label="Site">
         <LightingMenu mode={mode} onChange={changeMode} />
