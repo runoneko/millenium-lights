@@ -12,7 +12,20 @@ export type Spark = { id: string; inspired: number; public: boolean };
 export type Sharer = { id: string | null; name: string | null; country: string; count: number };
 
 let sb: any = null;
-export const DET = new Map<string, LightDetail>();   // details cache
+// Details cache. Entries expire after 10 minutes (the same rhythm as the full refresh of the map points),
+// and the full refresh also drops any light that is no longer on the map (removed, hidden or banned).
+class DetailCache extends Map<string, LightDetail> {
+  private at = new Map<string, number>();
+  set(id: string, d: LightDetail) { this.at.set(id, Date.now()); return super.set(id, d); }
+  get(id: string) { return this.has(id) ? super.get(id) : undefined; }
+  has(id: string) {
+    const t = this.at.get(id);
+    if (t !== undefined && Date.now() - t > 10 * 60_000) { this.delete(id); return false; }
+    return super.has(id);
+  }
+  delete(id: string) { this.at.delete(id); return super.delete(id); }
+}
+export const DET = new DetailCache();
 
 const pick = (d: any): LightDetail => ({
   id: String(d.id), color: d.color === 'white' ? 'white' : 'blue', name: String(d.name || '').slice(0, 40), country: String(d.country || ''),
@@ -176,11 +189,29 @@ export const store = {
     const a = LS.get<any[]>('ml_reports', []); a.push({ id, at: Date.now() }); LS.set('ml_reports', a);
   },
 };
+// One request per light at a time: if the same light is asked for again while it's loading, share the answer.
+const INFLIGHT = new Map<string, Promise<LightDetail | StatusOnly | null>>();
 export async function details(id: string): Promise<LightDetail | StatusOnly | null> {
   if (DET.has(id)) return DET.get(id)!;
-  const [d] = await store.byIds([id]);
-  if (d && d.status === 'published') DET.set(id, d as LightDetail);
-  return d || null;
+  let p = INFLIGHT.get(id);
+  if (!p) {
+    p = store.byIds([id]).then(([d]) => { if (d && d.status === 'published') DET.set(id, d as LightDetail); return d || null; })
+      .finally(() => INFLIGHT.delete(id));
+    INFLIGHT.set(id, p);
+  }
+  return p;
+}
+/** Drops cached details of lights that are no longer on the map (after a full refresh of the points). */
+export function pruneDetails(live: Set<string>) { for (const id of [...DET.keys()]) if (!live.has(id)) DET.delete(id); }
+
+// A shared /light/<id> page already carries that light's public details (written by api/light.js), so the panel
+// can open complete at once, without asking Supabase again. Read once, when the app starts in the browser.
+if (typeof document !== 'undefined') {
+  try {
+    const el = document.getElementById('ml-light');
+    const d = el && JSON.parse(el.textContent || 'null');
+    if (d && d.status === 'published' && /^[a-z0-9]{6,16}$/.test(String(d.id))) DET.set(String(d.id), pick(d));
+  } catch { /* no seed: the panel loads it as usual */ }
 }
 export const isDetail = (d: any): d is LightDetail => !!d && d.status === 'published' && 'msg' in d;
 export type Mine = { id: string; token?: string; at: number };

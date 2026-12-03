@@ -1,4 +1,4 @@
-import { CONFIG } from './config';
+import { CONFIG, NEWS } from './config';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppCtx, Ctx, NewDoc, Panel } from './AppContext';
 import { AboutContent } from './components/AboutContent';
@@ -10,12 +10,13 @@ import { Toast } from './components/Toast';
 import { MapApi, WorldMap } from './components/WorldMap';
 import { MilestoneWave } from './components/MilestoneWave';
 import { Santa } from './components/Santa';
+import { Piano } from './components/Piano';
 import { achieved, dueCelebration, Due, markSeen, milestoneFor, milestoneFromUrl, refreshMilestones, seen } from './lib/milestones';
 import { fmt, LS, reducedMotion, shownAt } from './lib/util';
 import { Mode, resolveMode } from './lib/palette';
 import { lightIdFromUrl, syncRoute } from './lib/route';
 import { captureRef } from './lib/ref';
-import { DET, LightPoint, mine, store } from './lib/store';
+import { DET, LightPoint, mine, pruneDetails, store } from './lib/store';
 import { toast } from './lib/toast';
 import { startAnalytics, track } from './lib/analytics';
 import { PanelView, panelMeta } from './panels';
@@ -23,7 +24,7 @@ import { PanelView, panelMeta } from './panels';
 // Which sheets count as an event in the visit stats (opening a lightstick counts too, as "light-viewed").
 const TRACKED: Partial<Record<Panel['kind'], string>> = {
   form: 'form-opened', explore: 'explore-opened', find: 'find-opened', stats: 'stats-opened',
-  share: 'share-opened', contact: 'contact-opened', countries: 'countries-opened', sharers: 'sharers-opened', light: 'light-viewed', group: 'group-viewed',
+  share: 'share-opened', contact: 'contact-opened', countries: 'countries-opened', sharers: 'sharers-opened', news: 'news-shown', light: 'light-viewed', group: 'group-viewed',
 };
 
 export default function App({ initialPath = '/' }: { initialPath?: string }) {
@@ -65,6 +66,23 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
     setPanel(p); setOpen(true); setPanelKey((k) => k + 1);
   }, []);
   useEffect(() => { startAnalytics(); }, []);
+
+  // ---- "What's new": once per device, only for fans who have been here before ----
+  // Decided from what this browser had stored BEFORE this visit wrote anything (read during the first render).
+  const [returning] = useState(() => {
+    try { return Object.keys(localStorage).some((k) => k.startsWith('ml_') || k.startsWith('millennium-lights:')); } catch { return false; }
+  });
+  const newsDone = useRef(false);
+  useEffect(() => {
+    if (newsDone.current || !NEWS.enabled || !loaded) return;
+    const KEY = 'ml_news', mark = () => { newsDone.current = true; LS.set(KEY, NEWS.id); };
+    if (LS.get<string>(KEY, '') === NEWS.id) { newsDone.current = true; return; }
+    if (!returning) { mark(); return; }            // first visit: everything is new anyway
+    if (open || wave || cer) return;               // never on top of a panel, a celebration or the lighting ceremony
+    if (celebrating.current || explicit.current || dueCelebration()) return;   // a milestone celebration goes first
+    const t = setTimeout(() => { mark(); show({ kind: 'news' }); }, NEWS.delayMs);
+    return () => clearTimeout(t);
+  }, [loaded, open, wave, cer, returning, show]);
   // Top Sharers: did this visit start from someone's shared /light/<id> link? (runs before the address bar changes)
   useEffect(() => { captureRef(lightIdFromUrl(), mine.all().length > 0); }, []);
   const close = useCallback(() => {
@@ -92,7 +110,7 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
     try {
       if (full) {   // the cached list can be a few minutes old: top it up with the recent ones
         const [pts, add] = await Promise.all([store.points(), store.recentPoints().catch(() => [])]);
-        lastFull.current = Date.now(); setPoints(new Map([...pts, ...add].map((p) => [p.id, p]))); setLoaded(true);
+        lastFull.current = Date.now(); const all = new Map([...pts, ...add].map((p) => [p.id, p])); pruneDetails(new Set(all.keys())); setPoints(all); setLoaded(true);
       }
       else { const add = await store.recentPoints(); if (add.length) setPoints((m) => { const n = new Map(m); for (const p of add) n.set(p.id, p); return n; }); }
     }
@@ -226,6 +244,9 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
 
       {/* Christmas Easter egg (Dec 1-25 only; settings and kill switch: SANTA in src/config.ts) */}
       <Santa mode={resolveMode(mode)} busy={!!wave} project={(lon, lat) => map.current?.project(lon, lat) || null}
+        center={() => map.current?.center() || null} zoom={() => map.current?.zoom() || 0} />
+      {/* Hidden all year: a little white grand piano somewhere in the world (settings: PIANO in src/config.ts) */}
+      <Piano mode={resolveMode(mode)} project={(lon, lat) => map.current?.project(lon, lat) || null}
         center={() => map.current?.center() || null} zoom={() => map.current?.zoom() || 0} />
 
       <main className="ui" id="main">

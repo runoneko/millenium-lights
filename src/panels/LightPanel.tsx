@@ -3,27 +3,56 @@ import { useApp } from '../AppContext';
 import { LightStick } from '../components/LightStick';
 import { SheetHead } from '../components/Sheet';
 import { cname } from '../lib/countries';
-import { details, isDetail, LightDetail, LightPoint, mine as mineStore, Spark, store } from '../lib/store';
+import { DET, details, isDetail, LightDetail, LightPoint, mine as mineStore, Spark, store } from '../lib/store';
 import { toast } from '../lib/toast';
 import { dateStr, fmt } from '../lib/util';
 import { milestoneFor, ordinal } from '../lib/milestones';
 
 export function LightPanel({ light, mine }: { light: LightPoint; mine?: boolean }) {
   const { close, open, discover, map } = useApp();
-  const [d, setD] = useState<LightDetail | null | 'missing'>(null);
+  // Opens complete at once when the details are already known (seen before, from a list, or from a shared link);
+  // otherwise a quiet placeholder with what the map already knows, and the rest fades in when it arrives.
+  const [d, setD] = useState<LightDetail | null | 'missing' | 'error'>(() => DET.get(light.id) ?? null);
+  const [fresh, setFresh] = useState(false);   // true when the details arrived after opening: fade them in
+  const [attempt, setAttempt] = useState(0);
   const [reported, setReported] = useState<0 | 1 | 2>(0);
   useEffect(() => {
+    const known = DET.get(light.id);
+    if (known) { setD(known); return; }
+    setD(null);
     let live = true;
-    details(light.id).then((x) => { if (live) setD(isDetail(x) ? x : 'missing'); }).catch(() => live && setD('missing'));
+    details(light.id)
+      .then((x) => { if (live) { setFresh(true); setD(isDetail(x) ? x : 'missing'); } })
+      .catch(() => live && setD('error'));   // a network problem is not "removed"
     return () => { live = false; };
-  }, [light.id]);
+  }, [light.id, attempt]);
   useEffect(() => { if (d && d !== 'missing') document.title = `${d.name || 'A BSB Army fan'} · ${cname(d.country)} | Millennium Lights`; }, [d]);
 
   if (d === 'missing') return (<><SheetHead title="This lightstick isn’t available" onClose={close} /><div className="sh-b"><p className="prose" style={{ color: '#c9d5ea', margin: 0 }}>It may have been removed.</p></div></>);
-  if (!d) return (
+  if (d === 'error') return (
     <>
-      <SheetHead title="A BSB Army fan" onClose={close} />
-      <div className="sh-b"><div className="ld"><LightStick color={light.color} /><div><div className="meta">{cname(light.country)}</div><p className="msg" style={{ color: 'var(--ink2)' }}>Opening this lightstick…</p></div></div></div>
+      <SheetHead title="Couldn’t load this lightstick" onClose={close} />
+      <div className="sh-b">
+        <p className="prose" style={{ color: '#c9d5ea', margin: '0 0 14px' }}>Check your connection and try again.</p>
+        <button className="ghost" onClick={() => setAttempt((a) => a + 1)}>Try again</button>
+      </div>
+    </>
+  );
+  if (!d) return (   // placeholder: same layout as the real card, nothing that could be mistaken for content
+    <>
+      <SheetHead title={<span className="sk sk-title" aria-hidden="true" />} onClose={close} />
+      <div className="sh-b" aria-busy="true">
+        <span className="sr" role="status">Opening this lightstick…</span>
+        <div className="ld">
+          <LightStick color={light.color} />
+          <div>
+            <div className="meta">{cname(light.country)}</div>
+            <div className="meta">Lit on {dateStr(light.at)}</div>
+            <div className="sk-msg" aria-hidden="true"><span className="sk" /><span className="sk" /><span className="sk sk-short" /></div>
+          </div>
+        </div>
+        <div className="acts" aria-hidden="true"><span className="sk sk-btn" /><span className="sk sk-btn" /></div>
+      </div>
     </>
   );
   const isMine = mine || mineStore.all().some((x) => x.id === d.id);
@@ -37,7 +66,7 @@ export function LightPanel({ light, mine }: { light: LightPoint; mine?: boolean 
   return (
     <>
       <SheetHead title={d.name || 'A BSB Army fan'} onClose={close} />
-      <div className="sh-b">
+      <div className={'sh-b' + (fresh ? ' ld-in' : '')}>
         <div className="ld">
           <LightStick color={d.color} />
           <div>

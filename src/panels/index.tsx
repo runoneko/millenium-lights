@@ -12,6 +12,7 @@ import { CountriesPanel, SharersPanel, CountriesSharePanel } from './CountriesPa
 import { MilestoneMinePanel, MilestonePanel, MilestoneSharePanel } from './MilestonePanels';
 import { SharePanel } from './SharePanel';
 import { StatsPanel } from './StatsPanel';
+import { NewsPanel } from './NewsPanel';
 
 /** Panels that leave the map interactive beside them on desktop (soft) and the wide form. */
 export function panelMeta(p: Panel) {
@@ -26,6 +27,7 @@ export function panelMeta(p: Panel) {
 export function PanelView({ panel }: { panel: Panel }) {
   switch (panel.kind) {
     case 'about': return <AboutPanel />;
+    case 'news': return <NewsPanel />;
     case 'form': return <FormPanel />;
     case 'light': return <LightPanel light={panel.light} mine={panel.mine} />;
     case 'group': return <GroupPanel ids={panel.ids} n={panel.n} />;

@@ -107,6 +107,15 @@ export default async function handler(req, res) {
     });
   }
 
+  // The light's public details travel with the page, so the app opens the panel complete straight away
+  // instead of asking Supabase for the same light again. Only public fields; safe inside a <script> tag.
+  if (status === 200) {
+    const pub = { id: d.id, color: d.color, name: d.name, country: d.country, city: d.city, since: d.since, msg: d.msg,
+      at: d.at, lon: d.lon, lat: d.lat, status: 'published' };
+    const json = JSON.stringify(pub).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+    meta += `\n<script id="ml-light" type="application/json">${json}</script>`;
+  }
+
   const html = TEMPLATE
     .replace(/<!--SEO:START-->[\s\S]*?<!--SEO:END-->/, () => meta)
     .replace(/<!--JSONLD:START-->[\s\S]*?<!--JSONLD:END-->/, '');   // page-level structured data belongs to the indexable pages only

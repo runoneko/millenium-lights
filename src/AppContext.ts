@@ -22,6 +22,7 @@ export type Panel =
   | { kind: 'edit'; id: string }
   | { kind: 'countries'; period?: 'all' | 'day' }
   | { kind: 'sharers' }
+  | { kind: 'news' }
   | { kind: 'cshare'; period: 'all' | 'day' }
   | { kind: 'mshare'; t: number; light: LightDetail | null; link?: boolean };
 
