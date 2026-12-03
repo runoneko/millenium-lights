@@ -5,7 +5,7 @@
 // No stale-while-revalidate and no browser cache on purpose: when a fan withdraws from the ranking, their name
 // is gone everywhere within 5 minutes at most.
 // Same format as the top_sharers() database function: [{ id|null, name|null, country, count }].
-// Only fans who chose to take part are listed (with their name and lightstick); everyone else is left out. Uses the public anon key, like the website itself.
+// Only those who chose to take part are listed (with their name and lightstick); everyone else is left out. Uses the public anon key, like the website itself.
 //
 // Environment variables: SUPABASE_URL, SUPABASE_ANON_KEY (already set for /api/points).
 

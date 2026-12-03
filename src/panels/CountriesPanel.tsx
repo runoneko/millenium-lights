@@ -63,7 +63,7 @@ export function CountriesPanel({ period: p0 = 'all' }: { period?: Period }) {
 
 /**
  * Top Sharers: the fans whose shared /light/<id> links inspired the most new lights (counted by the server:
- * published lights only, different devices, at most 5 per connection). Only fans who chose to take part are listed.
+ * published lights only, different devices, at most 5 per connection). Only those who chose to take part are listed.
  * Its own panel (people button, top left). Loaded only when opened, from a 5-minute shared cache.
  */
 export function SharersPanel() {
@@ -103,7 +103,7 @@ export function SharersPanel() {
           })}
         </ol>
       ) : <p className="meta" style={{ margin: '16px 0' }}>No one here yet. Share your lightstick, then choose “Take part in Top Sharers” on it.</p>}
-      <p className="meta" style={{ margin: '4px 0 0' }}>New lights lit from fans’ shared links. Only fans who choose to take part appear here; updated every few minutes.</p>
+      <p className="meta" style={{ margin: '4px 0 0' }}>New lights lit from fans’ shared links. Only those who choose to take part appear here; updated every few minutes.</p>
       <button className="primary" style={{ marginTop: 16 }} onClick={() => open({ kind: 'find' })}>Share my lightstick</button>
       </div>
     </>

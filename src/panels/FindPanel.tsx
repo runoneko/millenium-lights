@@ -53,7 +53,7 @@ export function FindPanel() {
     <>
       <SheetHead title="Haven’t lit your lightstick yet?" onClose={close} />
       <div className="sh-b">
-        <p className="prose" style={{ margin: '0 0 16px', color: '#c9d5ea' }}>Join the BSB Army and add your light to the world.</p>
+        <p className="prose" style={{ margin: '0 0 16px', color: '#c9d5ea' }}>Join the BSB Army in adding your light to the world.</p>
         <button className="primary" onClick={() => open({ kind: 'form' })}>Light your lightstick</button>
         <OpenSaved />
       </div>
