@@ -9,7 +9,7 @@ Fecha: 3 de diciembre de 2026. Afecta a los bloques 1–4. Founding Sparks (bloq
 | 1. Base de datos y seguridad | `supabase/migrations/2026-12-03_top_sharers.sql` (y lo mismo al final de `supabase/supabase.sql`) | Añade dos columnas nuevas a `lights`: `ref_id` y `sharer_public`. Crea un índice parcial y cinco funciones: `light_stick_ref`, `_sharer_counts` (la regla de conteo, interna), `my_sparks`, `set_sharer_public` y `top_sharers`. No cambia nada de lo que ya existe. |
 | 2. Captura y validación | `src/lib/ref.ts` (nuevo), `src/App.tsx`, `src/panels/FormPanel.tsx`, `src/lib/store.ts`, `supabase/functions/light/index.ts` | Guarda en el dispositivo la luz del primer enlace externo, durante 7 días. Ese dato viaja junto con la luz nueva, y la base de datos lo valida. |
 | 3. Contador personal | `src/panels/LightPanel.tsx`, `src/styles.css` | La dueña de una luz ve "Because of you, N more lights are shining…" y un botón para volver a compartir, participe o no en el ranking. También tiene una casilla para participar en Top Sharers. |
-| 4. Top Sharers | `src/panels/CountriesPanel.tsx`, `api/sharers.js` (nuevo), `src/styles.css` | Nueva pestaña junto a Top countries, con el ranking de 10 puestos en caché durante 5 minutos. |
+| 4. Top Sharers | `src/panels/CountriesPanel.tsx` (`SharersPanel`), `src/panels/index.tsx`, `src/AppContext.ts`, `src/App.tsx`, `src/components/Icons.tsx`, `api/sharers.js` (nuevo), `src/styles.css` | Panel propio, "The fans behind the sparks", que se abre con un botón de personas junto al de Top countries (arriba a la izquierda). Ranking de 10 puestos en caché durante 5 minutos. Top Countries queda exactamente como estaba. |
 | Privacidad | `src/components/AboutContent.tsx` | Una frase nueva en el apartado Privacy. |
 
 ## Reglas de conteo
@@ -57,7 +57,8 @@ Cada paso funciona aunque los siguientes no se hayan desplegado todavía.
   2. En ese navegador, `localStorage.ml_ref` contiene ese id.
   3. Al encender, en Supabase: `select id, ref_id from lights order by created_at desc limit 3;`
 - [ ] Como dueña de la luz origen: abre "Find my lightstick" → tu luz. Debe salir "Because of you, 1 more light…" (el contador se guarda 5 minutos en el dispositivo).
-- [ ] La pestaña Top sharers carga. Al activar la casilla, la dueña aparece; al desactivarla, desaparece. En los dos casos tarda 5 minutos como máximo, por la caché.
+- [ ] El botón de personas (arriba a la izquierda) abre el panel Top sharers, y Top countries sigue igual que antes, con All time y Last 24 hours.
+- [ ] El panel Top sharers carga. Al activar la casilla, la dueña aparece; al desactivarla, desaparece. En los dos casos tarda 5 minutos como máximo, por la caché.
 - [ ] Top countries, compartir el ranking, los milestones, editar y borrar luces funcionan igual que antes.
 
 ## Rollback

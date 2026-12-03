@@ -8,7 +8,7 @@ import { FindPanel } from './FindPanel';
 import { FormPanel } from './FormPanel';
 import { LightPanel } from './LightPanel';
 import { EditPanel } from './EditPanel';
-import { CountriesPanel, CountriesSharePanel } from './CountriesPanel';
+import { CountriesPanel, SharersPanel, CountriesSharePanel } from './CountriesPanel';
 import { MilestoneMinePanel, MilestonePanel, MilestoneSharePanel } from './MilestonePanels';
 import { SharePanel } from './SharePanel';
 import { StatsPanel } from './StatsPanel';
@@ -41,6 +41,7 @@ export function PanelView({ panel }: { panel: Panel }) {
     case 'awaiting': return <AwaitingPanel />;
     case 'edit': return <EditPanel id={panel.id} />;
     case 'countries': return <CountriesPanel period={panel.period} />;
+    case 'sharers': return <SharersPanel />;
     case 'cshare': return <CountriesSharePanel period={panel.period} />;
     case 'milestone': return <MilestonePanel t={panel.t} link={panel.link} />;
     case 'milestone-mine': return <MilestoneMinePanel t={panel.t} id={panel.id} />;

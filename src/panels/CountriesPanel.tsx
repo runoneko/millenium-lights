@@ -26,7 +26,6 @@ export function topCountries(lights: LightPoint[], period: Period, n = 10): { ro
 
 export function CountriesPanel({ period: p0 = 'all' }: { period?: Period }) {
   const { lights, close, open, map } = useApp();
-  const [tab, setTab] = useState<'countries' | 'sharers'>('countries');
   const [period, setPeriod] = useState<Period>(p0);
   const { rows, total, countries } = useMemo(() => topCountries(lights, period), [lights, period]);
   const max = rows[0]?.count || 1;
@@ -35,11 +34,6 @@ export function CountriesPanel({ period: p0 = 'all' }: { period?: Period }) {
     <>
       <SheetHead title="Where the Millennium Lights shine brightest" onClose={close} />
       <div className="sh-b">
-        <div className="seg" role="tablist" aria-label="Ranking">
-          <button role="tab" aria-selected={tab === 'countries'} onClick={() => setTab('countries')}>Top countries</button>
-          <button role="tab" aria-selected={tab === 'sharers'} onClick={() => setTab('sharers')}>Top sharers</button>
-        </div>
-        {tab === 'sharers' ? <Sharers /> : (<>
         <div className="seg" role="radiogroup" aria-label="Period">
           <button role="radio" aria-checked={period === 'all'} onClick={() => setPeriod('all')}>All time</button>
           <button role="radio" aria-checked={period === 'day'} onClick={() => setPeriod('day')}>Last 24 hours</button>
@@ -62,7 +56,6 @@ export function CountriesPanel({ period: p0 = 'all' }: { period?: Period }) {
         <p className="meta" style={{ margin: '4px 0 0' }}>{fmt(total)} lightsticks · {fmt(countries)} countries{period === 'day' ? ' in the last 24 hours' : ''}</p>
         <button className="primary" style={{ marginTop: 16 }} onClick={() => open({ kind: 'cshare', period })}>Share the ranking</button>
         <button className="link ms-share" onClick={() => open({ kind: 'form' })}>Add a light for your country</button>
-        </>)}
       </div>
     </>
   );
@@ -71,21 +64,24 @@ export function CountriesPanel({ period: p0 = 'all' }: { period?: Period }) {
 /**
  * Top Sharers: the fans whose shared /light/<id> links inspired the most new lights (counted by the server:
  * published lights only, different devices, at most 5 per connection). Only fans who chose to take part are listed.
- * Loaded only when this tab is opened, from a 5-minute shared cache.
+ * Its own panel (people button, top left). Loaded only when opened, from a 5-minute shared cache.
  */
-function Sharers() {
-  const { points, openLight, open } = useApp();
+export function SharersPanel() {
+  const { points, openLight, open, close } = useApp();
   const [rows, setRows] = useState<Sharer[] | null | 'error'>(null);
   useEffect(() => {
     let live = true;
     store.topSharers().then((r) => live && setRows(r)).catch(() => live && setRows('error'));
     return () => { live = false; };
   }, []);
-  if (rows === null) return <p className="meta" style={{ margin: '16px 0' }}>Loading…</p>;
-  if (rows === 'error') return <p className="meta" style={{ margin: '16px 0' }}>Top sharers aren’t available right now. Please try again later.</p>;
+  const head = <SheetHead title="The fans behind the sparks" sub="One light can inspire thousands more." onClose={close} />;
+  if (rows === null) return <>{head}<div className="sh-b"><p className="meta" style={{ margin: '4px 0 16px' }}>Loading…</p></div></>;
+  if (rows === 'error') return <>{head}<div className="sh-b"><p className="meta" style={{ margin: '4px 0 16px' }}>Top sharers aren’t available right now. Please try again later.</p></div></>;
   const max = rows[0]?.count || 1;
   return (
     <>
+      {head}
+      <div className="sh-b">
       {rows.length ? (
         <ol className="rank">
           {rows.map((r, i) => {
@@ -109,6 +105,7 @@ function Sharers() {
       ) : <p className="meta" style={{ margin: '16px 0' }}>No one here yet. Share your lightstick, then choose “Take part in Top Sharers” on it.</p>}
       <p className="meta" style={{ margin: '4px 0 0' }}>New lights lit from fans’ shared links. Only fans who choose to take part appear here; updated every few minutes.</p>
       <button className="primary" style={{ marginTop: 16 }} onClick={() => open({ kind: 'find' })}>Share my lightstick</button>
+      </div>
     </>
   );
 }

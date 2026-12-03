@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppCtx, Ctx, NewDoc, Panel } from './AppContext';
 import { AboutContent } from './components/AboutContent';
 import { Ceremony, CeremonyDoc } from './components/Ceremony';
-import { InfoIcon, LocateIcon, ShareIcon, RankIcon } from './components/Icons';
+import { InfoIcon, LocateIcon, ShareIcon, RankIcon, UsersIcon } from './components/Icons';
 import { LightingMenu } from './components/LightingMenu';
 import { Sheet } from './components/Sheet';
 import { Toast } from './components/Toast';
@@ -23,7 +23,7 @@ import { PanelView, panelMeta } from './panels';
 // Which sheets count as an event in the visit stats (opening a lightstick counts too, as "light-viewed").
 const TRACKED: Partial<Record<Panel['kind'], string>> = {
   form: 'form-opened', explore: 'explore-opened', find: 'find-opened', stats: 'stats-opened',
-  share: 'share-opened', contact: 'contact-opened', countries: 'countries-opened', light: 'light-viewed', group: 'group-viewed',
+  share: 'share-opened', contact: 'contact-opened', countries: 'countries-opened', sharers: 'sharers-opened', light: 'light-viewed', group: 'group-viewed',
 };
 
 export default function App({ initialPath = '/' }: { initialPath?: string }) {
@@ -52,6 +52,13 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
 
   const lights = useMemo(() => [...points.values()].filter((l) => !hidden.has(l.id) && Number.isFinite(l.lon) && Number.isFinite(l.lat)), [points, hidden]);
   const countries = useMemo(() => new Set(lights.map((l) => l.country)).size, [lights]);
+  // The counter under the buttons: never show "0 lightsticks lit" while the map is loading. Returning visitors see
+  // the last numbers they saw straight away (updated as soon as the lights arrive); first-time visitors see the line
+  // fade in once the real numbers are there. Read after mount so the prerendered HTML hydrates cleanly.
+  const [lastSeen, setLastSeen] = useState<{ n: number; c: number } | null>(null);
+  useEffect(() => { const s = LS.get<{ n: number; c: number } | null>('ml_counts', null); if (s && s.n > 0) setLastSeen(s); }, []);
+  useEffect(() => { if (loaded && lights.length) LS.set('ml_counts', { n: lights.length, c: countries }); }, [loaded, lights.length, countries]);
+  const shown = loaded && lights.length ? { n: lights.length, c: countries } : lastSeen;
 
   const show = useCallback((p: Panel) => {
     if (TRACKED[p.kind]) track(TRACKED[p.kind]);
@@ -241,8 +248,10 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
             <button className="ghost" onClick={() => show({ kind: 'explore' })}>Explore lights</button>
             <button className="ghost" onClick={() => show({ kind: 'find' })}>Find my lightstick</button>
           </div>
-          <button className="stats" aria-label={`${lights.length} lightsticks lit, ${countries} countries represented. Show details.`} onClick={() => show({ kind: 'stats' })}>
-            <b>{fmt(lights.length)}</b> lightsticks lit · <b>{fmt(countries)}</b> countries represented
+          <button className={'stats' + (shown ? ' on' : '')} aria-hidden={!shown} tabIndex={shown ? undefined : -1}
+            aria-label={shown ? `${shown.n} lightsticks lit, ${shown.c} countries represented. Show details.` : undefined}
+            onClick={() => shown && show({ kind: 'stats' })}>
+            <b>{fmt(shown?.n || 0)}</b> lightsticks lit · <b>{fmt(shown?.c || 0)}</b> countries represented
           </button>
           <p className="foot">A worldwide fan celebration of the Backstreet Boys.</p>
           {CONFIG.MAP_PROVIDER === 'maplibre' ? (<>
@@ -256,9 +265,12 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
         </footer>
       </main>
 
-      <nav className="ltools" aria-label="Top countries">
+      <nav className="ltools" aria-label="Rankings">
         <button className="rankbtn" aria-label="Top countries: where the Millennium Lights shine brightest" onClick={() => show({ kind: 'countries' })}>
           <RankIcon /><span>Top countries</span>
+        </button>
+        <button className="rankbtn" aria-label="Top sharers: the fans behind the sparks" onClick={() => show({ kind: 'sharers' })}>
+          <UsersIcon /><span>Top sharers</span>
         </button>
       </nav>
       <nav className="tools" aria-label="Site">
