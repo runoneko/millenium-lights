@@ -18,7 +18,7 @@ export function NewsPanel() {
             <button className="link" onClick={go('sharers', () => open({ kind: 'sharers' }))}>See Top Sharers</button>
           </li>
           <li>
-            <b>Because of you</b>
+            <b>In a World Like This</b>
             <span>Open your own lightstick to see how many new lights your link has inspired around the world.</span>
             <button className="link" onClick={go('mine', () => open({ kind: 'find' }))}>Find my lightstick</button>
           </li>
