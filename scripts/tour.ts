@@ -3,7 +3,7 @@
 // the page, its metadata and the sitemap entry are generated from this list at build time.
 // Only add dates that appear on the official site (OFFICIAL) or in an official announcement.
 export const OFFICIAL = 'https://backstreetboys.com/events/';
-export const CHECKED = '2026-12-04';   // last time the list was compared with the official page
+export const CHECKED = '2026-12-05';   // last time the list was compared with the official page
 
 export type Stop = {
   id: string;                 // anchor on the page: /concerts-and-events#london
@@ -62,8 +62,8 @@ export const HOMECOMING: Stop[] = [
     packagesNote: 'Each tier comes as a concert package or as a travel package with a hotel stay. Depending on the tier, perks include early entry, a BSB Air boarding pass, the BSB fan pop-up and merchandise store, and the Homecoming welcome event; the Ultimate travel package adds a poster signed by one of the five members.' },
   { id: 'london', city: 'London', country: 'United Kingdom', venue: 'The O2', show: 'Into the Millennium – Homecoming: Live in London',
     dates: ['2027-06-08', '2027-06-09', '2027-06-11', '2027-06-12', '2027-06-13', '2027-06-15', '2027-06-16', '2027-06-18', '2027-06-19', '2027-06-20',
-            '2027-08-04', '2027-08-06', '2027-08-07', '2027-08-08'],
-    note: 'Fourteen nights at The O2. London, you showed up!',
+            '2027-08-04', '2027-08-06', '2027-08-07', '2027-08-08', '2027-08-10', '2027-08-11', '2027-08-13'],
+    note: 'Seventeen nights at The O2. London, you showed up!',
     cheer: 'Going to London? [[Light up your city]] on Millennium Lights.' },
   { id: 'vienna', city: 'Vienna', local: 'Wien', lang: 'de', country: 'Austria', venue: 'Ernst Happel Stadion', show: 'Into the Millennium – Homecoming',
     dates: ['2027-06-24', '2027-06-25'], line: 'Wien, zwei Abende im Ernst-Happel-Stadion – wir sehen uns!',
