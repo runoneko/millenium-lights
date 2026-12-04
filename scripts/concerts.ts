@@ -1,10 +1,10 @@
-// Builds /concerts: a plain, static fan guide to the Backstreet Boys' current concert dates.
+// Builds /concerts-and-events (formerly /concerts and /bsb-tour-schedule, which now redirect here): a plain, static fan guide to the Backstreet Boys' current concert dates.
 // No JavaScript, no map, no database: one small HTML file written at build time from scripts/tour.ts,
 // cached like any static page. It's separate from the map experience and linked from the About text.
 import { CHECKED, HOMECOMING, OFFICIAL, SPHERE, Stop } from './tour';
 
 const SITE = 'https://bsbarmy.com';
-const URL_ = `${SITE}/concerts`;
+const URL_ = `${SITE}/concerts-and-events`;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 

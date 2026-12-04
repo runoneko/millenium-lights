@@ -13,7 +13,7 @@
 // Environment variables (Vercel → Settings → Environment Variables):
 //   SUPABASE_URL, SUPABASE_ANON_KEY   — already set for /light/<id> pages
 
-const FULL = 'public, max-age=60, s-maxage=300, stale-while-revalidate=300';
+const FULL = 'public, max-age=60, s-maxage=1200, stale-while-revalidate=600';   // ≤30 min old; the recent list (45 min) fills the gap
 const RECENT = 'public, max-age=15, s-maxage=30, stale-while-revalidate=30';
 
 export default async function handler(req, res) {
@@ -27,7 +27,7 @@ export default async function handler(req, res) {
     const r = await fetch(`${base.replace(/\/$/, '')}/rest/v1/rpc/${recent ? 'light_points_recent' : 'light_points'}`, {
       method: 'POST',
       headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: recent ? '{"p_minutes":20}' : '{}',
+      body: recent ? '{"p_minutes":45}' : '{}',
       signal: AbortSignal.timeout(8000),
     });
     if (!r.ok) throw new Error(`Supabase responded ${r.status}`);

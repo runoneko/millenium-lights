@@ -7,7 +7,7 @@ export function AboutContent({ onContact }: { onContact?: () => void }) {
       <div className="prose">
         <p>For more than three decades, the Backstreet Boys have brought fans together across countries, cultures and generations.</p>
         <p>From the original Millennium era to the Sphere in Las Vegas and the excitement surrounding the Into the Millennium Homecoming tour and Europe 2027, their music continues to connect fans around the world.</p>
-        <p>Going to a show? Here’s our fan guide to the <a href="/concerts">Backstreet Boys concert dates for 2026–2027</a>.</p>
+        <p>Going to a show? Here’s our fan guide to the <a href="/concerts-and-events">Backstreet Boys concert dates for 2026–2027</a>.</p>
         <p>Whether you’ve followed Nick Carter, Brian Littrell, AJ McLean, Howie Dorough and Kevin Richardson since the ’90s, or discovered their music more recently, there’s a place for your light in Millennium Lights.</p>
         <p>Millennium Lights is an interactive world map celebrating the Backstreet Boys and their worldwide fandom, the BSB Army.</p>
         <p>Choose a Millennium-blue or white concert lightstick, share a favorite memory or a message for the Boys, and light up your corner of the world.</p>

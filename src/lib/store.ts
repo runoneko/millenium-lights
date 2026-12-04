@@ -97,7 +97,7 @@ export const store = {
   async recentPoints(): Promise<LightPoint[]> {
     if (sb) {
       try { return toPoints(await cached('/api/points?recent=1')); }
-      catch { const { data, error } = await sb.rpc('light_points_recent', { p_minutes: 20 }); if (error) throw error; return toPoints(data); }
+      catch { const { data, error } = await sb.rpc('light_points_recent', { p_minutes: 45 }); if (error) throw error; return toPoints(data); }
     }
     return localAll().filter((d) => d.status === 'published').map(pick);
   },

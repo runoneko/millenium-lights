@@ -28,8 +28,28 @@
       "permanent": true
     },
     {
+      "source": "/concerts-and-events/",
+      "destination": "/concerts-and-events",
+      "permanent": true
+    },
+    {
+      "source": "/concerts",
+      "destination": "/concerts-and-events",
+      "permanent": true
+    },
+    {
       "source": "/concerts/",
-      "destination": "/concerts",
+      "destination": "/concerts-and-events",
+      "permanent": true
+    },
+    {
+      "source": "/bsb-tour-schedule",
+      "destination": "/concerts-and-events",
+      "permanent": true
+    },
+    {
+      "source": "/bsb-tour-schedule/",
+      "destination": "/concerts-and-events",
       "permanent": true
     }
   ],

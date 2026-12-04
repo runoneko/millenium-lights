@@ -150,15 +150,15 @@ All tests ran in headless Chrome against the built files on a local server that 
 - **Translations:** when you add a language, give it its own URL (e.g. `/es/`, `/es/about`), a translated About and metadata, `hreflang` tags between all versions plus `x-default` → `/`, and new sitemap entries. Nothing was added now, because hreflang must only point to pages that exist.
 - **Future content:** pages such as fan concert memories for the Sphere, Homecoming or Europe 2027 should only be added when they have real, approved content. The homepage stays the map.
 
-## 9. Concert fan guide (`/concerts`), added 2026-12-03
+## 9. Concert fan guide (`/concerts-and-events`), added 2026-12-03
 
 An additive SEO expansion for the Sphere residency and the 2027 Homecoming tour. Nothing existing was removed or changed: the homepage and `/about` keep their titles, descriptions, canonicals, Open Graph tags and JSON-LD as they were.
 
-- **Page:** `https://bsbarmy.com/concerts` is a static HTML file (`dist/concerts.html`) written at build time by `scripts/concerts.ts`. It has no JavaScript, no map and no database queries.
+- **Page:** `https://bsbarmy.com/concerts-and-events` is a static HTML file (`dist/concerts-and-events.html`) written at build time by `scripts/concerts.ts`. It has no JavaScript, no map and no database queries.
 - **Data:** every date comes from `scripts/tour.ts`, the one list to update when the band announces a new city or date. Only add dates shown on https://backstreetboys.com/events/ or in an official announcement, and update `CHECKED`.
 - **Content:** one H1, a section for Sphere and one for Homecoming, one card per city with the venue, production name and dates. Mexico City has one line in Spanish; Vienna, Berlin, Zurich, Hamburg and Munich have one line in German. There is a ticket note that points only to the official site, and a disclaimer saying the site is independent and unofficial (no affiliation with the band, management, the official BSB Army Fan Club, Sphere, Live Nation or ticket sellers).
 - **Metadata:** its own title, description and canonical, `index, follow`, Open Graph and X tags reusing `og-image.jpg`, and JSON-LD (WebPage and BreadcrumbList). There is no Event markup on purpose: dates change often and we're not the organiser.
-- **Links:** `sitemap.xml` entry; one sentence with a link in the About text; `/concerts/` → `/concerts` redirect in `vercel.json`.
+- **Links:** `sitemap.xml` entry; one sentence with a link in the About text; `/concerts-and-events/` → `/concerts-and-events` redirect in `vercel.json`. The earlier addresses, `/concerts` and `/bsb-tour-schedule` (with or without a slash), redirect permanently (301) to `/concerts-and-events`, so old links and anything Google already indexed still work.
 - **Search target list:** `docs/SEO-TARGETS.md`.
 - **Search Console regex for the new pages:** `(?i)o2|wien|vienna|amsterdam|berlin|z(u|ü)rich|hamburg|m(u|ü)nchen|munich|toronto|rogers|cdmx|m(e|é)xico|gnp|sphere|homecoming|2027`
 - **Keep it accurate:** when a show passes or a date is added, update `scripts/tour.ts`. An out-of-date page hurts trust and rankings more than a short one.

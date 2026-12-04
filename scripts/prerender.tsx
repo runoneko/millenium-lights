@@ -17,6 +17,6 @@ const about = tpl
   .replace(/<!--JSONLD:START-->[\s\S]*?<!--JSONLD:END-->/, () => '<!--JSONLD:START-->\n' + ABOUT_JSONLD + '\n<!--JSONLD:END-->')
   .replace('<!--app-html-->', render('/about'));
 writeFileSync(DIST + '/about.html', about);
-// /concerts: static fan guide to the current concert dates (no app, no map), from scripts/tour.ts
-writeFileSync(DIST + '/concerts.html', concertsPage());
-console.log('prerendered ' + DIST + '/index.html, ' + DIST + '/about.html and ' + DIST + '/concerts.html');
+// /concerts-and-events: static fan guide to the current concert dates (no app, no map), from scripts/tour.ts
+writeFileSync(DIST + '/concerts-and-events.html', concertsPage());
+console.log('prerendered ' + DIST + '/index.html, ' + DIST + '/about.html and ' + DIST + '/concerts-and-events.html');
