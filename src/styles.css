@@ -73,7 +73,7 @@ h1{margin:6px 0 0;font-weight:300;font-size:clamp(27px,7.4vw,52px);letter-spacin
 .scrim{position:fixed;inset:0;background:rgba(5,8,18,.45);z-index:9;opacity:0;pointer-events:none;transition:opacity .25s}
 .scrim.on{opacity:1;pointer-events:auto}
 .scrim.soft{background:transparent}
-.sheet{position:fixed;z-index:10;left:0;right:0;bottom:0;max-height:86dvh;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-bottom:0;border-radius:22px 22px 0 0;transform:translateY(105%);transition:transform .34s cubic-bezier(.2,.8,.2,1);padding-bottom:var(--safeB)}
+.sheet{position:fixed;z-index:10;left:0;right:0;bottom:0;max-height:86dvh;display:flex;flex-direction:column;background:rgb(13,19,36);border:1px solid var(--line);border-bottom:0;border-radius:22px 22px 0 0;transform:translateY(105%);transition:transform .34s cubic-bezier(.2,.8,.2,1);padding-bottom:var(--safeB)}
 .sheet.on{transform:none}
 .sheet .grab{width:38px;height:4px;border-radius:4px;background:rgba(146,169,207,.35);margin:8px auto 0;flex:none}
 .sh-h{display:flex;align-items:flex-start;gap:12px;padding:14px 20px 6px;flex:none}
@@ -136,6 +136,12 @@ select.in{appearance:none;background-image:linear-gradient(45deg,transparent 50%
 .sh-b .primary{width:auto!important;height:50px;padding:0 34px;margin-left:auto;margin-right:auto;font-size:16px}
 .link{font-size:13px;color:var(--ink2);text-decoration:underline;text-underline-offset:3px}
 .link:hover{color:var(--ink)}
+.mission{margin-top:18px;padding:14px 16px;border-radius:16px;border:1px solid rgba(98,188,255,.28);background:linear-gradient(180deg,rgba(98,188,255,.08),rgba(98,188,255,.02))}
+.mission-eb{font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--ink2);margin-bottom:4px}
+.mission .big span{font-size:.5em;color:var(--ink2);font-weight:300}
+.missing{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px;max-height:220px;overflow:auto}
+.missing button{padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:none;color:#D5E3F8;font:inherit;font-size:13.5px;cursor:pointer}
+.missing button:hover{border-color:rgba(98,188,255,.5);color:var(--ink)}
 .news{list-style:none;margin:0;padding:0}.news li{padding:12px 0;border-top:1px solid var(--line)}.news li:first-child{border-top:0;padding-top:2px}
 .news b{display:block;font-weight:500;color:var(--ink);font-size:15.5px}.news span{display:block;color:#c9d5ea;font-size:14.5px;margin:2px 0 4px}
 .news .link{display:inline-block;padding:2px 0}

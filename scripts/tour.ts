@@ -1,12 +1,12 @@
-// The one place to keep the Backstreet Boys concert list used by the /concerts fan guide.
+// The one place to keep the Backstreet Boys concert list used by the /concerts-and-events fan guide.
 // When a new date or city is officially announced, add it here, update CHECKED, and redeploy:
 // the page, its metadata and the sitemap entry are generated from this list at build time.
 // Only add dates that appear on the official site (OFFICIAL) or in an official announcement.
 export const OFFICIAL = 'https://backstreetboys.com/events/';
-export const CHECKED = '2026-12-03';   // last time the list was compared with the official page
+export const CHECKED = '2026-12-04';   // last time the list was compared with the official page
 
 export type Stop = {
-  id: string;                 // anchor on the page: /concerts#london
+  id: string;                 // anchor on the page: /concerts-and-events#london
   city: string;               // English name
   local?: string;             // the name fans search for in their own language (Wien, München, Zürich…)
   lang?: string;              // language of `local` and `line`
@@ -77,7 +77,7 @@ export const HOMECOMING: Stop[] = [
     dates: ['2027-07-16', '2027-07-17'], line: 'Zürich, zwei Nächte im Letzigrund – seid ihr dabei?',
     cheer: 'Zurich, two nights of Millennium! [[Add your light]] on Millennium Lights.' },
   { id: 'hamburg', city: 'Hamburg', country: 'Germany', venue: 'Volksparkstadion', show: 'Into the Millennium – Homecoming',
-    dates: ['2027-07-23', '2027-07-24'], lang: 'de', line: 'Hamburg, ab in den Volkspark!',
+    dates: ['2027-07-23', '2027-07-24', '2027-07-25'], lang: 'de', line: 'Hamburg, ab in den Volkspark!',
     cheer: 'Hamburg, it’s your turn to glow. [[Light up your city]].' },
   { id: 'munich', city: 'Munich', local: 'München', lang: 'de', country: 'Germany', venue: 'Allianz Arena', show: 'Into the Millennium – Homecoming',
     dates: ['2027-07-30', '2027-07-31', '2027-08-01'], line: 'München, drei Abende in der Allianz Arena – das wird groß!',

@@ -4,8 +4,8 @@ Central list of search phrases we want to be found for. **They are targets, not 
 Tour cities and dates live in `scripts/tour.ts`; add a city there when it is officially announced, then add its phrases here.
 
 Where they are covered:
-- `/concerts`: fan guide generated from `scripts/tour.ts` (title, description, H1, H2/H3 per city, venue, dates, local-language line).
-- `/about` and `/`: the existing About text (unchanged, plus one link to `/concerts`).
+- `/concerts-and-events` (formerly `/concerts` and `/bsb-tour-schedule`): fan guide generated from `scripts/tour.ts` (title, description, H1, H2/H3 per city, venue, dates, local-language line).
+- `/about` and `/`: the existing About text (unchanged, plus one link to `/concerts-and-events`).
 
 Phrases marked *(list only)* have no supporting content on the site (we don't publish setlists, outfits, seating, merchandise, presale codes or ticket availability). They stay on the list for Search Console monitoring; don't add filler text for them.
 
