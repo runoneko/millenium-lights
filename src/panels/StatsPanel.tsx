@@ -39,7 +39,8 @@ export function StatsPanel() {
 function Mission({ lights }: { lights: { country: string }[] }) {
   const [open, setOpen] = useState(false);
   const here = new Set(lights.map((l) => l.country));
-  const lit = [...WORLD].filter((c) => here.has(c)).length;
+  // Same number as "countries represented" (every place with a light counts), capped at the 195.
+  const lit = Math.min(here.size, WORLD.size);
   const missing = [...WORLD].filter((c) => !here.has(c)).map((c) => ({ c, n: cname(c) })).sort((a, b) => a.n.localeCompare(b.n));
   const invite = async (c: string, n: string) => {
     track('missing-country-share', { country: c });
