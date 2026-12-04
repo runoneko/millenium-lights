@@ -176,7 +176,7 @@ footer{margin-top:40px;color:#92A9CF;font-size:13.5px}
   </section>
 
   <footer>
-    <p>Dates last checked against the <a href="${OFFICIAL}" rel="noopener">official Backstreet Boys events page</a> on ${nice(CHECKED)}.</p>
+    <p>Dates last updated on ${nice(CHECKED)}.</p>
     <p><a href="/">Millennium Lights</a> · <a href="/about">About</a></p>
     <nav class="social" aria-label="Millennium Lights on social media">
       ${SOCIAL.map((s) => `<a href="${s.url}" target="_blank" rel="noopener noreferrer me" aria-label="Millennium Lights on ${s.name}"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">${s.svg}</svg></a>`).join('\n      ')}
