@@ -16,7 +16,7 @@ export function MailboxArt({ flag = false, size = 150 }: { flag?: boolean; size?
       <defs>
         <linearGradient id="xmBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#4FA8F0" /><stop offset="1" stopColor="#2C6FB5" /></linearGradient>
       </defs>
-      <rect x="74" y="88" width="12" height="56" rx="3" fill="#C9D6EA" />
+      <rect x="64" y="88" width="12" height="56" rx="3" fill="#C9D6EA" />
       <path d="M38 52a32 32 0 0 1 64 0v40H38Z" fill="url(#xmBody)" stroke="#BFE2FF" strokeWidth="2" />
       <path d="M34 50c4-24 20-34 36-34s32 10 36 34c-6-5-12-6-18-4-6-7-14-8-18-8s-12 1-18 8c-6-2-12-1-18 4Z" fill="#F5FAFF" />
       <rect x="50" y="64" width="40" height="7" rx="3.5" fill="#0F2747" opacity=".75" />
