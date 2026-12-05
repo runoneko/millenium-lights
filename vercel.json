@@ -51,6 +51,26 @@
       "source": "/bsb-tour-schedule/",
       "destination": "/concerts-and-events",
       "permanent": true
+    },
+    {
+      "source": "/christmas",
+      "destination": "/christmas/2026",
+      "permanent": false
+    },
+    {
+      "source": "/christmas/",
+      "destination": "/christmas/2026",
+      "permanent": false
+    },
+    {
+      "source": "/christmas/2026/",
+      "destination": "/christmas/2026",
+      "permanent": true
+    },
+    {
+      "source": "/christmas.html",
+      "destination": "/christmas/2026",
+      "permanent": true
     }
   ],
   "rewrites": [
@@ -122,7 +142,7 @@
       ]
     },
     {
-      "source": "/(og-image.jpg|favicon.ico|favicon.svg|favicon-96x96.png|apple-touch-icon.png|icon-192.png|icon-512.png|icon-maskable-512.png)",
+      "source": "/(og-image.jpg|og-christmas-2026.jpg|favicon.ico|favicon.svg|favicon-96x96.png|apple-touch-icon.png|icon-192.png|icon-512.png|icon-maskable-512.png)",
       "headers": [
         {
           "key": "Cache-Control",

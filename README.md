@@ -172,6 +172,13 @@ right in there. Tap it: "Reserved for Mr. Richardson." Nothing is fetched, store
 on screen (`src/components/Piano.tsx`). Settings in `PIANO` (`src/config.ts`); `VITE_PIANO=off` turns it off.
 Test without revealing today's spot: open `/?piano=here`, then zoom in where you are. Don't document the daily city anywhere public.
 
+## A Very Backstreet Christmas (2026)
+
+Santa's Backstreet Mailroom (Christmas wishes for the Boys) is open Dec 5–25 in each visitor's own time zone, from the
+Christmas Mail button and from bsbarmy.com/christmas/2026. Wishes are separate from lightsticks (own tables, never
+counted). The Backstreet Christmas Mailbag can be read from Dec 25. Dates and switches: `XMAS` in `src/config.ts`;
+deployment and moderation: `DESPLIEGUE-NAVIDAD.md`.
+
 ## Christmas Easter egg (Santa's sleigh)
 
 From December 1 to 25 (the visitor's own date) a small silver sleigh with three reindeer crosses the globe now and

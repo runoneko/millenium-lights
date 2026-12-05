@@ -3,7 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppCtx, Ctx, NewDoc, Panel } from './AppContext';
 import { AboutContent } from './components/AboutContent';
 import { Ceremony, CeremonyDoc } from './components/Ceremony';
-import { InfoIcon, LocateIcon, ShareIcon, RankIcon, SparkleIcon, UsersIcon } from './components/Icons';
+import { InfoIcon, LocateIcon, MailIcon, ShareIcon, RankIcon, SparkleIcon, UsersIcon } from './components/Icons';
+import { xmasPhase } from './lib/christmas';
 import { LightingMenu } from './components/LightingMenu';
 import { Sheet } from './components/Sheet';
 import { Toast } from './components/Toast';
@@ -71,6 +72,15 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
   const [newsUnseen, setNewsUnseen] = useState(false);   // decided in the browser only, so the pre-rendered HTML hydrates cleanly
   useEffect(() => { setNewsUnseen(NEWS.enabled && LS.get<string>('ml_news', '') !== NEWS.id); }, []);
   const openNews = useCallback(() => { LS.set('ml_news', NEWS.id); setNewsUnseen(false); show({ kind: 'news' }); }, [show]);
+  // ---- A Very Backstreet Christmas: the Christmas Mail button shows while the Mailroom is open (visitor's own Dec 5–25) ----
+  // decided in the browser only (dates depend on the visitor's time zone), re-checked every few minutes so it
+  // appears/disappears at local midnight without a reload. No network requests.
+  const [mailOpen, setMailOpen] = useState(false);
+  useEffect(() => {
+    const check = () => setMailOpen(xmasPhase().mailroom);
+    check(); const t = setInterval(check, 5 * 60_000); return () => clearInterval(t);
+  }, []);
+  useEffect(() => { if (/^#christmas-mail$/.test(location.hash) && xmasPhase().mailroom) show({ kind: 'mail' }); }, [show]);
   // Top Sharers: did this visit start from someone's shared /light/<id> link? (runs before the address bar changes)
   useEffect(() => { captureRef(lightIdFromUrl(), mine.all().length > 0); }, []);
   const close = useCallback(() => {
@@ -245,6 +255,10 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
         <div className="mapbox" id="mapbox">
           {note ? <p className="mapnote">{note}</p> : null}
           <div className="zoom">
+            {mailOpen ? (
+              <button className="xmail" aria-label="Christmas Mail: send a Christmas wish to the Boys" title="Christmas Mail"
+                onClick={() => { track('christmas-mail-button'); show({ kind: 'mail' }); }}><MailIcon /></button>
+            ) : null}
             <button aria-label="Go to your area" onClick={() => show({ kind: 'area' })}><LocateIcon /></button>
             <button aria-label="Zoom in" onClick={() => map.current?.zoomIn()}>+</button>
             <button aria-label="Zoom out" onClick={() => map.current?.zoomOut()}>−</button>

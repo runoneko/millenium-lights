@@ -23,6 +23,7 @@ export type Panel =
   | { kind: 'countries'; period?: 'all' | 'day' }
   | { kind: 'sharers' }
   | { kind: 'news' }
+  | { kind: 'mail' }
   | { kind: 'cshare'; period: 'all' | 'day' }
   | { kind: 'mshare'; t: number; light: LightDetail | null; link?: boolean };
 

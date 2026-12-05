@@ -50,3 +50,32 @@ export const SANTA = {
   opacity: .92,
   maxZoom: 5,        // only appears while the map shows a big part of the world
 };
+
+/**
+ * A Very Backstreet Christmas (src/lib/christmas.ts). Every date is a calendar day in the visitor's own
+ * time zone; the database checks them again with its own clock, so nothing can be opened early from the browser.
+ *   mailroomOpens     Christmas Mail button + Santa's Backstreet Mailroom (send a wish)
+ *   mailbagOpens      the Backstreet Christmas Mailbag can be read (bsbarmy.com/christmas/2026)
+ *   submissionsClose  last day to send a wish (inclusive)
+ *   festive           Christmas Day experiences (from mailbagOpens to submissionsClose)
+ * Kill switches (Vercel environment variables, then redeploy):
+ *   VITE_XMAS=off           whole event off in the site (the archive page stays readable)
+ *   VITE_XMAS_MAILROOM=off  hides the Christmas Mail button and the form (or, without redeploying, run in Supabase:
+ *                           update christmas_events set enabled = false where year = 2026;)
+ *   VITE_XMAS_FX=off        Christmas Day decorations/animations only
+ * Preview (dates and the sealed/open Mailbag on any day): only in builds with VITE_XMAS_PREVIEW=on — set it in
+ * Vercel for the *Preview* environment only, never Production. Then add ?xmas=2026-12-25 (any date) to the URL.
+ * In preview, wishes are not sent anywhere and the Mailbag shows sample postcards marked as samples.
+ */
+export const XMAS = {
+  enabled: env.VITE_XMAS !== 'off',
+  mailroom: env.VITE_XMAS_MAILROOM !== 'off',
+  fx: env.VITE_XMAS_FX !== 'off',
+  preview: env.VITE_XMAS_PREVIEW === 'on',
+  year: 2026,
+  name: 'A Very Backstreet Christmas',
+  mailroomOpens: '2026-12-05',
+  mailbagOpens: '2026-12-25',
+  submissionsClose: '2026-12-25',
+  maxMessage: 500,
+};
