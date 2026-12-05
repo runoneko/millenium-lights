@@ -31,3 +31,8 @@ export const RankIcon = () => (
     <path d="M5 20v-6M12 20V6M19 20v-9" /><circle cx="12" cy="3.6" r=".9" fill="currentColor" stroke="none" />
   </svg>
 );
+export const MailIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="3" y="6" width="18" height="13" rx="2" /><path d="m3.5 7 8.5 6.5L20.5 7" /><path d="M17.5 2.6v2.2M16.4 3.7h2.2" />
+  </svg>
+);
