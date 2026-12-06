@@ -37,7 +37,7 @@ export const PIANO = { enabled: env.VITE_PIANO !== 'off', minZoom: 9.5, size: 1,
 
 // "What's new" button (top left). A small blue dot shows until this device opens the latest news.
 // Change the id when there's a new batch to announce, so the dot comes back for everyone.
-export const NEWS = { enabled: env.VITE_NEWS !== 'off', id: '2026-12-sharers' };
+export const NEWS = { enabled: env.VITE_NEWS !== 'off', id: '2026-12-christmas' };
 
 export const SANTA = {
   enabled: env.VITE_SANTA !== 'off',
@@ -78,4 +78,6 @@ export const XMAS = {
   mailbagOpens: '2026-12-25',
   submissionsClose: '2026-12-25',
   maxMessage: 500,
+  /** Santa's North Pole HQ (Christmas Day only): where it hides on the Arctic ice, and how far in you must zoom to see it. */
+  northPole: { at: [0, 84.5] as [number, number], minZoom: 4.2 },
 };
