@@ -51,6 +51,7 @@ export function ChristmasPage({ phase }: { phase: XPhase }) {
 
       <footer className="xp-foot">
         <p translate="no">Larger than life. Brighter together.</p>
+        <p>Independent, unofficial fan project. Not affiliated with the Backstreet Boys or their management.</p>
         <p><a href="/">Millennium Lights</a> · <a href="/about">About</a></p>
       </footer>
     </div>

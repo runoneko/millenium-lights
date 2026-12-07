@@ -22,7 +22,7 @@ export function AboutContent({ onContact }: { onContact?: () => void }) {
         <h3>What is Millennium Lights?</h3>
         <p>A worldwide celebration of the Backstreet Boys, where fans can light a virtual lightstick, share a memory or leave a message for the Boys.</p>
         <h3>Is Millennium Lights free?</h3>
-        <p>Absolutely! Millennium Lights is completely free to use and always will be. If you’ve enjoyed the project and would like to contribute to the running costs, you can support us through <a href="https://buymeacoffee.com/millenniumlights" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>. Every little bit helps keep the lights shining. 💙</p>
+        <p>Absolutely! Millennium Lights is completely free to use and always will be. It is an independent, unofficial fan project created by fans, for fans, to celebrate the Backstreet Boys and their worldwide fandom.</p>
         <h3>Do I need an account?</h3>
         <p>No! You can light your lightstick and explore Millennium Lights without signing up.</p>
         <h3>Can I find my lightstick again?</h3>

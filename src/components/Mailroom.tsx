@@ -89,7 +89,7 @@ export function Mailroom({ start = 'intro', onBack, onClose, onMailbag }: {
   return (
     <div className="xm">
       <MailboxArt flag={!!already} />
-      <h3 className="xm-h">Special delivery for five very specific men.</h3>
+      <h3 className="xm-h">Special delivery for the Boys</h3>
       <p className="xm-p">Santa’s already making the rounds. Might as well send a little Christmas love to the Boys.</p>
       {!phase.mailroom ? (
         <p className="xm-note">{phase.after ? 'The Mailroom is closed for this Christmas. Thank you for every wish!' : 'The Mailroom isn’t open right now.'}</p>
