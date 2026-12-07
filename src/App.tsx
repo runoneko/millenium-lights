@@ -276,7 +276,7 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
             onClick={() => shown && show({ kind: 'stats' })}>
             <b>{fmt(shown?.n || 0)}</b> lightsticks lit · <b>{fmt(shown?.c || 0)}</b> countries represented
           </button>
-          <p className="foot">An independent, unofficial Backstreet Boys fan project.<br />Not affiliated with the band or its management.</p>
+          <p className="foot">A worldwide fan celebration of the Backstreet Boys.</p>
           {CONFIG.MAP_PROVIDER === 'maplibre' ? (<>
             {/* Map credits (OpenStreetMap licence): full line in the corner on wide screens, behind an "i" button on smaller ones */}
             <p className="credits">Map <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> · <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> · Data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></p>
