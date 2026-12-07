@@ -4,8 +4,11 @@ import { useApp } from '../AppContext';
 import { SheetHead } from '../components/Sheet';
 import { track } from '../lib/analytics';
 import { xmasPhase } from '../lib/christmas';
+import type { NewsGrowth } from '../lib/news';
+import { fmt } from '../lib/util';
+import { SparkleIcon, RankIcon } from '../components/Icons';
 
-export function NewsPanel() {
+export function NewsPanel({ growth }: { growth?: NewsGrowth | null }) {
   const { close, open } = useApp();
   const go = (what: string, fn: () => void) => () => { track('news-click', { what }); fn(); };
   const mailroom = xmasPhase().mailroom;   // the Christmas item only while the Mailroom is open (Dec 5–25)
@@ -13,6 +16,19 @@ export function NewsPanel() {
     <>
       <SheetHead title="What’s new on Millennium Lights" onClose={close} />
       <div className="sh-b">
+        <section className="news-growth" aria-labelledby="newsGrowthTitle">
+          <h3 id="newsGrowthTitle">{growth?.since === 'visit' ? 'Since your last visit' : growth?.since === 'arrival' ? 'Since you arrived' : growth?.since === 'check' ? 'Since you last checked' : 'Your Millennium Lights'}</h3>
+          {growth === undefined ? <p className="meta" role="status">Waiting for the latest map totals…</p> : growth && (growth.lights > 0 || growth.countries > 0) ? (
+            <>
+              <ul className="news-growth-list">
+                {growth.lights > 0 ? <li><SparkleIcon /><b>+{fmt(growth.lights)}</b><span>{growth.lights === 1 ? 'more lightstick on the map' : 'more lightsticks on the map'}</span></li> : null}
+                {growth.countries > 0 ? <li><RankIcon /><b>+{fmt(growth.countries)}</b><span>{growth.countries === 1 ? 'more country represented' : 'more countries represented'}</span></li> : null}
+              </ul>
+              <button className="link" onClick={go('growth-countries', () => open({ kind: 'countries', period: 'day' }))}>See where the lights are growing</button>
+            </>
+          ) : <p className="meta">{growth?.since === 'check' || growth?.since === 'visit' ? 'You’re all caught up with the map.' : 'Welcome! Come back another time to see how the map has grown.'}</p>}
+        </section>
+        <h3 className="news-updates-title">Project updates</h3>
         <ul className="news">
           {mailroom ? (
             <li>
