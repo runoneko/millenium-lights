@@ -52,7 +52,7 @@ h1{margin:6px 0 0;font-weight:300;font-size:clamp(27px,7.4vw,52px);letter-spacin
 .stats:hover{color:var(--ink)}
 .stats{transition:opacity .4s ease}.stats:not(.on){opacity:0;pointer-events:none}
 .stats b{font-weight:500;color:var(--ink)}
-.foot{margin:-6px 0 0;font-size:12px;color:var(--ink2);opacity:.75}
+.foot{margin:-6px 0 0;font-size:12px;line-height:1.4;color:var(--ink2);opacity:.75}
 .eyebrow,h1,.tag,.stats,.foot{text-shadow:0 0 14px rgba(11,14,28,.85),0 1px 3px rgba(11,14,28,.9)}
 .foot{opacity:1}
 /* highlight */
@@ -202,7 +202,7 @@ h1{text-transform:uppercase}
 .prose p.fine{font-size:13px;color:var(--ink2)}
 .nojs{position:fixed;left:16px;right:16px;bottom:16px;z-index:40;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;font-size:14px;color:var(--ink);text-align:center;margin:0}
 .nojs a{color:var(--btn)}
-@media (max-height:640px){h1{font-size:26px}.eyebrow{font-size:10px}.tag{font-size:16px}.primary{height:48px}.ghost{height:38px}.bottom{gap:7px}.foot{display:none}}
+@media (max-height:640px){h1{font-size:26px}.eyebrow{font-size:10px}.tag{font-size:16px}.primary{height:48px}.ghost{height:38px}.bottom{gap:7px}.foot{font-size:11px;line-height:1.35}}
 @media (min-width:760px){.bottom{gap:12px}.tag{font-size:24px}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
@@ -269,8 +269,8 @@ h1{text-transform:uppercase}
 .credits{margin:2px 0 0;font-size:10px;line-height:1.4;color:rgba(146,169,207,.5);text-shadow:0 1px 3px rgba(11,14,28,.9)}
 .credits a{color:inherit;text-decoration:none;pointer-events:auto}
 .credits a:hover,.credits a:focus-visible{color:rgba(146,169,207,.9);text-decoration:underline}
-/* Wide screens: bottom-right corner, on the same line as "Unofficial, made by fans for fans." */
-@media (min-width:1200px){.bottom{position:relative}.credits{position:absolute;right:0;bottom:1px;margin:0}.credits-m{display:none}}
+/* Wide screens: attribution on its own line, clear of the unofficial-project notice. */
+@media (min-width:1200px){.bottom{position:relative}.credits{align-self:flex-end;margin:0}.credits-m{display:none}}
 @media (max-width:1199.98px){
   .credits{display:none}
   .credits-m{position:fixed;right:10px;bottom:calc(var(--safeB) + 10px);z-index:2;pointer-events:auto;border:0;padding:0;display:flex;flex-direction:row-reverse;align-items:center;gap:6px}

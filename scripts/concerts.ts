@@ -177,6 +177,7 @@ footer{margin-top:40px;color:#92A9CF;font-size:13.5px}
 
   <footer>
     <p>Dates last updated on ${nice(CHECKED)}.</p>
+    <p>Independent, unofficial fan project. Not affiliated with the Backstreet Boys or their management.</p>
     <p><a href="/">Millennium Lights</a> · <a href="/about">About</a></p>
     <nav class="social" aria-label="Millennium Lights on social media">
       ${SOCIAL.map((s) => `<a href="${s.url}" target="_blank" rel="noopener noreferrer me" aria-label="Millennium Lights on ${s.name}"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">${s.svg}</svg></a>`).join('\n      ')}
