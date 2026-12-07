@@ -20,6 +20,7 @@ import { captureRef } from './lib/ref';
 import { DET, LightPoint, mine, pruneDetails, store } from './lib/store';
 import { toast } from './lib/toast';
 import { startAnalytics, track } from './lib/analytics';
+import { NewsBaseline, newsGrowth, validNewsCounts } from './lib/news';
 import { PanelView, panelMeta } from './panels';
 
 // Which sheets count as an event in the visit stats (opening a lightstick counts too, as "light-viewed").
@@ -58,7 +59,13 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
   // the last numbers they saw straight away (updated as soon as the lights arrive); first-time visitors see the line
   // fade in once the real numbers are there. Read after mount so the prerendered HTML hydrates cleanly.
   const [lastSeen, setLastSeen] = useState<{ n: number; c: number } | null>(null);
-  useEffect(() => { const s = LS.get<{ n: number; c: number } | null>('ml_counts', null); if (s && s.n > 0) setLastSeen(s); }, []);
+  const [newsBase, setNewsBase] = useState<NewsBaseline | null | undefined>(undefined);
+  useEffect(() => {
+    const s = LS.get<unknown>('ml_counts', null);
+    // Capture the previous visit's totals before the existing counter cache is refreshed.
+    if (validNewsCounts(s) && s.n > 0) { setLastSeen(s); setNewsBase({ counts: s, since: 'visit' }); }
+    else setNewsBase(null);
+  }, []);
   useEffect(() => { if (loaded && lights.length) LS.set('ml_counts', { n: lights.length, c: countries }); }, [loaded, lights.length, countries]);
   const shown = loaded && lights.length ? { n: lights.length, c: countries } : lastSeen;
 
@@ -68,10 +75,32 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
   }, []);
   useEffect(() => { startAnalytics(); }, []);
 
-  // ---- "What's new": a button, never a popup (the map is the welcome). A small dot until this device has seen the latest news ----
-  const [newsUnseen, setNewsUnseen] = useState(false);   // decided in the browser only, so the pre-rendered HTML hydrates cleanly
+  // ---- "What's new": project updates + growth since the last visit, using the existing map totals ----
+  const [newsUnseen, setNewsUnseen] = useState(false);   // browser-only, for clean hydration
   useEffect(() => { setNewsUnseen(NEWS.enabled && LS.get<string>('ml_news', '') !== NEWS.id); }, []);
-  const openNews = useCallback(() => { LS.set('ml_news', NEWS.id); setNewsUnseen(false); show({ kind: 'news' }); }, [show]);
+  // Never compare the cached footer with itself during loading, nor an incomplete ceremony count.
+  const newsCurrent = useMemo(() => loaded && hidden.size === 0 && (local || lights.length > 0)
+    ? { n: lights.length, c: countries } : null, [loaded, hidden.size, local, lights.length, countries]);
+  const growth = newsCurrent && newsBase ? newsGrowth(newsBase, newsCurrent) : null;
+  const growthUnseen = !!growth && (growth.lights > 0 || growth.countries > 0);
+  const newsDot = newsUnseen || growthUnseen;
+  // First-time visitors have no historical comparison: start from the first valid map snapshot.
+  useEffect(() => {
+    if (newsBase === null && newsCurrent) setNewsBase({ counts: newsCurrent, since: 'arrival' });
+  }, [newsBase, newsCurrent]);
+  const openNews = useCallback(() => {
+    LS.set('ml_news', NEWS.id); setNewsUnseen(false);
+    const ready = newsCurrent && newsBase !== undefined;
+    show({ kind: 'news', growth: ready ? (newsBase ? newsGrowth(newsBase, newsCurrent) : null) : undefined });
+    // Freeze the displayed comparison; clear the growth dot until a new increase arrives.
+    if (ready) setNewsBase({ counts: newsCurrent, since: 'check' });
+  }, [show, newsBase, newsCurrent]);
+  // If the visitor opens the panel while the map is still loading, fill it once real totals arrive.
+  useEffect(() => {
+    if (!open || panel?.kind !== 'news' || panel.growth !== undefined || !newsCurrent || newsBase === undefined) return;
+    setPanel({ kind: 'news', growth: newsBase ? newsGrowth(newsBase, newsCurrent) : null });
+    setNewsBase({ counts: newsCurrent, since: 'check' });
+  }, [open, panel, newsCurrent, newsBase]);
   // ---- A Very Backstreet Christmas: the Christmas Mail button shows while the Mailroom is open (visitor's own Dec 5–25) ----
   // decided in the browser only (dates depend on the visitor's time zone), re-checked every few minutes so it
   // appears/disappears at local midnight without a reload. No network requests.
@@ -296,8 +325,8 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
           <UsersIcon /><span>Top sharers</span>
         </button>
         {NEWS.enabled ? (
-          <button className="rankbtn" aria-label={newsUnseen ? "What's new (new updates)" : "What's new"} onClick={openNews}>
-            <i className="ic"><SparkleIcon />{newsUnseen ? <b className="dot" aria-hidden="true" /> : null}</i><span>What’s new</span>
+          <button className="rankbtn" aria-label={newsDot ? "What's new (new updates)" : "What's new"} onClick={openNews}>
+            <i className="ic"><SparkleIcon />{newsDot ? <b className="dot" aria-hidden="true" /> : null}</i><span>What’s new</span>
           </button>
         ) : null}
       </nav>
