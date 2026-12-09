@@ -30,8 +30,8 @@ export async function identityChange(actor: string, args: {p_op: 'link'|'unlink'
   if(await privateRpc(actor,'concert_identity_change',args)!==true) throw Error('Could not save your profile settings. Please retry.');
 }
 // Coordinate guest creation with other tabs where Web Locks are supported.
-export function withBrowserAuthLock<T>(task:()=>Promise<T>):Promise<T> {
-  return typeof navigator!=='undefined' && navigator.locks ? navigator.locks.request('ml_fan_auth_action',task) : task();
+export async function withBrowserAuthLock<T>(task:()=>Promise<T>):Promise<T> {
+  return typeof navigator!=='undefined' && navigator.locks ? await navigator.locks.request('ml_fan_auth_action',task) : task();
 }
 // PKCE callback state is local to this browser. Never use URL fragments carrying bearer tokens.
 const flowKey = 'ml_fan_email_flow';

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { dateText, type Diary, type Own } from './domain';
-import { showNavigationPath } from './navigation';
+import { showLink } from './navigation';
 import { countryName } from './venue';
 
 export type DiaryGroup = 'attended' | 'upcoming' | 'unresolved';
@@ -38,7 +38,7 @@ export function MyShows({ diary, group, page, busy, expanded, setExpanded, onGro
   const pages = Math.ceil(groupCount / 25);
   return <div className="my-diary">
     <header className="my-diary-head"><span className="my-diary-symbol"><TicketIcon/></span><h2>{profile ? `${profile.name}'s concert diary` : 'Your concert diary'}</h2><div className="my-diary-total"><strong>{total.toLocaleString('en')}</strong>{' '}<span>{total === 1 ? 'attended show' : 'attended shows'}</span></div></header>
-    {favorite && <section className="my-diary-favorite"><div className="my-diary-kicker"><HeartIcon/> Favorite show</div><a href={showNavigationPath(favorite.publicId, 'my-shows')}><div><h3>{favorite.venue}</h3><p>{favorite.city} · {countryName(favorite.country)}</p><p>{dateText(favorite.localDate)}</p>{favorite.tour && <p className="my-diary-tour">{favorite.tour}</p>}</div><Chevron/></a></section>}
+    {favorite && <section className="my-diary-favorite"><div className="my-diary-kicker"><HeartIcon/> Favorite show</div><a href={showLink(favorite.publicId, 'my-shows')}><div><h3>{favorite.venue}</h3><p>{favorite.city} · {countryName(favorite.country)}</p><p>{dateText(favorite.localDate)}</p>{favorite.tour && <p className="my-diary-tour">{favorite.tour}</p>}</div><Chevron/></a></section>}
     <div className="my-diary-section-head"><h2>Your shows</h2><a href={browse} className="my-diary-text-link">Find a show <Chevron/></a></div>
     <div className="my-diary-filters" aria-label="Your concert history">
       {groups.map(([value, label]) => <button key={value} aria-pressed={group === value} disabled={busy} onClick={() => onGroup(value)}>{label}</button>)}
@@ -50,7 +50,7 @@ export function MyShows({ diary, group, page, busy, expanded, setExpanded, onGro
       const open = expanded === id;
       const year = s.localDate.slice(0, 4);
       const previousYear = items[index - 1]?.show.localDate.slice(0, 4);
-      const href = showNavigationPath(id, 'my-shows');
+      const href = showLink(id, 'my-shows');
       const review = item.intent === 'going' && s.eligible === 'attended' && s.available;
       return <div key={id} className="my-diary-entry">
         {year !== previousYear && <h3 className="my-diary-year">{year}</h3>}

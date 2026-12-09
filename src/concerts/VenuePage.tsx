@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { dateText } from './domain';
-import { showNavigationPath } from './navigation';
+import { showLink } from './navigation';
 import { useLoad } from './useLoad';
 import { Notice } from './Views';
 import { catalog, compareShows, countryName, nextPerformance, type Performance, type VenueIdentity } from './venue';
@@ -11,7 +11,7 @@ function ShowGroup({ title, shows, empty }: { title: string; shows: Performance[
     <h2>{title} <span>{shows.length}</span></h2>
     {!shows.length ? <p className="venue-muted">{empty}</p> : <>
       <div className="venue-page-list">
-        {shows.slice(0, limit).map(s => <a className="venue-page-row" href={showNavigationPath(s.publicId, 'venue')} key={s.publicId}>
+        {shows.slice(0, limit).map(s => <a className="venue-page-row" href={showLink(s.publicId, 'venue')} key={s.publicId}>
           <time dateTime={s.localDate} className="venue-day">
             <b>{dateText(s.localDate, { day: '2-digit' })}</b>
             <span>{dateText(s.localDate, { month: 'short', year: 'numeric' })}</span>
@@ -43,7 +43,7 @@ export function VenuePage({ venue }: { venue: VenueIdentity }) {
     </header>
     {!result.value ? <Notice error={result.error} retry={result.retry}/> : !result.value.length ? <p>No documented shows found for this venue.</p> : <>
       <div className="venue-page-stats"><span><b>{historical.length}</b> Historical</span><span><b>{upcoming.length}</b> Upcoming listings</span></div>
-      {next && <a className="venue-page-next" href={showNavigationPath(next.publicId, 'venue')}>
+      {next && <a className="venue-page-next" href={showLink(next.publicId, 'venue')}>
         <div><p className="venue-kicker">Next show</p><strong>{dateText(next.localDate)}</strong>{next.tour && <span>{next.tour}</span>}</div>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
       </a>}

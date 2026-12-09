@@ -1,4 +1,4 @@
-import { showId, showPath } from './domain';
+import { HUB, showId, showPath } from './domain';
 
 export const WORLD = '/i-was-there';
 export type Section = 'map' | 'browse' | 'upcoming' | 'my-shows';
@@ -17,6 +17,14 @@ export function sectionPath(section: Section) {
 export function showLink(id: string, origin?: Origin | null) {
   const source = readOrigin(origin);
   return showPath(id) + (source ? '?' + new URLSearchParams({ from: source }).toString() : '');
+}
+// Auth callbacks use the canonical show URL, not user-controlled navigation hints.
+// My Shows is the only non-show destination used by the email flows.
+export function validDiaryReturn(path: unknown): path is string {
+  if (typeof path !== 'string') return false;
+  if (path === sectionPath('my-shows')) return true;
+  const prefix = HUB + '/show/';
+  return path.startsWith(prefix) && showId.test(path.slice(prefix.length)) && !/[\r\n]/.test(path);
 }
 export function originSection(origin: Origin | null): Section | '' {
   if (origin === 'venue' || origin === 'map') return 'map';

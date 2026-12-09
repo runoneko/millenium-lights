@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { dateText } from './domain';
-import { showNavigationPath } from './navigation';
+import { showLink } from './navigation';
 import { useLoad } from './useLoad';
 import { Notice } from './Views';
 import { LocateIcon } from '../components/Icons';
@@ -282,7 +282,7 @@ export function Atlas({ lighting }: { lighting: ModeName }) {
           {next ? (
             <div className="venue-next">
               <p className="venue-kicker">Next show</p>
-              <a className="venue-next-date" href={showNavigationPath(next.publicId, 'map')}>
+              <a className="venue-next-date" href={showLink(next.publicId, 'map')}>
                 <time dateTime={next.localDate}>{dateText(next.localDate)}</time>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
               </a>

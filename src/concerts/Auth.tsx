@@ -4,7 +4,8 @@ import { track } from '../lib/analytics';
 import { FAN_IDENTITY } from '../config';
 import { beginEmailFlow, clearEmailFlow, withBrowserAuthLock } from './identity';
 import { useAuthCaptcha } from './GuestStart';
-import { readShowOrigin, showNavigationPath } from './navigation';
+import { readOrigin, saveShowOrigin, sectionPath } from './navigation';
+import { HUB, showPath } from './domain';
 export function SignIn({
   onVerified,
   onCancel,
@@ -18,6 +19,7 @@ export function SignIn({
     [busy, setBusy] = useState(false);
   const [error, setError] = useState(''),
     [seconds, setSeconds] = useState(0);
+  const captcha = useAuthCaptcha(FAN_IDENTITY);
   useEffect(() => {
     if (!seconds) return;
     const t = setTimeout(() => setSeconds((s) => s - 1), 1000);
@@ -30,7 +32,9 @@ export function SignIn({
       const c = sessionClient();
       if (FAN_IDENTITY && (await c.auth.getSession()).data.session) throw Error('Session already active');
       const captchaToken = captcha.token();
-      const path = location.pathname.startsWith('/concerts-and-events/show/') ? showNavigationPath(location.pathname.split('/').pop()!, readShowOrigin(new URLSearchParams(location.search))) : '/i-was-there?tab=my-shows';
+      const id = location.pathname.startsWith(HUB + '/show/') ? location.pathname.slice((HUB + '/show/').length) : null;
+      if (id) saveShowOrigin(id, readOrigin(new URLSearchParams(location.search).get('from')));
+      const path = id ? showPath(id) : sectionPath('my-shows');
       const { error } = await c.auth.signInWithOtp({ email: email.trim(), ...(FAN_IDENTITY ? {options:{shouldCreateUser:false,emailRedirectTo:beginEmailFlow('login',null,path),captchaToken}} : {}) });
       if (error) throw error;
       setSent(true);
