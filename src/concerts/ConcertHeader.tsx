@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { FAN_IDENTITY } from '../config';
 import { InfoIcon, ShareIcon, CloseIcon } from '../components/Icons';
 import { LightingMenu } from '../components/LightingMenu';
 import type { Mode } from '../lib/palette';
@@ -54,7 +55,7 @@ export function ConcertHeader({ mode, onChange, sharePath, isAtlas }: { mode: Mo
       </div>
       {panel === 'info' ? <div className="concert-dialog-body">
         <p>Explore the Backstreet Boys concert atlas, discover venues and find the nights you remember.</p>
-        <p>Browse shows without an account. Sign in to save concerts you attended, mark upcoming shows and keep your own memories. Your diary is private unless you choose to share.</p>
+        <p>{FAN_IDENTITY ? 'Browse and save shows without registering. Link an email if you want to recover your diary or use another device.' : 'Browse shows without an account. Sign in to save concerts you attended, mark upcoming shows and keep your own memories.'} Your diary is private unless you choose to share.</p>
         <p>The concert catalogue is a work in progress. Missing a show? You can suggest a correction from a concert page.</p>
         <p className="concert-fine">Millennium Lights is an independent, unofficial fan project, not affiliated with the Backstreet Boys or their management.</p>
         <a href="/about">About Millennium Lights</a>

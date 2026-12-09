@@ -3,6 +3,7 @@
 const env: Record<string, string | undefined> = ((import.meta as any).env || {}) as any;
 
 export const DIARY = env.VITE_CONCERTS_DIARY === 'on';
+export const FAN_IDENTITY = DIARY && env.VITE_FAN_IDENTITY === 'on';
 export const CONFIG = {
   MAPBOX_TOKEN: env.VITE_MAPBOX_TOKEN || '',            // public token (pk.…), restricted to your domains in Mapbox
   SUPABASE_URL: env.VITE_SUPABASE_URL || '',            // empty = this-device preview mode

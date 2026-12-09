@@ -23,6 +23,13 @@ import { readVenue, venuePath } from './venue';
 import { ConcertHeader } from './ConcertHeader';
 import { MPAL, resolveMode, MODES, type Mode } from '../lib/palette';
 import { LS } from '../lib/util';
+import { FAN_IDENTITY } from '../config';
+import { fanId, fanPath } from '../lib/fanPublic';
+import { finishEmailFlow } from './identity';
+import { GuestStart } from './GuestStart';
+import { FanSettings } from './FanAccount';
+import { FanProfile } from './FanProfile';
+import { mine, store, isDetail } from '../lib/store';
 import './style.css';
 import './world.css';
 const WORLD = '/i-was-there';
@@ -32,10 +39,12 @@ const id = location.pathname.startsWith(HUB + '/show/')
   ? location.pathname.slice((HUB + '/show/').length)
   : null;
 const params = new URLSearchParams(location.search);
-const venue = !id && location.pathname === WORLD ? readVenue(params) : null;
+const requestedProfile = params.get('profile');
+const publicProfile = FAN_IDENTITY && !id && location.pathname === WORLD && requestedProfile && fanId.test(requestedProfile) ? requestedProfile : null;
+const venue = !id && !publicProfile && location.pathname === WORLD ? readVenue(params) : null;
 const query = params.get('tab');
 const tab = !venue && ['my-shows', 'upcoming', 'browse'].includes(query) ? query : 'map';
-const isAtlas = tab === 'map' && !id && !venue;
+const isAtlas = tab === 'map' && !id && !venue && !publicProfile;
 function stash(p: Pending | null) {
   try {
     if (p) sessionStorage.setItem(key, JSON.stringify(p));
@@ -51,7 +60,7 @@ function pending(actor: string | null) {
     return null;
   }
 }
-function Layout() {
+function Layout({emailMessage = ''}: {emailMessage?:string}) {
   const [mode, setMode] = useState<Mode>(() => {
     const stored = LS.get<Mode>('ml_mode', 'now');
     return MODES.some(([value]) => value === stored) ? stored : 'now';
@@ -72,6 +81,7 @@ function Layout() {
   }
   const [actor, setActor] = useState<string | null>(null),
     [restoring, setRestoring] = useState(configured());
+  const [guest,setGuest] = useState(false);
   const previous = useRef<string | null>(null);
   useEffect(() => {
     if (!configured()) return;
@@ -80,6 +90,7 @@ function Layout() {
       if (event === 'SIGNED_OUT' || (previous.current && previous.current !== next)) stash(null);
       previous.current = next;
       setActor(next);
+      setGuest(!!session?.user.is_anonymous);
       setRestoring(false);
     });
     const restorePage = (event: PageTransitionEvent) => {
@@ -93,18 +104,19 @@ function Layout() {
   }, []);
   return (
     <>
-      <ConcertHeader isAtlas={isAtlas} mode={mode} onChange={changeMode} sharePath={id && showId.test(id) ? showPath(id) : venue ? venuePath(venue) : WORLD} />
+      <ConcertHeader isAtlas={isAtlas} mode={mode} onChange={changeMode} sharePath={publicProfile ? fanPath(publicProfile) : id && showId.test(id) ? showPath(id) : venue ? venuePath(venue) : WORLD} />
       {import.meta.env.DEV && import.meta.env.VITE_CONCERTS_FIXTURES === 'on' && (
         <p role="note">LOCAL TEST DATA</p>
       )}
-      <Tabs tab={id ? '' : tab} />
+      <Tabs tab={id || publicProfile ? '' : tab} />
       <div className={isAtlas ? 'world-stage' : 'world-sheet'}>
-        {isAtlas ? (
+        {emailMessage && <p className="fan-auth-message" role="status">{emailMessage}</p>}
+        {publicProfile ? <FanProfile id={publicProfile}/> : isAtlas ? (
           <Atlas lighting={lighting} />
         ) : venue ? (
           <VenuePage venue={venue} />
         ) : (
-          <Workspace key={actor || 'signed-out'} actor={actor} restoring={restoring} />
+          <Workspace key={actor || 'signed-out'} actor={actor} restoring={restoring} guest={guest} />
         )}
       </div>
       <footer className="diary-footer">
@@ -114,7 +126,7 @@ function Layout() {
         <details id="concert-privacy">
           <summary>Concert diary privacy and account deletion</summary>
           <p>
-            Email sign-in uses Supabase and the configured email delivery provider. This browser stores your
+            {FAN_IDENTITY ? 'You can save shows using an anonymous Supabase session. Linking a verified email is optional. Your local session and private lightstick keys are stored in this browser; clearing its data may make an unlinked diary unrecoverable. ' : ''} Email sign-in uses Supabase and the configured email delivery provider. This browser stores your
             session until sign-out or expiry. Plans, attendance and your favorite start private. Each show
             has its own visibility choice. Approved memories can display your approved name separately.
             Sharing an image reveals its contents to recipients.
@@ -122,7 +134,7 @@ function Layout() {
           <p>
             You can remove a show or delete a memory in My Shows. Removing attendance retains a private
             memory draft. To delete your concert account, contact the team through the map’s Contact form
-            using your sign-in address. The team verifies ownership before deleting the account and its
+            using your sign-in address, or contact the team while you still have your guest session. The team verifies ownership before deleting the account and its
             diary. Anonymous lightsticks have separate removal keys.
           </p>
         </details>
@@ -131,8 +143,9 @@ function Layout() {
     </>
   );
 }
-function Workspace({ actor, restoring }: { actor: string | null; restoring: boolean }) {
+function Workspace({ actor, restoring, guest }: { actor: string | null; restoring: boolean; guest: boolean }) {
   const [signIn, setSignIn] = useState(false),
+    [guestStart, setGuestStart] = useState(false),
     [version, bump] = useState(0),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
@@ -157,6 +170,17 @@ function Workspace({ actor, restoring }: { actor: string | null; restoring: bool
   );
   const d = personal.value,
     profile = d?.profile;
+  // Suggest the already-published light name; never use a device ID as authentication.
+  useEffect(()=>{
+    if(!FAN_IDENTITY || !actor || !onboarding || profile || name) return;
+    const key=mine.all().filter(x=>x.token).slice(-1)[0];
+    if(!key) return;
+    let live=true;
+    store.init().then(()=>store.byIds([key.id])).then(rows=>{
+      const light=rows[0];if(live && isDetail(light) && validName(light.name)) setName(current=>current||light.name);
+    }).catch(()=>{});
+    return ()=>{live=false;};
+  },[actor,onboarding,profile,name]);
   const [authorized, setAuthorized] = useState(() => (actor ? pending(actor) : null));
   const events: Partial<Record<Change['p_op'], string>> = {
     visibility: 'concert-visibility-changed',
@@ -226,6 +250,7 @@ function Workspace({ actor, restoring }: { actor: string | null; restoring: bool
     stash(p);
     setAuthorized(p);
     if (actor) setOnboarding(true);
+    else if(FAN_IDENTITY) setGuestStart(true);
     else setSignIn(true);
   }
   function verified(who: string) {
@@ -279,7 +304,7 @@ function Workspace({ actor, restoring }: { actor: string | null; restoring: bool
   );
   const report = async (entry) => {
     if (!actor) {
-      setSignIn(true);
+      if(FAN_IDENTITY) setGuestStart(true); else setSignIn(true);
       return;
     }
     if (!profile) {
@@ -319,6 +344,7 @@ function Workspace({ actor, restoring }: { actor: string | null; restoring: bool
           </button>
         </div>
       )}
+      {guestStart && !actor && <GuestStart onVerified={verified} onCancel={()=>{stash(null);setGuestStart(false);}} onSignIn={()=>{setGuestStart(false);setSignIn(true);}}/>}
       {signIn && !actor && login}
       {(renaming || onboarding) && actor && nameForm}
       {id ? (
@@ -340,7 +366,7 @@ function Workspace({ actor, restoring }: { actor: string | null; restoring: bool
                 {show.value.eligible && show.value.eligible !== d?.item?.intent && (
                   <button
                     className="diary-primary"
-                    disabled={busy || restoring || signIn}
+                    disabled={busy || restoring || signIn || guestStart}
                     onClick={() => save(show.value.eligible)}
                   >
                     {show.value.eligible === 'going' ? "I'm going" : 'I was there'}
@@ -365,7 +391,7 @@ function Workspace({ actor, restoring }: { actor: string | null; restoring: bool
           {restoring ? (
             <Notice />
           ) : !actor ? (
-            !signIn && <button onClick={() => setSignIn(true)}>Sign in to My Shows</button>
+            !signIn && !guestStart && (FAN_IDENTITY ? <><button className="diary-primary" onClick={()=>setGuestStart(true)}>Start my diary</button><button onClick={()=>setSignIn(true)}>Already linked an email? Sign in</button></> : <button onClick={() => setSignIn(true)}>Sign in to My Shows</button>)
           ) : !d ? (
             <Notice error={personal.error} retry={personal.retry} />
           ) : (
@@ -429,7 +455,8 @@ function Workspace({ actor, restoring }: { actor: string | null; restoring: bool
                   Rename display name
                 </button>
               )}
-              <button
+              {FAN_IDENTITY && <FanSettings actor={actor} guest={guest} hasProfile={!!profile} onName={()=>setOnboarding(true)}/>}
+              {!guest && <button
                 onClick={async () => {
                   stash(null);
                   const { error } = await sessionClient().auth.signOut({ scope: 'local' });
@@ -437,7 +464,8 @@ function Workspace({ actor, restoring }: { actor: string | null; restoring: bool
                 }}
               >
                 Sign out
-              </button>
+              </button>}
+              {guest && <p className="fan-linked-note">Link your email before signing out or clearing browser data. An unlinked guest diary cannot be recovered on another device.</p>}
             </>
           )}
         </>
@@ -486,24 +514,29 @@ class Boundary extends Component<{ children: React.ReactNode }, { failed: boolea
     );
   }
 }
+async function start() {
 if (import.meta.env.VITE_CONCERTS_DIARY === 'on') {
   const cleanPath =
     location.pathname +
-    (venue ? venuePath(venue).slice(WORLD.length) : !id && tab !== 'map' ? '?tab=' + tab : '') +
+    (publicProfile ? fanPath(publicProfile).slice(WORLD.length) : venue ? venuePath(venue).slice(WORLD.length) : !id && tab !== 'map' ? '?tab=' + tab : '') +
     (['#schedule', '#concert-privacy', '#london', '#las-vegas-sphere'].includes(location.hash) ||
     /^#[a-z-]{2,30}$/.test(location.hash)
       ? location.hash
       : '');
+  const emailMessage = FAN_IDENTITY && configured() ? await finishEmailFlow(cleanPath, who=>{const p=pending(null);if(p)stash({...p,actor:who});}) : '';
   if (location.pathname + location.search + location.hash !== cleanPath)
     history.replaceState(null, '', cleanPath);
-  if (tab === 'my-shows' || query || venue)
+  if (tab === 'my-shows' || query || venue || publicProfile)
     document.querySelector('meta[name=robots]')?.setAttribute('content', 'noindex,follow');
   if (venue) document.title = venue.name + ' | I Was There | Millennium Lights';
   startAnalytics();
   track(id ? 'concert-show-viewed' : tab === 'my-shows' ? 'concert-my-shows-opened' : 'concerts-opened');
   createRoot(document.getElementById('diary')!).render(
     <Boundary>
-      <Layout />
+      <Layout emailMessage={emailMessage}/>
     </Boundary>,
   );
 }
+
+}
+void start();

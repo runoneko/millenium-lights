@@ -5,6 +5,7 @@ import { useLoad } from './useLoad';
 import { Suggestion } from './Suggestion';
 import { Share } from './Share';
 import { track } from '../lib/analytics';
+import { FAN_IDENTITY } from '../config';
 import type { Change } from './api';
 export type Mutate = (input: Change) => Promise<boolean>;
 export function Notice({ error, retry }: { error?: string; retry?: () => void }) {
@@ -266,7 +267,7 @@ export function Manage({
                   mutate({ p_op: 'visibility', p_id: id, p_intent: intent, p_visible: e.target.checked })
                 }
               />{' '}
-              Show my name on this concert page
+              {FAN_IDENTITY && intent==='attended' ? 'Share this attendance on the concert page and on my fan profile (if public)' : 'Show my name on this concert page'}
             </label>
             <p className="diary-meta">
               Optional for each show.{' '}

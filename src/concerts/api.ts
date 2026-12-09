@@ -1,6 +1,6 @@
 import { validDate } from './domain';
 import { createClient } from '@supabase/supabase-js';
-import { CONFIG } from '../config';
+import { CONFIG, FAN_IDENTITY } from '../config';
 import type { Diary, Intent, Own, Page, PublicEntry, Show } from './domain';
 
 export const endpoint = import.meta.env.VITE_CONCERTS_URL || CONFIG.SUPABASE_URL;
@@ -17,7 +17,7 @@ let client: ReturnType<typeof createClient>;
 export function sessionClient() {
   if (!configured()) throw Error('Catalog connection unavailable.');
   return (client ??= createClient(endpoint, publicKey, {
-    auth: { storageKey: 'ml_concert_session', persistSession: true, detectSessionInUrl: false },
+    auth: { storageKey: 'ml_concert_session', persistSession: true, detectSessionInUrl: false, ...(FAN_IDENTITY ? { flowType: 'pkce' as const } : {}) },
     global: {
       fetch: (input, init) => fetch(input, { ...init, cache: 'no-store', referrerPolicy: 'no-referrer' }),
     },

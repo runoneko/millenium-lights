@@ -414,3 +414,8 @@ html.xp body{background:radial-gradient(1200px 600px at 50% -10%,rgba(98,188,255
   body:has(.ltools.has-concerts) .tools{right:6px;gap:0}
   body:has(.ltools.has-concerts) .tools .ib{width:36px}
 }
+
+/* Optional concert identity: one link per open light, no map-wide profile lookup. */
+.fan-light-link{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin:12px 0;padding:10px 15px;border:1px solid var(--line);border-radius:999px;color:var(--ink);font-size:14px;text-decoration:none;background:rgba(11,14,28,.35);min-height:42px}
+.fan-light-link:hover{border-color:rgba(146,169,207,.5);background:rgba(146,169,207,.08)}
+.fan-light-private{color:var(--ink2)}

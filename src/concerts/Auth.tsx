@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { sessionClient } from './api';
 import { track } from '../lib/analytics';
+import { FAN_IDENTITY } from '../config';
+import { beginEmailFlow, clearEmailFlow, withBrowserAuthLock } from './identity';
+import { useAuthCaptcha } from './GuestStart';
 export function SignIn({
   onVerified,
   onCancel,
@@ -23,14 +26,20 @@ export function SignIn({
     setError('');
     setBusy(true);
     try {
-      const { error } = await sessionClient().auth.signInWithOtp({ email: email.trim() });
+      const c = sessionClient();
+      if (FAN_IDENTITY && (await c.auth.getSession()).data.session) throw Error('Session already active');
+      const captchaToken = captcha.token();
+      const path = location.pathname.startsWith('/concerts-and-events/show/') ? location.pathname : '/i-was-there?tab=my-shows';
+      const { error } = await c.auth.signInWithOtp({ email: email.trim(), ...(FAN_IDENTITY ? {options:{shouldCreateUser:false,emailRedirectTo:beginEmailFlow('login',null,path),captchaToken}} : {}) });
       if (error) throw error;
       setSent(true);
       setSeconds(60);
       track('concert-auth-started');
     } catch {
-      setError('The code could not be sent. Check the address and try again in a minute.');
+      if(FAN_IDENTITY) clearEmailFlow();
+      setError('The sign-in email could not be sent. Check the address and try again in a minute.');
     } finally {
+      captcha.reset();
       setBusy(false);
     }
   }
@@ -38,12 +47,13 @@ export function SignIn({
     setBusy(true);
     setError('');
     try {
-      const { data, error } = await sessionClient().auth.verifyOtp({
-        type: 'email',
-        email: email.trim(),
-        token: code.trim(),
+      const {data,error}=await withBrowserAuthLock(async()=>{
+        const c=sessionClient();
+        if(FAN_IDENTITY&&(await c.auth.getSession()).data.session) throw Error('Session already active');
+        return c.auth.verifyOtp({type:'email',email:email.trim(),token:code.trim()});
       });
       if (error || !data.user) throw error;
+      if(FAN_IDENTITY) clearEmailFlow();
       onVerified(data.user.id);
     } catch {
       setError('The code is invalid or expired. Request a new code and try again.');
@@ -54,6 +64,7 @@ export function SignIn({
   return (
     <section className="diary-box">
       <h2>Sign in to My Shows</h2>
+      {FAN_IDENTITY && <p>Use the email you have already linked to your diary. Open the link in this browser.</p>}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -71,9 +82,10 @@ export function SignIn({
             onChange={(e) => setEmail(e.target.value)}
           />
         </label>
+        {FAN_IDENTITY && <div ref={captcha.widget}/>}
         {sent && (
           <label>
-            Code from your email
+            {FAN_IDENTITY ? 'Or enter the code if your email includes one' : 'Code from your email'}
             <input
               autoFocus
               autoComplete="one-time-code"
@@ -85,13 +97,13 @@ export function SignIn({
             />
           </label>
         )}
-        <button disabled={busy}>{sent ? 'Verify code' : 'Send sign-in code'}</button>
+        <button disabled={busy}>{sent ? 'Verify code' : FAN_IDENTITY ? 'Send magic link' : 'Send sign-in code'}</button>
         {sent && (
           <button type="button" disabled={busy || seconds > 0} onClick={send}>
-            Resend code {seconds > 0 ? '(' + seconds + 's)' : ''}
+            {FAN_IDENTITY?'Resend email':'Resend code'} {seconds > 0 ? '(' + seconds + 's)' : ''}
           </button>
         )}
-        <button type="button" disabled={busy} onClick={onCancel}>
+        <button type="button" disabled={busy} onClick={()=>{if(FAN_IDENTITY)clearEmailFlow();onCancel();}}>
           Cancel
         </button>
         <p role="alert">{error}</p>
