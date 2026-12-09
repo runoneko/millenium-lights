@@ -82,7 +82,8 @@ nav.diary-tabs span {
   isolation: isolate;
   overflow: hidden;
 }
-.atlas-map {
+/* Keep the atlas full-size even when MapLibre CSS is loaded after this file. */
+#diary .world-stage > .atlas-map {
   position: absolute;
   inset: 0;
   background: #0d1629;
