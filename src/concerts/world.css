@@ -999,3 +999,130 @@ nav.diary-tabs span {
 
 /* Optional fan identity, same Manrope and ice-blue diary palette. */
 .fan-settings{display:grid;gap:14px;margin:20px 0}.fan-account{margin:0}.fan-account h2{margin-top:0!important;font-size:1.35rem}.fan-account p,.fan-linked-note{color:#b5c9e2;font-size:.9rem}.fan-account button{margin:4px 5px 4px 0}.fan-account label.fan-check{display:flex;align-items:center;gap:9px}.fan-check input{flex:none}.fan-light-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid rgba(146,169,207,.22)}.fan-light-row span{min-width:0;overflow-wrap:anywhere}.fan-light-row small{display:block;color:#92a9cf}.fan-light-row button{flex:none}.fan-auth-message{margin:0 0 12px;color:#99d7ff;font-size:.9rem}.fan-public-head{text-align:center;padding:18px 0}.fan-public-head h1{margin:12px 0 4px!important;font-size:clamp(28px,6vw,48px)!important;font-weight:400!important;letter-spacing:normal!important}.fan-public-head p{margin:0;color:#92a9cf}.fan-avatar{width:64px;height:64px;margin:auto;border-radius:50%;display:grid;place-items:center;background:#253e60;color:#d5e3f8;font-size:27px}.fan-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center;padding:16px 0;border-top:1px solid #405675;border-bottom:1px solid #405675}.fan-stats b,.fan-stats span{display:block}.fan-stats b{font-size:26px;font-weight:400;color:#99d7ff}.fan-stats span{font-size:.8rem;color:#92a9cf}.fan-public .diary-favorite{margin:18px 0}.fan-public .diary-favorite h2{margin-top:0!important;font-size:1.1rem}.fan-pagination{display:flex;gap:8px;margin:12px 0}.fan-public .diary-box a{display:flex}.fan-back{color:#92a9cf!important;text-decoration:none}
+
+/* Polish 10 — homepage proportions, original pill controls and map credits.
+   These overrides are scoped to the concert diary; the lights are untouched. */
+#diary .world-stage {
+  min-height: 0;
+  height: 100dvh;
+}
+#diary > nav.diary-tabs a,
+#diary > nav.diary-tabs a:not([aria-current]) {
+  height: 42px;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid rgba(146,169,207,.22);
+  border-radius: 999px;
+  background: rgba(11,14,28,.35);
+  color: #f0f3fa;
+  font-weight: 400;
+  font-size: 14px;
+  transition: border-color .2s, background .2s;
+}
+#diary > nav.diary-tabs a:not([aria-current]):hover {
+  border-color: rgba(146,169,207,.5);
+  background: rgba(146,169,207,.08);
+}
+#diary > nav.diary-tabs a[aria-current] {
+  background: #d5e3f8;
+  color: #14223d;
+  border-color: transparent;
+}
+#diary > nav.diary-tabs svg { width: 19px; height: 19px; stroke-width: 1.5; }
+#diary .map-tools.atlas-map-tools {
+  right: 16px;
+  bottom: calc(clamp(112px,23dvh,215px) + env(safe-area-inset-bottom,0px));
+  gap: 6px;
+}
+#diary .atlas-map-tools .atlas-map-control {
+  width: 38px;
+  height: 38px;
+  min-height: 38px;
+  border: 1px solid rgba(146,169,207,.22);
+  color: #92a9cf;
+  background: rgba(11,14,28,.78);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+#diary .atlas-map-tools .atlas-map-control:hover,
+#diary .atlas-map-tools .atlas-map-control[aria-expanded=true] {
+  color: #f0f3fa;
+  border-color: rgba(146,169,207,.45);
+}
+#diary .atlas-map-tools .atlas-map-control[data-filtered=true] {
+  color: #e6f3ff;
+  border-color: rgba(98,188,255,.55);
+  background: rgba(28,58,99,.85);
+}
+/* The original attribution text, once. No native duplicate controls. */
+#diary .atlas-credits,
+#diary .atlas-credits-mobile {
+  position: absolute;
+  right: 10px;
+  bottom: calc(10px + env(safe-area-inset-bottom,0px));
+  margin: 0;
+  z-index: 6;
+  font: 400 10px/1.4 Manrope,system-ui,sans-serif;
+  color: rgba(146,169,207,.65);
+}
+#diary :is(.atlas-credits,.atlas-credits-mobile) a {
+  display: inline;
+  min-height: 0;
+  color: inherit;
+  text-decoration: none;
+}
+#diary :is(.atlas-credits,.atlas-credits-mobile) a:hover,
+#diary :is(.atlas-credits,.atlas-credits-mobile) a:focus-visible { text-decoration: underline; }
+#diary .atlas-credits-mobile { display: none; }
+#diary .atlas-credits-mobile summary {
+  list-style: none;
+  cursor: pointer;
+  width: 22px;
+  height: 22px;
+  min-height: 22px;
+  margin-left: auto;
+  padding: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: italic 600 12px/1 Manrope,system-ui,sans-serif;
+  color: rgba(146,169,207,.7);
+  border: 1px solid rgba(146,169,207,.3);
+  background: rgba(11,14,28,.6);
+}
+#diary .atlas-credits-mobile summary::-webkit-details-marker { display: none; }
+#diary .atlas-credits-mobile[open] summary { color: #d5e3f8; border-color: rgba(146,169,207,.6); }
+#diary .atlas-credits-mobile p {
+  position: absolute;
+  right: 0;
+  bottom: 76px;
+  width: max-content;
+  max-width: min(calc(100vw - 56px),330px);
+  margin: 0;
+  padding: 5px 10px;
+  border-radius: 12px;
+  background: rgba(11,14,28,.92);
+  color: #b5c9e2;
+  text-align: right;
+}
+/* Give attribution its own bottom edge; never place it over a navigation pill. */
+#diary:has(> .world-stage) > nav.diary-tabs { bottom: calc(36px + env(safe-area-inset-bottom,0px)); }
+#diary .venue-sheet.venue-summary { bottom: calc(102px + env(safe-area-inset-bottom,0px)); }
+@media (max-width: 1199px) {
+  #diary .atlas-credits { display: none; }
+  #diary .atlas-credits-mobile { display: block; }
+}
+@media (max-width: 759px) {
+  #diary > nav.diary-tabs { width: min(460px,calc(100% - 32px)); gap: 8px; }
+  #diary .map-tools.atlas-map-tools { bottom: calc(clamp(150px,34dvh,270px) + env(safe-area-inset-bottom,0px)); }
+  #diary > nav.diary-tabs a,
+  #diary > nav.diary-tabs a:not([aria-current]) { padding: 0; gap: 0; }
+  #diary > nav.diary-tabs a > span { display: none; }
+  #diary > nav.diary-tabs svg { width: 19px; height: 19px; }
+  #diary .world-stage:has(> .venue-sheet) > .atlas-map-tools { visibility: hidden; }
+  #diary .venue-sheet.venue-summary { bottom: calc(92px + env(safe-area-inset-bottom,0px)); }
+}
+@media (max-height: 520px) {
+  #diary .map-tools.atlas-map-tools { bottom: calc(max(94px,23dvh) + env(safe-area-inset-bottom,0px)); }
+  #diary .venue-sheet.venue-summary { max-height: calc(100dvh - 180px); overflow-y: auto; }
+}

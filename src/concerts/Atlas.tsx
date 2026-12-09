@@ -7,6 +7,7 @@ import { MPAL, hex, mixPal, type Pal, type ModeName } from '../lib/palette';
 import { BLUE, CONFIG } from '../config';
 import { LightClusters, pickLevel } from '../lib/cluster';
 import { isMobileWidth, reducedMotion } from '../lib/util';
+import { CENT, guessCountry } from '../lib/countries';
 import points from './venue-points.json';
 import { catalog, countryName, nextPerformance, venuePath, type Performance } from './venue';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -15,6 +16,8 @@ type Venue = { name: string; city: string; country: string; point: number[]; sho
 const FILTERS = ['All', 'Upcoming', 'Historical'] as const;
 type VenueFilter = (typeof FILTERS)[number];
 const storage = 'ml_concert_atlas';
+// Invalidate only the old overview camera; keep the filter and selected venue.
+const CAMERA_LAYOUT = 'homepage-v4';
 function restore() {
   try {
     return JSON.parse(sessionStorage.getItem(storage) || '{}') || {};
@@ -316,7 +319,7 @@ function Globe({
   currentLighting.current = lighting;
   const renderer = useRef<ReturnType<typeof createAtlasRenderer> | null>(null);
   const lastPalette = useRef<Pal | null>(null);
-  const lastSelection = useRef<string>(restore().cameraLayout === 'homepage-v3' && restore().cameraDesktop === (innerWidth >= 760) ? restore().selected || '' : '');
+  const lastSelection = useRef<string>(restore().cameraLayout === CAMERA_LAYOUT && restore().cameraDesktop === (innerWidth >= 760) ? restore().selected || '' : '');
   const current = useRef({ venues, pick });
   current.current = { venues, pick };
   const redraw = useRef<() => void>(null);
@@ -329,19 +332,22 @@ function Globe({
       const desktop = innerWidth >= 760;
       // A centered desktop composition, with separate room for the title and actions.
       // Preserve the saved camera after the first visit to this layout.
-      const sameCamera = state.cameraLayout === 'homepage-v3' && state.cameraDesktop === desktop;
-      // Start at the same overview scale as Millennium Lights, with a tighter
-      // fit on narrow or short screens. Returning visitors retain their camera.
+      const sameCamera = state.cameraLayout === CAMERA_LAYOUT && state.cameraDesktop === desktop;
+      // Match WorldMap's country-centred opening view and its .95 / 1.55
+      // overview zoom. Fit only on unusually narrow or short viewports.
+      const c = CENT[guessCountry()] || [10, 25];
+      const homeCenter: [number, number] = [c[0], Math.max(-15, Math.min(35, c[1]))];
       const overviewZoom = () => {
-        const mobile = innerWidth < 760;
-        const base = mobile ? .95 : 1.55;
-        const fit = Math.min(1, innerWidth / (mobile ? 430 : 760), Math.max(180, innerHeight - 210) / (mobile ? 440 : 510));
-        return Math.max(.6, base + Math.log2(fit));
+        const w = box.current?.clientWidth || innerWidth;
+        const h = box.current?.clientHeight || innerHeight;
+        const mobile = isMobileWidth();
+        const fit = Math.min(1, w / (mobile ? 360 : 760), h / (mobile ? 530 : 650));
+        return Math.max(.6, (mobile ? .95 : 1.55) + Math.log2(fit));
       };
       const defaultZoom = overviewZoom();
       const m = (map.current = new gl.Map({
         container: box.current,
-        center: sameCamera && state.center ? state.center : [-36, 39],
+        center: sameCamera && state.center ? state.center : homeCenter,
         zoom: sameCamera && typeof state.zoom === 'number' ? state.zoom : defaultZoom,
         minZoom: .6,
         maxZoom: 18,
@@ -352,16 +358,22 @@ function Globe({
         touchPitch: false,
         style: CONFIG.MAP_STYLE_URL,
       }));
-      m.addControl(new gl.AttributionControl({ compact: true, customAttribution: '<a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a>'  }), 'bottom-left');
+      // As on the homepage, render attribution once in our own accessible
+      // footer instead of MapLibre's native overlapping compact controls.
       const padding = () => {
         const frame = box.current?.getBoundingClientRect();
         const title = document.querySelector('.concert-atlas-brand')?.getBoundingClientRect();
         const tabs = document.querySelector('#diary > nav.diary-tabs')?.getBoundingClientRect();
-        return {
-          top: Math.max(0, Math.round((title?.bottom ?? 105) - (frame?.top ?? 0) + 10)),
-          bottom: Math.max(0, Math.round((frame?.bottom ?? innerHeight) - (tabs?.top ?? innerHeight - 65) + 12)),
-          left: 0, right: 0,
-        };
+        const height = frame?.height || innerHeight;
+        const top = Math.max(0, Math.round((title?.bottom ?? 105) - (frame?.top ?? 0) + 4));
+        const nav = Math.max(0, Math.round((frame?.bottom ?? innerHeight) - (tabs?.top ?? innerHeight - 65) + 4));
+        // Reserve the same lower visual region as the lights homepage, rather
+        // than centring the globe in the oversized area above a single nav row.
+        const reserve = isMobileWidth()
+          ? Math.min(270, Math.max(150, Math.round(height * .34)))
+          : Math.min(215, Math.max(112, Math.round(height * .23)));
+        const bottom = Math.max(nav, Math.min(reserve, Math.max(nav, height - top - 120)));
+        return { top, bottom, left: 0, right: 0 };
       };
       m.dragRotate.disable();
       m.touchZoomRotate.disableRotation();
@@ -395,7 +407,7 @@ function Globe({
       });
       m.once('idle', () => box.current?.setAttribute('data-loaded', 'true'));
       m.on('moveend', () => {
-        remember({ center: m.getCenter().toArray(), zoom: m.getZoom(), cameraLayout: 'homepage-v3', cameraDesktop: innerWidth >= 760 });
+        remember({ center: m.getCenter().toArray(), zoom: m.getZoom(), cameraLayout: CAMERA_LAYOUT, cameraDesktop: innerWidth >= 760 });
       });
       let wasDesktop = desktop;
       m.on('resize', () => {
@@ -452,11 +464,24 @@ function Globe({
     <>
       <div className="atlas-map" ref={box} aria-label="World map of concert venues" />
       <MapControls ready={ready} map={map} filter={filter} onFilter={onFilter} />
+      <AtlasCredits />
       {error && <p className="map-error">Map unavailable. <a href="/i-was-there?tab=browse">Browse shows</a> instead.</p>}
     </>
   );
 }
 
+
+// Same credit copy and destinations as the Millennium Lights homepage.
+function AtlasCredits() {
+  const links = <>Map <a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> · <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener noreferrer">© OpenMapTiles</a> · Data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a></>;
+  return <>
+    <p className="atlas-credits">{links}</p>
+    <details className="atlas-credits-mobile">
+      <summary aria-label="Map credits" title="Map credits">i</summary>
+      <p>{links}</p>
+    </details>
+  </>;
+}
 
 // Keep the atlas controls visually consistent with the homepage's .zoom stack.
 function MapControls({ ready, map, filter, onFilter }: {
