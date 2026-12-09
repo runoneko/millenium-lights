@@ -10,17 +10,16 @@ import {
   validName,
   type Intent,
   type Pending,
-  type Show,
 } from './domain';
-import { Browse, Manage, Notice, PublicList, Tabs } from './Views';
+import { Browse, Manage, Notice, PublicList, ShowCard, Tabs, BackLink } from './Views';
 import { SignIn } from './Auth';
 import { Suggestion } from './Suggestion';
 import { useLoad } from './useLoad';
 import { startAnalytics, track } from '../lib/analytics';
 import { Atlas } from './Atlas';
 import { VenuePage } from './VenuePage';
-import { readVenue, venuePath, countryName } from './venue';
-import { readShowOrigin, showNavigationPath, showReturn } from './navigation';
+import { ShowTicket, ShowDetails } from './ShowTicket';
+import { readVenue, venuePath } from './venue';
 import { ConcertHeader } from './ConcertHeader';
 import { MPAL, resolveMode, MODES, type Mode } from '../lib/palette';
 import { LS } from '../lib/util';
@@ -30,18 +29,18 @@ import { finishEmailFlow } from './identity';
 import { GuestStart } from './GuestStart';
 import { FanSettings } from './FanAccount';
 import { FanProfile } from './FanProfile';
-import { MyShows, DiaryWelcome, type DiaryGroup } from './MyShows';
 import { mine, store, isDetail } from '../lib/store';
 import './style.css';
 import './world.css';
-const WORLD = '/i-was-there';
+import { WORLD, readOrigin, showLink, originSection, backTarget, callbackOrigin, saveShowOrigin, readNavigationState, writeNavigationState, restorePage, restoreGroup } from './navigation';
 
 const key = 'ml_concert_pending';
 const id = location.pathname.startsWith(HUB + '/show/')
   ? location.pathname.slice((HUB + '/show/').length)
   : null;
 const params = new URLSearchParams(location.search);
-const showOrigin = id ? readShowOrigin(params) : null;
+const requestedOrigin = id && showId.test(id) ? readOrigin(params.get('from')) || callbackOrigin(id, params) : null;
+const origin = !FAN_IDENTITY && requestedOrigin?.startsWith('profile:') ? null : requestedOrigin;
 const requestedProfile = params.get('profile');
 const publicProfile = FAN_IDENTITY && !id && location.pathname === WORLD && requestedProfile && fanId.test(requestedProfile) ? requestedProfile : null;
 const venue = !id && !publicProfile && location.pathname === WORLD ? readVenue(params) : null;
@@ -111,7 +110,7 @@ function Layout({emailMessage = ''}: {emailMessage?:string}) {
       {import.meta.env.DEV && import.meta.env.VITE_CONCERTS_FIXTURES === 'on' && (
         <p role="note">LOCAL TEST DATA</p>
       )}
-      <Tabs tab={publicProfile ? '' : id ? (showOrigin === 'venue' ? 'map' : showOrigin || '') : tab} />
+      <Tabs tab={id ? originSection(origin) : publicProfile ? '' : tab} isDetail={!!(id || venue)} />
       <div className={isAtlas ? 'world-stage' : 'world-sheet'}>
         {emailMessage && <p className="fan-auth-message" role="status">{emailMessage}</p>}
         {publicProfile ? <FanProfile id={publicProfile}/> : isAtlas ? (
@@ -141,7 +140,7 @@ function Layout({emailMessage = ''}: {emailMessage?:string}) {
             diary. Anonymous lightsticks have separate removal keys.
           </p>
         </details>
-        <a href="/">Back to the map</a>
+        <a href="/">Back to Millennium Lights</a>
       </footer>
     </>
   );
@@ -153,10 +152,13 @@ function Workspace({ actor, restoring, guest }: { actor: string | null; restorin
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   const [name, setName] = useState(''),
-    [group, setGroup] = useState<DiaryGroup>('attended'),
-    [page, setPage] = useState(0);
-  const [expandedShow, setExpandedShow] = useState('');
-  const [accountOpen, setAccountOpen] = useState(false);
+    [group, setGroup] = useState<string>(() => actor && tab === 'my-shows' ? restoreGroup(readNavigationState('my-group:' + actor, 'attended')) : 'attended'),
+    [page, setPage] = useState(() => actor && tab === 'my-shows' ? restorePage(readNavigationState('my-page:' + actor + ':' + group, 0)) : 0);
+  useEffect(() => {
+    if (!actor || id || tab !== 'my-shows') return;
+    writeNavigationState('my-group:' + actor, group);
+    writeNavigationState('my-page:' + actor + ':' + group, page);
+  }, [actor, group, page]);
   const [onboarding, setOnboarding] = useState(false),
     [renaming, setRenaming] = useState(false);
   const locked = useRef(false),
@@ -175,11 +177,6 @@ function Workspace({ actor, restoring, guest }: { actor: string | null; restorin
   );
   const d = personal.value,
     profile = d?.profile;
-  useEffect(() => {
-    if (tab === 'my-shows' && d && page > 0 && page >= Math.ceil(d.groupCount / 25)) {
-      setPage(Math.max(0, Math.ceil(d.groupCount / 25) - 1));
-    }
-  }, [d, page]);
   // Suggest the already-published light name; never use a device ID as authentication.
   useEffect(()=>{
     if(!FAN_IDENTITY || !actor || !onboarding || profile || name) return;
@@ -267,7 +264,7 @@ function Workspace({ actor, restoring, guest }: { actor: string | null; restorin
     const p = pending(null);
     if (p) stash({ ...p, actor: who });
     // New root reads the actor-bound pending intent, even if the SDK notified listeners during verification.
-    location.replace(id ? showNavigationPath(id, showOrigin) : WORLD + '?tab=my-shows');
+    location.replace(id ? showLink(id, origin) : WORLD + '?tab=my-shows');
   }
   const login = (
     <SignIn
@@ -328,7 +325,7 @@ function Workspace({ actor, restoring, guest }: { actor: string | null; restorin
     )
       setError('Report received for review.');
   };
-  const tools = (item, compact = false) => (
+  const tools = (item) => (
     <Manage
       key={item.show.publicId + ':' + (item.memory?.revision || 0)}
       item={item}
@@ -336,11 +333,12 @@ function Workspace({ actor, restoring, guest }: { actor: string | null; restorin
       approved={!!profile?.approved}
       mutate={mutate}
       busy={busy}
-      compact={compact}
+      origin={id ? origin : 'my-shows'}
     />
   );
   return (
     <>
+      {id && <BackLink {...backTarget(origin, show.value ? venuePath({ name: show.value.venue, city: show.value.city, country: show.value.country }) : undefined)}/> }
       <div role="status">{busy ? 'Saving…' : ''}</div>
       {error && (
         <div role="alert">
@@ -368,55 +366,112 @@ function Workspace({ actor, restoring, guest }: { actor: string | null; restorin
             <Notice error={show.error} retry={show.retry} />
           )
         ) : (
-          <>
-            <ShowHeading show={show.value} />
-            {actor && !d ? (
-              <Notice error={personal.error} retry={personal.retry} />
-            ) : (
-              <>
-                {show.value.eligible && show.value.eligible !== d?.item?.intent && (
-                  <button
-                    className="diary-primary show-attendance-action"
-                    disabled={busy || restoring || signIn || guestStart}
-                    onClick={() => save(show.value.eligible)}
-                  >
-                    {show.value.eligible === 'going' ? "I'm going" : 'I was there'}
-                  </button>
-                )}
-                {actor && d?.item && (d.item.intent || d.item.memory) && tools(d.item)}
-              </>
-            )}
-            <p>
-              <a href={WORLD + '?tab=my-shows'}>My Shows</a>
-            </p>
-            <PublicList show={show.value} kind="names" refresh={version} report={report} />
-            {show.value.status === 'completed' && (
-              <PublicList show={show.value} kind="memories" refresh={version} report={report} />
-            )}
-            <Suggestion show={show.value} />
-          </>
+          <div className="concert-detail-page">
+            <ShowTicket show={show.value} origin={origin} savedIntent={d?.item?.intent} favorite={d?.item?.favorite}>
+              {actor && !d ? (
+                <Notice error={personal.error} retry={personal.retry} />
+              ) : show.value.eligible && show.value.eligible !== d?.item?.intent ? (
+                <button
+                  className="diary-primary"
+                  disabled={busy || restoring || signIn || guestStart}
+                  onClick={() => save(show.value.eligible)}
+                >
+                  {show.value.eligible === 'going' ? "I'm going" : 'I was there'}
+                </button>
+              ) : null}
+            </ShowTicket>
+            {actor && d?.item && (d.item.intent || d.item.memory) && <div className="concert-own">{tools(d.item)}</div>}
+            <a className="concert-diary-link" href={WORLD + '?tab=my-shows'}>My Shows <span aria-hidden="true">›</span></a>
+            <div className="concert-community">
+              <PublicList show={show.value} kind="names" refresh={version} report={report} />
+              {show.value.status === 'completed' && (
+                <PublicList show={show.value} kind="memories" refresh={version} report={report} />
+              )}
+            </div>
+            <ShowDetails show={show.value}/>
+            <div className="concert-correction"><Suggestion show={show.value} /></div>
+          </div>
         )
       ) : tab === 'my-shows' ? (
         <>
-          <h1 className="view-title my-diary-title">My Shows</h1>
+          <h1 className="view-title">My Shows</h1>
           {restoring ? (
             <Notice />
           ) : !actor ? (
-            !signIn && !guestStart && <DiaryWelcome>{FAN_IDENTITY ? <><button className="diary-primary my-diary-primary" onClick={()=>setGuestStart(true)}>Start my diary</button><button className="my-diary-secondary" onClick={()=>setSignIn(true)}>Already linked an email? Sign in</button></> : <button className="diary-primary my-diary-primary" onClick={() => setSignIn(true)}>Sign in to My Shows</button>}</DiaryWelcome>
+            !signIn && !guestStart && (FAN_IDENTITY ? <><button className="diary-primary" onClick={()=>setGuestStart(true)}>Start my diary</button><button onClick={()=>setSignIn(true)}>Already linked an email? Sign in</button></> : <button onClick={() => setSignIn(true)}>Sign in to My Shows</button>)
           ) : !d ? (
             <Notice error={personal.error} retry={personal.retry} />
           ) : (
             <>
-              {FAN_IDENTITY && guest && <aside className="my-diary-recovery"><span>Keep your memories safe. Link your email to access your diary on other devices.</span><button onClick={()=>{setAccountOpen(true);requestAnimationFrame(()=>document.getElementById('my-diary-account-content')?.scrollIntoView({block:'start'}));}}>Link email</button></aside>}
-              <MyShows diary={d} group={group} page={page} busy={busy} expanded={expandedShow} setExpanded={setExpandedShow}
-                onGroup={value=>{setGroup(value);setPage(0);setExpandedShow('');}}
-                onPage={value=>{setPage(value);setExpandedShow('');}}
-                renderTools={item=>tools(item,true)} accountOpen={accountOpen} onAccountOpen={setAccountOpen}
-                account={<>
-                  {profile && <button onClick={()=>{setName(profile.name);setRenaming(true);window.scrollTo({top:0});}}>Rename display name</button>}
-                  {FAN_IDENTITY && <FanSettings actor={actor} guest={guest} hasProfile={!!profile} onName={()=>{setOnboarding(true);window.scrollTo({top:0});}}/>}
-                </>}/>
-              {!guest && <button className="my-diary-signout" onClick={async()=>{stash(null);const {error}=await sessionClient().auth.signOut({scope:'local'});if(error)setError('Sign-out failed. Try again.');}}>Sign out</button>}
+              <p>
+                {d.total} attended {d.total === 1 ? 'show' : 'shows'}
+              </p>
+              <section className="diary-favorite">
+                <h3>Favorite Show</h3>
+                {d.favorite ? (
+                  <a href={showLink(d.favorite.publicId, 'my-shows')}>
+                    {d.favorite.city} · {dateText(d.favorite.localDate)}
+                  </a>
+                ) : (
+                  <p>Choose a favorite from your attended shows.</p>
+                )}
+              </section>
+              <div className="diary-tabs">
+                {[
+                  ['upcoming', 'Upcoming'],
+                  ['attended', 'Attended'],
+                  ['unresolved', 'Past plans / Needs confirmation'],
+                ].map(([value, label]) => (
+                  <button
+                    key={value}
+                    aria-pressed={group === value}
+                    onClick={() => {
+                      setGroup(value);
+                      setPage(0);
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {d.allCount === 0 ? (
+                <p>
+                  Your concert history starts here. Find a show you went to and tap <b>I was there</b>.{' '}
+                  <a href={WORLD + '?tab=browse'}>Browse Shows</a>
+                </p>
+              ) : !d.items.length ? (
+                <p>No shows in this group.</p>
+              ) : null}
+              {d.items.map((item) => (
+                <div key={item.show.publicId}>
+                  <ShowCard show={item.show} origin="my-shows" />
+                  {tools(item)}
+                </div>
+              ))}
+              {page > 0 && <button onClick={() => setPage((p) => p - 1)}>Previous page</button>}
+              {(page + 1) * 25 < d.groupCount && (
+                <button onClick={() => setPage((p) => p + 1)}>Next page</button>
+              )}
+              {profile && (
+                <button
+                  onClick={() => {
+                    setName(profile.name);
+                    setRenaming(true);
+                  }}
+                >
+                  Rename display name
+                </button>
+              )}
+              {FAN_IDENTITY && <FanSettings actor={actor} guest={guest} hasProfile={!!profile} onName={()=>setOnboarding(true)}/>}
+              {!guest && <button
+                onClick={async () => {
+                  stash(null);
+                  const { error } = await sessionClient().auth.signOut({ scope: 'local' });
+                  if (error) setError('Sign-out failed. Try again.');
+                }}
+              >
+                Sign out
+              </button>}
               {guest && <p className="fan-linked-note">Link your email before signing out or clearing browser data. An unlinked guest diary cannot be recovered on another device.</p>}
             </>
           )}
@@ -424,28 +479,6 @@ function Workspace({ actor, restoring, guest }: { actor: string | null; restorin
       ) : (
         <Browse upcoming={tab === 'upcoming'} />
       )}
-    </>
-  );
-}
-function ShowHeading({ show }: { show: Show }) {
-  const back = showReturn(showOrigin, show);
-  const venueHref = venuePath({name: show.venue, city: show.city, country: show.country});
-  return (
-    <>
-      <a className="show-back venue-back" href={back.href}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6 6-6-6 6-6"/></svg>{back.label}
-      </a>
-      <header className="diary-show show-ticket">
-        <p className="show-ticket-kicker">{show.artist}</p>
-        <h1>{dateText(show.localDate)}</h1>
-        <h2 className="venue-name">{show.venue}</h2>
-        <p className="show-ticket-location">{show.city} · {countryName(show.country)}</p>
-        {(show.tour || show.label || show.localTime) && <p className="show-ticket-tour">{[show.tour, show.label, show.localTime].filter(Boolean).join(' · ')}</p>}
-        <div className="show-ticket-meta"><span className="show-status" data-status={show.status}>{show.status === 'completed' ? 'Historical show' : show.status === 'scheduled' ? 'Upcoming show' : show.status}</span><a href={venueHref}>View venue <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></div>
-        {show.previousDate && <p>Rescheduled from {dateText(show.previousDate)}.</p>}
-        {show.replacementId && <a href={showNavigationPath(show.replacementId, showOrigin)}>View the replacement performance</a>}
-        <details className="show-source"><summary>Show information</summary><p>{show.timezone || 'Venue time zone unconfirmed'}</p><p><a href={show.sourceUrl} rel="noreferrer">Source</a> · Checked {show.checkedAt}</p></details>
-      </header>
     </>
   );
 }
@@ -468,14 +501,17 @@ async function start() {
 if (import.meta.env.VITE_CONCERTS_DIARY === 'on') {
   const cleanPath =
     location.pathname +
-    (publicProfile ? fanPath(publicProfile).slice(WORLD.length) : venue ? venuePath(venue).slice(WORLD.length) : id && showOrigin ? '?from=' + showOrigin : !id && tab !== 'map' ? '?tab=' + tab : '') +
+    (publicProfile ? fanPath(publicProfile).slice(WORLD.length) : venue ? venuePath(venue).slice(WORLD.length) : !id && tab !== 'map' ? '?tab=' + tab : '') +
     (['#schedule', '#concert-privacy', '#london', '#las-vegas-sphere'].includes(location.hash) ||
     /^#[a-z-]{2,30}$/.test(location.hash)
       ? location.hash
       : '');
   const emailMessage = FAN_IDENTITY && configured() ? await finishEmailFlow(cleanPath, who=>{const p=pending(null);if(p)stash({...p,actor:who});}) : '';
-  if (location.pathname + location.search + location.hash !== cleanPath)
-    history.replaceState(null, '', cleanPath);
+  // Preserve the navigation origin separately from the canonical auth callback/share URL.
+  if (id && showId.test(id)) saveShowOrigin(id, origin);
+  const displayPath = id && showId.test(id) && origin ? showLink(id, origin) : cleanPath;
+  if (location.pathname + location.search + location.hash !== displayPath)
+    history.replaceState(null, '', displayPath);
   if (tab === 'my-shows' || query || venue || publicProfile)
     document.querySelector('meta[name=robots]')?.setAttribute('content', 'noindex,follow');
   if (venue) document.title = venue.name + ' | I Was There | Millennium Lights';
