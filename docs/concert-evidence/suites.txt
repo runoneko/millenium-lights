@@ -1,0 +1,42 @@
+> millennium-lights@2.0.0 test
+> tsx --test tests/concerts/*.test.ts
+
+✔ calendar round trip, leap years and international date line (33.635723ms)
+✔ auth paths and expiring account-bound action (1.17416ms)
+✔ display names preserve accents, optional entered @ and emoji (0.691467ms)
+✔ guide parity, stable IDs and safe evidence (16.646249ms)
+✔ fixture firewall, input schema, ambiguous wall time (9.736368ms)
+✔ local database URL blocks remote hosts and connection overrides (0.736364ms)
+✔ provider adapter handles pagination, missing fields, backoff and stable ID (42.372412ms)
+✔ provider caps retries and fails closed on auth errors and timeouts (2.484656ms)
+✔ detail handler conceals missing/unpublished records and escapes metadata (6.152655ms)
+✔ canvas wraps unbroken Unicode labels (0.733229ms)
+✔ Umami before-send removes private data, query, hash, detail ID and referrer (1.059609ms)
+✔ licensed adapter verifies written scope and artist before candidate review (3.779306ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 526.447161
+
+PASS write gate, anonymous grants, RLS and direct raw-table denial
+PASS legacy anonymous token CRUD, reports, Christmas moderation and milestones
+PASS identity, duplicate names, profile moderation and owner isolation
+PASS parallel saves commit one row and a single changed result
+PASS favorite FK, duplicate direct inserts, opt-out racing replay
+PASS pending moderation, revision replay and private draft retention
+PASS state-aware undo, explicit conversion, cancellation, hidden management and correction
+PASS accent search, bounded keyset pages, exact dates and same-day distinct identities
+PASS operator importer dry-run, replay, reschedule, replacement, quarantine and rollback
+PASS account deletion removes only that account and durable consent, rollback flag retains history
+10 SQL integration groups passed
+
+PASS mobile diary, real OTP, privacy, memory, favorite, PNG, upcoming conversion and second browser session.
+
+PASS aliases, 404, keyboard navigation, history, debounced search, retry, guide anchor and both suggestion emails.
+
+{"browse":{"client_rpc_requests":2,"json_bytes":2818},"detail":{"client_rpc_requests":3,"json_bytes":602}}
+PASS production handlers, canonical metadata and real 404, JWT rejection, public no-store, preview policy, map points/light/milestone TTLs, stable OG redirects.

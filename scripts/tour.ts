@@ -3,7 +3,7 @@
 // the page, its metadata and the sitemap entry are generated from this list at build time.
 // Only add dates that appear on the official site (OFFICIAL) or in an official announcement.
 export const OFFICIAL = 'https://backstreetboys.com/events/';
-export const CHECKED = '2026-12-05';   // last time the list was compared with the official page
+export const CHECKED = '2026-12-08';   // last time the list was compared with the official page
 
 export type Stop = {
   id: string;                 // anchor on the page: /concerts-and-events#london
