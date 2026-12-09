@@ -1,0 +1,16 @@
+{"build": "baseline", "path": "/", "js_files": ["/assets/main-CTO2al-e.js", "/assets/styles-BWY2821e.js"], "raw": 422806, "gzip": 138849, "total_requests_including_blocked": 6}
+{"build": "baseline", "path": "/light/testlit1", "js_files": ["/assets/main-CTO2al-e.js", "/assets/styles-BWY2821e.js"], "raw": 422806, "gzip": 138849, "total_requests_including_blocked": 6}
+{"build": "baseline", "path": "/milestone/100", "js_files": ["/assets/main-CTO2al-e.js", "/assets/styles-BWY2821e.js"], "raw": 422806, "gzip": 138849, "total_requests_including_blocked": 7}
+{"build": "baseline", "path": "/christmas/2026", "js_files": ["/assets/christmas-B46tEakp.js", "/assets/styles-BWY2821e.js"], "raw": 249972, "gzip": 80711, "total_requests_including_blocked": 6}
+{"build": "baseline", "path": "/concerts-and-events", "js_files": [], "raw": 0, "gzip": 0, "total_requests_including_blocked": 2}
+{"build": "disabled", "path": "/", "js_files": ["/assets/main-_oSdNwa2.js", "/assets/styles-vPA7ucpP.js"], "raw": 424488, "gzip": 139466, "total_requests_including_blocked": 6}
+{"build": "disabled", "path": "/light/testlit1", "js_files": ["/assets/main-_oSdNwa2.js", "/assets/styles-vPA7ucpP.js"], "raw": 424488, "gzip": 139466, "total_requests_including_blocked": 6}
+{"build": "disabled", "path": "/milestone/100", "js_files": ["/assets/main-_oSdNwa2.js", "/assets/styles-vPA7ucpP.js"], "raw": 424488, "gzip": 139466, "total_requests_including_blocked": 7}
+{"build": "disabled", "path": "/christmas/2026", "js_files": ["/assets/christmas-DHNbf4db.js", "/assets/styles-vPA7ucpP.js"], "raw": 251141, "gzip": 81162, "total_requests_including_blocked": 6}
+{"build": "disabled", "path": "/concerts-and-events", "js_files": [], "raw": 0, "gzip": 0, "total_requests_including_blocked": 2}
+{"build": "enabled", "path": "/", "js_files": ["/assets/main-iZJ_Q8zu.js", "/assets/styles-CSek9a1P.js", "/assets/turnstile-DwwnuQgv.js"], "raw": 424442, "gzip": 139629, "total_requests_including_blocked": 7}
+{"build": "enabled", "path": "/light/testlit1", "js_files": ["/assets/main-iZJ_Q8zu.js", "/assets/styles-CSek9a1P.js", "/assets/turnstile-DwwnuQgv.js"], "raw": 424442, "gzip": 139629, "total_requests_including_blocked": 7}
+{"build": "enabled", "path": "/milestone/100", "js_files": ["/assets/main-iZJ_Q8zu.js", "/assets/styles-CSek9a1P.js", "/assets/turnstile-DwwnuQgv.js"], "raw": 424442, "gzip": 139629, "total_requests_including_blocked": 8}
+{"build": "enabled", "path": "/christmas/2026", "js_files": ["/assets/christmas-B7A3ggiM.js", "/assets/styles-CSek9a1P.js", "/assets/turnstile-DwwnuQgv.js"], "raw": 251095, "gzip": 81332, "total_requests_including_blocked": 7}
+{"build": "enabled", "path": "/concerts-and-events", "js_files": ["/assets/concerts-DLbvcsGp.js", "/assets/dist-CKrfte0J.js", "/assets/turnstile-DwwnuQgv.js"], "raw": 490815, "gzip": 143460, "total_requests_including_blocked": 6}
+PASS guide anchor parity, flag rollback, 53 reviewed detail URLs, fixture exclusion and isolated network graphs.

@@ -1,0 +1,57 @@
+name: millennium-concerts-test
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: concert_test
+      POSTGRES_PASSWORD: ${CONCERT_TEST_PASSWORD:?generate a disposable password}
+    ports: ["127.0.0.1:55432:5432"]
+    volumes: ["./roles.sql:/docker-entrypoint-initdb.d/roles.sql:ro"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d concert_test"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+  mail:
+    image: axllent/mailpit:v1.26
+    ports: ["127.0.0.1:55434:8025"]
+  auth:
+    image: supabase/gotrue:v2.177.0
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://postgres:${CONCERT_TEST_PASSWORD}@db:5432/concert_test?search_path=auth
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: "9999"
+      API_EXTERNAL_URL: http://127.0.0.1:55431
+      GOTRUE_SITE_URL: http://127.0.0.1:5173/concerts-and-events
+      GOTRUE_URI_ALLOW_LIST: http://127.0.0.1:5173/concerts-and-events
+      GOTRUE_JWT_SECRET: ${CONCERT_TEST_SECRET:?generate disposable signing material}
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_MAILER_AUTOCONFIRM: "false"
+      GOTRUE_MAILER_TEMPLATES_CONFIRMATION: http://gateway/otp.html
+      GOTRUE_MAILER_TEMPLATES_MAGIC_LINK: http://gateway/otp.html
+      GOTRUE_SMTP_HOST: mail
+      GOTRUE_SMTP_MAX_FREQUENCY: 1s
+      GOTRUE_SMTP_PORT: "1025"
+      GOTRUE_SMTP_ADMIN_EMAIL: diary@example.invalid
+      GOTRUE_SMTP_SENDER_NAME: Local Test Diary
+      GOTRUE_RATE_LIMIT_EMAIL_SENT: "120"
+  rest:
+    image: postgrest/postgrest:v12.2.12
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      PGRST_DB_URI: postgres://postgres:${CONCERT_TEST_PASSWORD}@db:5432/concert_test
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${CONCERT_TEST_SECRET}
+      PGRST_DB_MAX_ROWS: "50"
+  gateway:
+    image: nginx:stable-alpine
+    depends_on: [auth, rest]
+    ports: ["127.0.0.1:55431:80"]
+    volumes: ["./nginx.conf:/etc/nginx/conf.d/default.conf:ro","./otp.html:/usr/share/nginx/html/otp.html:ro"]
