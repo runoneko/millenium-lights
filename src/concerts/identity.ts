@@ -1,6 +1,7 @@
 import { sessionClient, endpoint, publicKey } from './api';
 import { fanId } from '../lib/fanPublic';
 import type { Show } from './domain';
+import { validDiaryReturn } from './navigation';
 export interface IdentityStatus { ready: boolean; publicId: string | null; visible: boolean; approved: boolean; lights: { id: string; name: string; status: string }[] }
 export interface FanProfile { name: string; total: number; countries: number; tours: number; favorite: Show | null; items: Show[]; lights: { id: string; name: string }[] }
 const errors: Record<string,string> = { LIGHT_PROOF_REQUIRED: 'This browser could not prove ownership of that lightstick.', LIGHT_ALREADY_LINKED: 'This lightstick is already linked to another diary. We cannot move it automatically.', FEATURE_DISABLED: 'New profile changes are currently paused.', PROFILE_REQUIRED: 'Choose a display name first.', RATE_LIMITED: 'Please wait a minute and try again.' };
@@ -36,7 +37,7 @@ export function withBrowserAuthLock<T>(task:()=>Promise<T>):Promise<T> {
 const flowKey = 'ml_fan_email_flow';
 type Flow = { kind: 'login'|'link'; actor: string | null; path: string; at: number };
 export function beginEmailFlow(kind: Flow['kind'], actor: string | null, path: string) {
-  if (path !== '/i-was-there?tab=my-shows' && !/^\/concerts-and-events\/show\/[a-z0-9][a-z0-9-]{2,63}$/.test(path)) throw Error('Invalid sign-in destination.');
+  if (!validDiaryReturn(path)) throw Error('Invalid sign-in destination.');
   if (kind === 'link' && (!actor || !fanId.test(actor))) throw Error('Session unavailable.');
   const flow: Flow = {kind,actor,path,at:Date.now()};
   localStorage.setItem(flowKey, JSON.stringify(flow));

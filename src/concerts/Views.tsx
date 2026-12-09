@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { dateText, showPath, HUB, type Show, type Own, type Intent, type PublicEntry } from './domain';
 import { search, years, entries } from './api';
+import { showNavigationPath, type ShowOrigin } from './navigation';
 import { useLoad } from './useLoad';
 import { Suggestion } from './Suggestion';
 import { Share } from './Share';
@@ -20,7 +21,7 @@ export function Notice({ error, retry }: { error?: string; retry?: () => void })
     </p>
   );
 }
-export function ShowCard({ show, children }: { show: Show; children?: React.ReactNode }) {
+export function ShowCard({ show, children, origin }: { show: Show; children?: React.ReactNode; origin?: ShowOrigin }) {
   return (
     <article className="diary-row">
       <time dateTime={show.localDate}>
@@ -30,7 +31,7 @@ export function ShowCard({ show, children }: { show: Show; children?: React.Reac
       <div>
         <h3>
           {show.available ? (
-            <a href={showPath(show.publicId)}>
+            <a href={showNavigationPath(show.publicId, origin)}>
               {show.city} · {show.country}
             </a>
           ) : (
@@ -137,7 +138,7 @@ export function Browse({ upcoming }: { upcoming: boolean }) {
                     {dateText(show.localDate, { month: 'long', year: 'numeric' })}
                   </h3>
                 )}
-              <ShowCard key={show.publicId} show={show}>
+              <ShowCard key={show.publicId} show={show} origin={mode}>
                 {upcoming && (
                   <p>
                     <a href={show.sourceUrl} rel="noreferrer">
@@ -146,7 +147,7 @@ export function Browse({ upcoming }: { upcoming: boolean }) {
                     {show.eligible === 'going' && (
                       <>
                         {' '}
-                        · <a href={showPath(show.publicId)}>I'm going</a>
+                        · <a href={showNavigationPath(show.publicId, mode)}>I'm going</a>
                       </>
                     )}
                   </p>

@@ -4,6 +4,7 @@ import { track } from '../lib/analytics';
 import { FAN_IDENTITY } from '../config';
 import { beginEmailFlow, clearEmailFlow, withBrowserAuthLock } from './identity';
 import { useAuthCaptcha } from './GuestStart';
+import { readShowOrigin, showNavigationPath } from './navigation';
 export function SignIn({
   onVerified,
   onCancel,
@@ -29,7 +30,7 @@ export function SignIn({
       const c = sessionClient();
       if (FAN_IDENTITY && (await c.auth.getSession()).data.session) throw Error('Session already active');
       const captchaToken = captcha.token();
-      const path = location.pathname.startsWith('/concerts-and-events/show/') ? location.pathname : '/i-was-there?tab=my-shows';
+      const path = location.pathname.startsWith('/concerts-and-events/show/') ? showNavigationPath(location.pathname.split('/').pop()!, readShowOrigin(new URLSearchParams(location.search))) : '/i-was-there?tab=my-shows';
       const { error } = await c.auth.signInWithOtp({ email: email.trim(), ...(FAN_IDENTITY ? {options:{shouldCreateUser:false,emailRedirectTo:beginEmailFlow('login',null,path),captchaToken}} : {}) });
       if (error) throw error;
       setSent(true);

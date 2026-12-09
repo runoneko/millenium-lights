@@ -1126,3 +1126,33 @@ nav.diary-tabs span {
   #diary .map-tools.atlas-map-tools { bottom: calc(max(94px,23dvh) + env(safe-area-inset-bottom,0px)); }
   #diary .venue-sheet.venue-summary { max-height: calc(100dvh - 180px); overflow-y: auto; }
 }
+
+/* Polish 11: keep navigation outside the ticket, use the same quiet pills as the globe. */
+#diary .show-back { display: inline-flex; gap: 8px; min-height: 44px; margin: 0 0 6px; color: #b5c6db; text-decoration: none; font-size: 13px; }
+#diary .show-back:hover { color: #f0f3fa; }
+#diary :is(.show-back,.show-ticket-meta) svg { width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+#diary .diary-show.show-ticket { margin: 0 0 16px; padding: clamp(18px,4vw,36px); border: 1px solid rgba(146,169,207,.24); border-radius: 22px; background: rgba(11,14,28,.32); }
+#diary .show-ticket p { margin: 0; }
+#diary .show-ticket .show-ticket-kicker { color: #92a9cf; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; }
+#diary .show-ticket h1 { font: 300 clamp(30px,5.2vw,52px)/1.16 Manrope,system-ui,sans-serif; letter-spacing: -.025em; max-width: none; margin: 12px 0 18px; }
+#diary .show-ticket .venue-name { font: 500 clamp(23px,3.8vw,33px)/1.25 Manrope,system-ui,sans-serif; letter-spacing: -.025em; color: #f0f3fa; margin: 0 0 4px; }
+#diary .show-ticket .show-ticket-location { color: #b5c6db; font-size: 14px; }
+#diary .show-ticket .show-ticket-tour { margin-top: 16px; color: #d5e3f8; font-size: 14px; }
+#diary .show-ticket-meta { margin-top: 20px; padding-top: 12px; border-top: 1px dashed rgba(146,169,207,.3); display:flex; align-items:center; justify-content:space-between; gap:8px 12px; flex-wrap:wrap; }
+#diary .show-status { font-size: 12px; color: #b5c6db; text-transform: capitalize; }
+#diary .show-status[data-status=scheduled] { color:#99d7ff; }
+#diary .show-ticket-meta a { gap: 4px; text-decoration:none; font-size:13px; color:#d5e3f8; min-height:44px; }
+#diary .show-ticket-meta a:hover { text-decoration: underline; }
+#diary .show-source { margin-top: 4px; color:#92a9cf; font-size:12px; }
+#diary .show-source summary { display:list-item; min-height:0; padding:10px 0; cursor:pointer; }
+#diary .show-source a { min-height:0; color:inherit; }
+#diary .show-source p { padding-bottom:6px; }
+#diary button.show-attendance-action { display:flex; justify-content:center; width: min(100%,460px); min-height:54px; margin: 16px auto; background:#d5e3f8; border:0; color:#14223d; font-weight:500; border-radius:999px; font-size:17px; }
+#diary button.show-attendance-action:hover:not(:disabled) { background:#e2ecfb; }
+#diary .world-sheet { padding-bottom: calc(120px + env(safe-area-inset-bottom,0px)); }
+#diary > .diary-footer { padding-bottom: calc(90px + env(safe-area-inset-bottom,0px)); }
+@media (max-width:759px) {
+  #diary .world-sheet { padding-top: 18px; }
+  #diary .diary-show.show-ticket { padding:18px; }
+  #diary .show-ticket h1 { margin-bottom:14px; }
+}

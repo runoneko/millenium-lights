@@ -19,7 +19,8 @@ import { useLoad } from './useLoad';
 import { startAnalytics, track } from '../lib/analytics';
 import { Atlas } from './Atlas';
 import { VenuePage } from './VenuePage';
-import { readVenue, venuePath } from './venue';
+import { readVenue, venuePath, countryName } from './venue';
+import { readShowOrigin, showNavigationPath, showReturn } from './navigation';
 import { ConcertHeader } from './ConcertHeader';
 import { MPAL, resolveMode, MODES, type Mode } from '../lib/palette';
 import { LS } from '../lib/util';
@@ -39,6 +40,7 @@ const id = location.pathname.startsWith(HUB + '/show/')
   ? location.pathname.slice((HUB + '/show/').length)
   : null;
 const params = new URLSearchParams(location.search);
+const showOrigin = id ? readShowOrigin(params) : null;
 const requestedProfile = params.get('profile');
 const publicProfile = FAN_IDENTITY && !id && location.pathname === WORLD && requestedProfile && fanId.test(requestedProfile) ? requestedProfile : null;
 const venue = !id && !publicProfile && location.pathname === WORLD ? readVenue(params) : null;
@@ -108,7 +110,7 @@ function Layout({emailMessage = ''}: {emailMessage?:string}) {
       {import.meta.env.DEV && import.meta.env.VITE_CONCERTS_FIXTURES === 'on' && (
         <p role="note">LOCAL TEST DATA</p>
       )}
-      <Tabs tab={id || publicProfile ? '' : tab} />
+      <Tabs tab={publicProfile ? '' : id ? (showOrigin === 'venue' ? 'map' : showOrigin || '') : tab} />
       <div className={isAtlas ? 'world-stage' : 'world-sheet'}>
         {emailMessage && <p className="fan-auth-message" role="status">{emailMessage}</p>}
         {publicProfile ? <FanProfile id={publicProfile}/> : isAtlas ? (
@@ -257,7 +259,7 @@ function Workspace({ actor, restoring, guest }: { actor: string | null; restorin
     const p = pending(null);
     if (p) stash({ ...p, actor: who });
     // New root reads the actor-bound pending intent, even if the SDK notified listeners during verification.
-    location.replace(id ? showPath(id) : WORLD + '?tab=my-shows');
+    location.replace(id ? showNavigationPath(id, showOrigin) : WORLD + '?tab=my-shows');
   }
   const login = (
     <SignIn
@@ -365,7 +367,7 @@ function Workspace({ actor, restoring, guest }: { actor: string | null; restorin
               <>
                 {show.value.eligible && show.value.eligible !== d?.item?.intent && (
                   <button
-                    className="diary-primary"
+                    className="diary-primary show-attendance-action"
                     disabled={busy || restoring || signIn || guestStart}
                     onClick={() => save(show.value.eligible)}
                   >
@@ -402,7 +404,7 @@ function Workspace({ actor, restoring, guest }: { actor: string | null; restorin
               <section className="diary-favorite">
                 <h3>Favorite Show</h3>
                 {d.favorite ? (
-                  <a href={showPath(d.favorite.publicId)}>
+                  <a href={showNavigationPath(d.favorite.publicId, 'my-shows')} >
                     {d.favorite.city} · {dateText(d.favorite.localDate)}
                   </a>
                 ) : (
@@ -437,7 +439,7 @@ function Workspace({ actor, restoring, guest }: { actor: string | null; restorin
               ) : null}
               {d.items.map((item) => (
                 <div key={item.show.publicId}>
-                  <ShowCard show={item.show} />
+                  <ShowCard show={item.show} origin="my-shows" />
                   {tools(item)}
                 </div>
               ))}
@@ -476,27 +478,25 @@ function Workspace({ actor, restoring, guest }: { actor: string | null; restorin
   );
 }
 function ShowHeading({ show }: { show: Show }) {
+  const back = showReturn(showOrigin, show);
+  const venueHref = venuePath({name: show.venue, city: show.city, country: show.country});
   return (
-    <header className="diary-show">
-      <a href={WORLD + '?tab=browse'}>Back to Browse Shows</a>
-      <p>{show.artist}</p>
-      <h1>{dateText(show.localDate)}</h1>
-      <h2 className="venue-name">{show.venue}</h2>
-      <p>
-        {show.city}, {show.country}
-      </p>
-      <p>{[show.tour, show.label, show.localTime, show.timezone].filter(Boolean).join(' · ')}</p>
-      {show.previousDate && <p>Rescheduled from {dateText(show.previousDate)}.</p>}
-      {show.replacementId && <a href={showPath(show.replacementId)}>View the replacement performance</a>}
-      {!show.timezone && <p>Venue time zone unconfirmed.</p>}
-      <p>
-        {show.status} ·{' '}
-        <a href={show.sourceUrl} rel="noreferrer">
-          Source
-        </a>{' '}
-        · Checked {show.checkedAt}
-      </p>
-    </header>
+    <>
+      <a className="show-back venue-back" href={back.href}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6 6-6-6 6-6"/></svg>{back.label}
+      </a>
+      <header className="diary-show show-ticket">
+        <p className="show-ticket-kicker">{show.artist}</p>
+        <h1>{dateText(show.localDate)}</h1>
+        <h2 className="venue-name">{show.venue}</h2>
+        <p className="show-ticket-location">{show.city} · {countryName(show.country)}</p>
+        {(show.tour || show.label || show.localTime) && <p className="show-ticket-tour">{[show.tour, show.label, show.localTime].filter(Boolean).join(' · ')}</p>}
+        <div className="show-ticket-meta"><span className="show-status" data-status={show.status}>{show.status === 'completed' ? 'Historical show' : show.status === 'scheduled' ? 'Upcoming show' : show.status}</span><a href={venueHref}>View venue <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></div>
+        {show.previousDate && <p>Rescheduled from {dateText(show.previousDate)}.</p>}
+        {show.replacementId && <a href={showNavigationPath(show.replacementId, showOrigin)}>View the replacement performance</a>}
+        <details className="show-source"><summary>Show information</summary><p>{show.timezone || 'Venue time zone unconfirmed'}</p><p><a href={show.sourceUrl} rel="noreferrer">Source</a> · Checked {show.checkedAt}</p></details>
+      </header>
+    </>
   );
 }
 class Boundary extends Component<{ children: React.ReactNode }, { failed: boolean }> {
@@ -518,7 +518,7 @@ async function start() {
 if (import.meta.env.VITE_CONCERTS_DIARY === 'on') {
   const cleanPath =
     location.pathname +
-    (publicProfile ? fanPath(publicProfile).slice(WORLD.length) : venue ? venuePath(venue).slice(WORLD.length) : !id && tab !== 'map' ? '?tab=' + tab : '') +
+    (publicProfile ? fanPath(publicProfile).slice(WORLD.length) : venue ? venuePath(venue).slice(WORLD.length) : id && showOrigin ? '?from=' + showOrigin : !id && tab !== 'map' ? '?tab=' + tab : '') +
     (['#schedule', '#concert-privacy', '#london', '#las-vegas-sphere'].includes(location.hash) ||
     /^#[a-z-]{2,30}$/.test(location.hash)
       ? location.hash
