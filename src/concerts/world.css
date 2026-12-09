@@ -782,3 +782,54 @@ nav.diary-tabs span {
   #diary .diary-head .concert-brand { font-size: 15px; letter-spacing: 0; }
   #diary .diary-head :is(.rankbtn,.ib) { width: 31px; }
 }
+
+
+/* Polish 05: the atlas uses the original homepage title hierarchy.
+   Keep the icon toolbar independent from the centered hero title. */
+#diary:has(> .world-stage) > .diary-head {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(60px + env(safe-area-inset-top, 0px));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  pointer-events: none;
+}
+#diary:has(> .world-stage) > .diary-head :is(a,button,.pop) { pointer-events: auto; }
+#diary .diary-head .concert-atlas-brand {
+  position: absolute;
+  top: calc(36px + env(safe-area-inset-top, 0px));
+  left: 16px; right: 16px;
+  text-align: center;
+  pointer-events: none;
+}
+#diary .diary-head .concert-atlas-brand .concert-brand {
+  margin: 6px 0 0;
+  font-family: Manrope, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-weight: 300;
+  font-size: clamp(27px, 7.4vw, 52px);
+  letter-spacing: .06em;
+  line-height: 1.05;
+  color: #f0f3fa;
+  text-transform: uppercase;
+  text-wrap: balance;
+  text-shadow: 0 0 14px rgba(11,14,28,.85), 0 1px 3px rgba(11,14,28,.9);
+}
+#diary .concert-atlas-brand p {
+  margin: 8px 0 0;
+  font-size: 13px;
+  font-weight: 400;
+  color: #c6d4e4;
+}
+#diary .world-stage { height: 100dvh; }
+@media (max-width: 759px) {
+  #diary:has(> .world-stage) > .diary-head {
+    padding-inline: 10px;
+    height: calc(60px + env(safe-area-inset-top, 0px));
+  }
+  #diary .diary-head .concert-atlas-brand {
+    top: calc(60px + env(safe-area-inset-top, 0px));
+  }
+  #diary:has(> .world-stage) > .diary-head :is(.rankbtn,.ib) { width: 40px; }
+}
+@media (max-height: 640px) {
+  #diary .diary-head .concert-atlas-brand .concert-brand { font-size: 26px; }
+}

@@ -37,7 +37,10 @@ export function ConcertHeader({ mode, onChange, sharePath, isAtlas }: { mode: Mo
         <a className="rankbtn" href="/" aria-label="Millennium Lights" title="Millennium Lights"><LightsIcon/><span>Millennium Lights</span></a>
         <a className="rankbtn" href="/concerts-and-events" aria-label="Tour guide" title="Tour guide"><GuideIcon/><span>Tour guide</span></a>
       </nav>
-      {isAtlas ? <h1 className="concert-brand">I Was There</h1> : <a className="concert-brand" href="/i-was-there">I Was There</a>}
+      {isAtlas ? <div className="concert-atlas-brand">
+        <h1 className="concert-brand" translate="no">I Was There</h1>
+        <p>Explore the venues. Find your night.</p>
+      </div> : <a className="concert-brand" href="/i-was-there">I Was There</a>}
       <nav className="concert-right" aria-label="Site">
         <LightingMenu mode={mode} onChange={onChange}/>
         <button className="ib" aria-label="About I Was There" title="About I Was There" onClick={() => open('info')}><InfoIcon/></button>

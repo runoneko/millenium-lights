@@ -90,7 +90,6 @@ export function Atlas({ lighting }: { lighting: ModeName }) {
   return (
     <>
       <Globe venues={venues} pick={pick} selected={active} lighting={lighting} />
-      <p className="atlas-tagline">Explore the venues. Find your night.</p>
       {!loaded.value && <div className="atlas-catalog-status"><Notice error={loaded.error} retry={loaded.retry} /></div>}
       {active && (
         <section className="venue-sheet">
@@ -139,7 +138,7 @@ function Globe({
     [ready, setReady] = useState(false),
     [error, setError] = useState(false);
   const initialLighting = useRef(lighting);
-  const lastSelection = useRef<string>(restore().cameraLayout === 'centered-v2' && restore().cameraDesktop === (innerWidth > 700) ? restore().selected || '' : '');
+  const lastSelection = useRef<string>(restore().cameraLayout === 'homepage-v3' && restore().cameraDesktop === (innerWidth >= 760) ? restore().selected || '' : '');
   const current = useRef({ venues, pick });
   current.current = { venues, pick };
   const redraw = useRef<() => void>(null);
@@ -154,13 +153,19 @@ function Globe({
       if (dead) return;
       const pal = MPAL[initialLighting.current],
         state = restore();
-      const desktop = innerWidth > 700;
+      const desktop = innerWidth >= 760;
       // A centered desktop composition, with separate room for the title and actions.
       // Preserve the saved camera after the first visit to this layout.
-      const sameCamera = state.cameraLayout === 'centered-v2' && state.cameraDesktop === desktop;
-      const defaultZoom = desktop
-        ? Math.max(.8, Math.min(2.1, 1.75 + Math.log2(Math.max(270, innerHeight - 285) / 615)))
-        : 1.18;
+      const sameCamera = state.cameraLayout === 'homepage-v3' && state.cameraDesktop === desktop;
+      // Start at the same overview scale as Millennium Lights, with a tighter
+      // fit on narrow or short screens. Returning visitors retain their camera.
+      const overviewZoom = () => {
+        const mobile = innerWidth < 760;
+        const base = mobile ? .95 : 1.55;
+        const fit = Math.min(1, innerWidth / (mobile ? 430 : 760), Math.max(180, innerHeight - 210) / (mobile ? 440 : 510));
+        return Math.max(0, base + Math.log2(fit));
+      };
+      const defaultZoom = overviewZoom();
       const m = (map.current = new gl.Map({
         container: box.current,
         center: sameCamera && state.center ? state.center : [-36, 39],
@@ -185,9 +190,16 @@ function Globe({
           ],
         },
       }));
-      const padding = () => innerWidth <= 700
-        ? { top: 30, bottom: 92, left: 0, right: 0 }
-        : { top: 86, bottom: 90, left: 0, right: 0 };
+      const padding = () => {
+        const frame = box.current?.getBoundingClientRect();
+        const title = document.querySelector('.concert-atlas-brand')?.getBoundingClientRect();
+        const legend = document.querySelector('.atlas-legend')?.getBoundingClientRect();
+        return {
+          top: Math.max(0, Math.round((title?.bottom ?? 105) - (frame?.top ?? 0) + 10)),
+          bottom: Math.max(0, Math.round((frame?.bottom ?? innerHeight) - (legend?.top ?? innerHeight - 110) + 12)),
+          left: 0, right: 0,
+        };
+      };
       m.setPadding(padding());
       m.dragRotate.disable();
       m.touchZoomRotate.disableRotation();
@@ -229,14 +241,17 @@ function Globe({
       m.once('idle', () => box.current?.setAttribute('data-loaded', 'true'));
       redraw.current = draw;
       m.on('moveend', () => {
-        remember({ center: m.getCenter().toArray(), zoom: m.getZoom(), cameraLayout: 'centered-v2', cameraDesktop: innerWidth > 700 });
+        remember({ center: m.getCenter().toArray(), zoom: m.getZoom(), cameraLayout: 'homepage-v3', cameraDesktop: innerWidth >= 760 });
         draw();
       });
       let wasDesktop = desktop;
       m.on('resize', () => {
-        const isDesktop = innerWidth > 700;
+        const isDesktop = innerWidth >= 760;
         if (isDesktop !== wasDesktop) {
           wasDesktop = isDesktop;
+          m.setPadding(padding());
+          m.setZoom(overviewZoom());
+        } else {
           m.setPadding(padding());
         }
         draw();
