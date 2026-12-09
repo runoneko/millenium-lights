@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { configured, search } from './api';
 import { dateText, showPath } from './domain';
 import { useLoad } from './useLoad';
 import { Notice } from './Views';
@@ -9,20 +8,9 @@ import { BLUE, CONFIG } from '../config';
 import { LightClusters, pickLevel } from '../lib/cluster';
 import { isMobileWidth, reducedMotion } from '../lib/util';
 import points from './venue-points.json';
-import { SPHERE, HOMECOMING } from '../../scripts/tour';
-import ids from '../../scripts/catalog/schedule-ids.json';
-import history from '../../scripts/catalog/reviewed-history.json';
+import { catalog, countryName, nextPerformance, venuePath, type Performance } from './venue';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
-type Performance = {
-  venue: string;
-  city: string;
-  country: string;
-  publicId: string;
-  localDate: string;
-  status: string;
-  tour?: string;
-};
 type Venue = { name: string; city: string; country: string; point: number[]; shows: Performance[] };
 const FILTERS = ['All', 'Upcoming', 'Historical'] as const;
 type VenueFilter = (typeof FILTERS)[number];
@@ -38,36 +26,6 @@ function remember(value: object) {
   try {
     sessionStorage.setItem(storage, JSON.stringify({ ...restore(), ...value }));
   } catch {}
-}
-async function catalog(signal: AbortSignal) {
-  if (!configured())
-    return [
-      ...history.records,
-      ...[SPHERE, ...HOMECOMING].flatMap((stop) =>
-        stop.dates.map((localDate) => ({
-          venue: stop.venue,
-          city: stop.city,
-          country: stop.country,
-          publicId: ids[stop.id][localDate],
-          localDate,
-          status: 'scheduled',
-          tour: stop.show,
-        })),
-      ),
-    ];
-  const pages = await Promise.all(
-    ['browse', 'upcoming'].map(async (mode) => {
-      const rows: Performance[] = [];
-      let cursor: unknown = null;
-      do {
-        const page = await search(mode, '', null, cursor, signal);
-        rows.push(...page.items);
-        cursor = page.next;
-      } while (cursor && !signal.aborted);
-      return rows;
-    }),
-  );
-  return pages.flat();
 }
 const hasUpcoming = (v: Venue) => v.shows.some((s) => s.status === 'scheduled');
 // Concert-only adapter of the original WorldMap renderer. Same OpenFreeMap basemap,
@@ -276,6 +234,7 @@ export function Atlas({ lighting }: { lighting: ModeName }) {
         (filter === 'Upcoming' ? hasUpcoming(v) : v.shows.some((s) => s.status === 'completed'))),
   );
   const active = venues.find((v) => v.name === selected);
+  const next = active ? nextPerformance(active.shows) : undefined;
   function pick(name: string) {
     select(name);
   }
@@ -286,24 +245,23 @@ export function Atlas({ lighting }: { lighting: ModeName }) {
         onFilter={(next) => { setFilter(next); select(''); }} />
       {!loaded.value && <div className="atlas-catalog-status"><Notice error={loaded.error} retry={loaded.retry} /></div>}
       {active && (
-        <section className="venue-sheet">
-          <button className="close" aria-label="Close venue" onClick={() => pick('')}>
-            ×
-          </button>
-          <p className="overline">
-            {active.city} · {active.country}
-          </p>
+        <section className="venue-sheet venue-summary" aria-label={active.name}>
+          <button className="close" aria-label="Close venue" onClick={() => pick('')}>×</button>
+          <p className="overline">{active.city} · {countryName(active.country)}</p>
           <h2>{active.name}</h2>
-          <div className="venue-shows">
-            {[...active.shows]
-              .sort((a, b) => a.localDate.localeCompare(b.localDate))
-              .map((s) => (
-                <a href={showPath(s.publicId)} key={s.publicId}>
-                  <time>{dateText(s.localDate, { month: 'short', day: 'numeric', year: 'numeric' })}</time>
-                  <small>{s.status === 'completed' ? 'Historical show' : s.status}</small> ↗
-                </a>
-              ))}
-          </div>
+          {next ? (
+            <div className="venue-next">
+              <p className="venue-kicker">Next show</p>
+              <a className="venue-next-date" href={showPath(next.publicId)}>
+                <time dateTime={next.localDate}>{dateText(next.localDate)}</time>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+              </a>
+              {next.tour && <p className="venue-next-tour">{next.tour}</p>}
+            </div>
+          ) : <p className="venue-no-next">No upcoming shows listed.</p>}
+          <a className="venue-link" href={venuePath(active)}>
+            View venue <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+          </a>
         </section>
       )}
     </>

@@ -18,6 +18,8 @@ import { Suggestion } from './Suggestion';
 import { useLoad } from './useLoad';
 import { startAnalytics, track } from '../lib/analytics';
 import { Atlas } from './Atlas';
+import { VenuePage } from './VenuePage';
+import { readVenue, venuePath } from './venue';
 import { ConcertHeader } from './ConcertHeader';
 import { MPAL, resolveMode, MODES, type Mode } from '../lib/palette';
 import { LS } from '../lib/util';
@@ -29,8 +31,11 @@ const key = 'ml_concert_pending';
 const id = location.pathname.startsWith(HUB + '/show/')
   ? location.pathname.slice((HUB + '/show/').length)
   : null;
-const query = new URLSearchParams(location.search).get('tab');
-const tab = ['my-shows', 'upcoming', 'browse'].includes(query) ? query : 'map';
+const params = new URLSearchParams(location.search);
+const venue = !id && location.pathname === WORLD ? readVenue(params) : null;
+const query = params.get('tab');
+const tab = !venue && ['my-shows', 'upcoming', 'browse'].includes(query) ? query : 'map';
+const isAtlas = tab === 'map' && !id && !venue;
 function stash(p: Pending | null) {
   try {
     if (p) sessionStorage.setItem(key, JSON.stringify(p));
@@ -88,14 +93,16 @@ function Layout() {
   }, []);
   return (
     <>
-      <ConcertHeader isAtlas={tab === 'map' && !id} mode={mode} onChange={changeMode} sharePath={id && showId.test(id) ? showPath(id) : WORLD} />
+      <ConcertHeader isAtlas={isAtlas} mode={mode} onChange={changeMode} sharePath={id && showId.test(id) ? showPath(id) : venue ? venuePath(venue) : WORLD} />
       {import.meta.env.DEV && import.meta.env.VITE_CONCERTS_FIXTURES === 'on' && (
         <p role="note">LOCAL TEST DATA</p>
       )}
       <Tabs tab={id ? '' : tab} />
-      <div className={tab === 'map' && !id ? 'world-stage' : 'world-sheet'}>
-        {tab === 'map' && !id ? (
+      <div className={isAtlas ? 'world-stage' : 'world-sheet'}>
+        {isAtlas ? (
           <Atlas lighting={lighting} />
+        ) : venue ? (
+          <VenuePage venue={venue} />
         ) : (
           <Workspace key={actor || 'signed-out'} actor={actor} restoring={restoring} />
         )}
@@ -482,15 +489,16 @@ class Boundary extends Component<{ children: React.ReactNode }, { failed: boolea
 if (import.meta.env.VITE_CONCERTS_DIARY === 'on') {
   const cleanPath =
     location.pathname +
-    (!id && tab !== 'map' ? '?tab=' + tab : '') +
+    (venue ? venuePath(venue).slice(WORLD.length) : !id && tab !== 'map' ? '?tab=' + tab : '') +
     (['#schedule', '#concert-privacy', '#london', '#las-vegas-sphere'].includes(location.hash) ||
     /^#[a-z-]{2,30}$/.test(location.hash)
       ? location.hash
       : '');
   if (location.pathname + location.search + location.hash !== cleanPath)
     history.replaceState(null, '', cleanPath);
-  if (tab === 'my-shows' || query)
+  if (tab === 'my-shows' || query || venue)
     document.querySelector('meta[name=robots]')?.setAttribute('content', 'noindex,follow');
+  if (venue) document.title = venue.name + ' | I Was There | Millennium Lights';
   startAnalytics();
   track(id ? 'concert-show-viewed' : tab === 'my-shows' ? 'concert-my-shows-opened' : 'concerts-opened');
   createRoot(document.getElementById('diary')!).render(
