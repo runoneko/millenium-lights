@@ -35,3 +35,27 @@ test('email redirect only accepts the actual diary or show path',()=>{const f=fi
 
 test('email redirect uses only canonical show paths, without navigation hints',()=>{const f=fixture();const show='/concerts-and-events/show/ml-show-0021';assert.equal(f.api.beginEmailFlow('login',null,show),'https://test.invalid'+show);for(const q of ['?from=map','?from=https://evil.invalid','?from=map&redirect=https://evil.invalid','?from=map&from=venue','?from=map#fragment'])assert.throws(()=>f.api.beginEmailFlow('login',null,show+q),/Invalid sign-in destination/)});
 test('login callback accepts the canonical show path',async()=>{const f=fixture();f.setSession(null);const show='/concerts-and-events/show/ml-show-0021';f.api.beginEmailFlow('login',null,show);f.loc.search='?code=sample';let confirmed;assert.match(await f.api.finishEmailFlow(show,id=>confirmed=id),/signed in/);assert.equal(confirmed,actor)});
+test('a different requesting tab cannot overwrite or cancel an active PKCE flow',()=>{
+ const f=fixture();f.api.beginEmailFlow('link',actor,target,'tab-a');
+ assert.throws(()=>f.api.beginEmailFlow('link',actor,target,'tab-b'),/already active/);
+ f.api.clearEmailFlow('tab-b');assert.equal(f.storage.size,1);
+ f.api.assertEmailFlowOwner('tab-a','link',actor);assert.throws(()=>f.api.assertEmailFlowOwner('tab-b','link',actor),/no longer active/);
+ assert.throws(()=>f.api.assertNoEmailFlow(),/pending email/);
+ f.api.clearEmailFlow('tab-a');assert.equal(f.storage.size,0);
+});
+test('invalid timestamps and duplicate callback codes never exchange a session',async()=>{
+ const f=fixture();f.api.beginEmailFlow('link',actor,target,'tab-a');
+ const key=[...f.storage.keys()][0];f.storage.set(key,JSON.stringify({...JSON.parse(f.storage.get(key)),at:'bad'}));
+ f.loc.search+='&code=sample';assert.match(await f.api.finishEmailFlow(target,()=>{}),/expired/);assert(!f.calls.some(c=>c[0]==='exchange'));
+ f.api.beginEmailFlow('link',actor,target,'tab-a');f.loc.search='?tab=my-shows&code=one&code=two';assert.match(await f.api.finishEmailFlow(target,()=>{}),/expired/);assert(!f.calls.some(c=>c[0]==='exchange'));
+});
+test('unrelated callback cannot erase another active flow',async()=>{
+ const f=fixture();f.api.beginEmailFlow('link',actor,target,'tab-a');f.loc.search='?code=sample';
+ await f.api.finishEmailFlow('/concerts-and-events/show/ml-show-0021',()=>{});assert.equal(f.storage.size,1);
+});
+test('fallback lock serializes actions and recovers after rejection',async()=>{
+ const f=fixture(),order=[];let release;const barrier=new Promise(r=>release=r);
+ const a=f.api.withBrowserAuthLock(async()=>{order.push('a');await barrier;order.push('a-end');throw Error('test');});
+ const b=f.api.withBrowserAuthLock(async()=>{order.push('b');return 42;});
+ await Promise.resolve();assert.deepEqual(order,['a']);release();await assert.rejects(a,/test/);assert.equal(await b,42);assert.deepEqual(order,['a','a-end','b']);
+});

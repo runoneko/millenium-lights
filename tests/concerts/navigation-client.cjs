@@ -48,3 +48,9 @@ test('canonical email callback restores the tab-local origin only within one hou
   assert.equal(nav.callbackOrigin(id,new URLSearchParams()),null);
   assert.equal(nav.callbackOrigin(id,query,Date.now()+3600001),null);
 });
+test('profile links retain their public identity when returning from concert details',()=>{
+ const origin='profile:10000000-0000-4000-8000-000000000001';
+ const url=new URL(nav.showLink(id,origin),'https://test.invalid');assert.equal(nav.readOrigin(url.searchParams.get('from')),origin);
+ assert.equal(nav.backTarget(origin).href,'/i-was-there?profile=10000000-0000-4000-8000-000000000001');
+ assert.equal(nav.readOrigin('profile:../../outside'),null);
+});
