@@ -903,3 +903,35 @@ nav.diary-tabs span {
   #diary .map-tools.atlas-map-tools { right: 16px; }
   #diary .world-stage:has(> .venue-sheet) > .atlas-map-tools { visibility: hidden; }
 }
+
+
+/* Polish 07 — light-style atlas rendering and icon-only mobile navigation. */
+#diary .atlas-map .maplibregl-ctrl-bottom-left {
+  bottom: calc(72px + env(safe-area-inset-bottom,0px));
+  left: 8px;
+}
+#diary .atlas-map .maplibregl-ctrl-attrib {
+  background: rgba(11,14,28,.78);
+  color: #d5e3f8;
+}
+#diary .atlas-map .maplibregl-ctrl-attrib a { color: #d5e3f8; }
+#diary .atlas-map .maplibregl-ctrl-attrib-button { filter: invert(.9); }
+@media (max-width: 759px) {
+  #diary > nav.diary-tabs a,
+  #diary > nav.diary-tabs a:not([aria-current]) {
+    flex-direction: row;
+    gap: 0;
+    padding: 6px 0;
+    min-height: 48px;
+    border-radius: 999px;
+  }
+  #diary > nav.diary-tabs a > span { display: none; }
+  #diary > nav.diary-tabs svg { width: 21px; height: 21px; }
+  #diary .world-stage:has(> .venue-sheet) .maplibregl-ctrl-bottom-left { visibility: hidden; }
+}
+
+#diary .atlas-map .maplibregl-ctrl-attrib a { display: inline; min-height: 0; }
+#diary .atlas-map button.maplibregl-ctrl-attrib-button {
+  display: block; width: 24px; height: 24px; min-height: 24px; padding: 0; border: 0; border-radius: 50%;
+  background-color: transparent;
+}

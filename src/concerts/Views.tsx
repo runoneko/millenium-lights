@@ -393,6 +393,8 @@ export function Tabs({ tab }: { tab: string }) {
         <a
           key={key}
           className={'concert-section-' + key}
+          aria-label={title}
+          title={title}
           aria-current={tab === key ? 'page' : undefined}
           href={'/i-was-there' + (key === 'map' ? '' : '?tab=' + key)}
         >

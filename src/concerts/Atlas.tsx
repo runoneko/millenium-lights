@@ -4,7 +4,10 @@ import { dateText, showPath } from './domain';
 import { useLoad } from './useLoad';
 import { Notice } from './Views';
 import { LocateIcon } from '../components/Icons';
-import { MPAL, type ModeName } from '../lib/palette';
+import { MPAL, hex, mixPal, type Pal, type ModeName } from '../lib/palette';
+import { BLUE, CONFIG } from '../config';
+import { LightClusters, pickLevel } from '../lib/cluster';
+import { isMobileWidth, reducedMotion } from '../lib/util';
 import points from './venue-points.json';
 import { SPHERE, HOMECOMING } from '../../scripts/tour';
 import ids from '../../scripts/catalog/schedule-ids.json';
@@ -67,6 +70,190 @@ async function catalog(signal: AbortSignal) {
   return pages.flat();
 }
 const hasUpcoming = (v: Venue) => v.shows.some((s) => s.status === 'scheduled');
+// Concert-only adapter of the original WorldMap renderer. Same OpenFreeMap basemap,
+// palette, geographic clustering and four light layers; no DOM venue markers.
+// Keep the original homepage module unchanged.
+const LOOK = {
+  clusterRadius: 22,   // px: lights closer than this on screen merge into one cluster
+  halo: .8,            // outer glow and its dark shade: -20 %
+  core: .88,           // bright centre and inner glow: -12 %
+  clusterMax: 2.4,     // a big cluster is at most 2.4x the size of a single light (was 2.8x)
+  clusterGrowth: .25,  // how fast clusters grow with their number of lights (log scale)
+};
+/** Clusters up to this level; above it every light is shown on its own. */
+const CLUSTER_MAX = 10;
+/**
+ * The zoom used to pick the clustering level. On MapLibre's globe the map zoom changes when the centre moves
+ * north or south (the globe keeps its size), which used to regroup every cluster during a simple drag.
+ * Undoing that correction gives a number that only changes when the visitor really zooms. It's referred to
+ * 35° (between Mexico, Europe and South America) so clusters keep roughly the size they had.
+ * Mapbox's globe doesn't do this, so there the map zoom is used as is.
+ */
+const REF_LAT = 35;
+const latFactor = (lat: number) => Math.log2(Math.cos((REF_LAT * Math.PI) / 180) / Math.max(.05, Math.cos((lat * Math.PI) / 180)));
+const levelZoom = (zoom: number, lat: number) => (zoom + latFactor(lat));
+const mapZoomFor = (lvlZoom: number, lat: number) => (lvlZoom - latFactor(lat));
+const rgba = (h: string, a: number) => { const [r, g, b] = hex(h); return `rgba(${r},${g},${b},${a})`; };
+
+function createAtlasRenderer(m: any) {
+  const paint = { current: [] as [string, string, string][] };
+  const clusters = new LightClusters(LOOK.clusterRadius, CLUSTER_MAX);
+  let level = -1;
+  let count = 0;
+  function update(venues: Venue[]) {
+    count = venues.length;
+    clusters.load(venues.map(v => ({ id: v.name, lon: v.point[0], lat: v.point[1], color: hasUpcoming(v) ? 'blue' : 'white' })));
+    showLevel(true);
+  }
+  function showLevel(force = false) {
+    const next = pickLevel(level, levelZoom(m.getZoom(), m.getCenter().lat));
+    if (next === level && !force) return;
+    level = next;
+    m.getSource('ml-lights')?.setData(clusters.features(level));
+  }
+  function paintMap(P: Pal) {
+    const boost = Math.min(1, Math.log10(count + 1) / 6);
+    const val: Pal = { ...P, glowLine: rgba(P.glow, P.glowA * (1 + boost)), waterLabel: rgba(P.label, .7) };
+    for (const [id, prop, key] of paint.current) { try { m.setPaintProperty(id, prop, val[key]); } catch { /* layer unavailable */ } }
+    try { m.setSky({ 'sky-color': P.high, 'horizon-color': P.fog, 'fog-color': P.fog, 'sky-horizon-blend': .6, 'horizon-fog-blend': .6, 'fog-ground-blend': .7, 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, .8, 6, .6, 10, 0] }); } catch { /* older engines */ }
+    m.getContainer().style.background = P.space;
+    m.setPaintProperty('ml-glow', 'circle-opacity', Math.min(1, .5 * P.gain * (1 + boost * .3)));
+    m.setPaintProperty('ml-mid', 'circle-opacity', Math.min(1, .8 * P.gain));
+    m.setPaintProperty('ml-shade', 'circle-opacity', P.ring);
+  }
+  function classifyStyle() {
+    paint.current = [];
+    // Mapbox Streets and OpenMapTiles (OpenFreeMap) layer names are both recognized.
+    const hide = /poi|transit|airport|aerodrome|ferry|aerialway|natural-point|road-exit|road-number-shield|road_shield|highway-shield|shield|oneway|golf|ski|path-pedestrian-label|building-number|block-number|housenumber|landuse-label|mountain_peak|railway|rail/;
+    for (const l of m.getStyle().layers) {
+      if (l.id.startsWith('ml-')) continue;
+      const sl = l['source-layer'] || '', id = l.id;
+      if (hide.test(id)) { m.setLayoutProperty(id, 'visibility', 'none'); continue; }
+      // MapLibre/OpenFreeMap: a clean map like before — no roads, railways, airports or land-use patches
+      if ((/^(transportation|transportation_name|aeroway|landuse|landcover|park)$/.test(sl) || /highway|road|bridge|tunnel|aeroway|landuse|landcover|park|wood|grass|ice|sand/.test(id))) {
+        m.setLayoutProperty(id, 'visibility', 'none'); continue;
+      }
+      if (l.type === 'line' && (sl === 'boundary' || /boundary/.test(id))) dropMaritime(m, id);
+      if ((sl === 'waterway' || /waterway|river/.test(id))) { try { m.setLayerZoomRange(id, Math.max(8, l.minzoom || 0), l.maxzoom ?? 24); } catch { /* ignore */ } }
+      if (l.type === 'background') paint.current.push([id, 'background-color', 'land']);
+      else if (l.type === 'fill') {
+        if (sl === 'water' || /water/.test(id)) paint.current.push([id, 'fill-color', 'water']);
+        else if (sl === 'building' || /building/.test(id)) paint.current.push([id, 'fill-color', 'building']);
+        else if (/landuse|landcover|park|national/.test(sl + id)) paint.current.push([id, 'fill-color', 'park']);
+        else paint.current.push([id, 'fill-color', 'land']);
+        try { m.setPaintProperty(id, 'fill-outline-color', 'rgba(0,0,0,0)'); } catch { /* ignore */ }
+      } else if (l.type === 'fill-extrusion') paint.current.push([id, 'fill-extrusion-color', 'building']);
+      else if (l.type === 'line') {
+        if (sl === 'admin' || sl === 'boundary' || /admin|boundary/.test(id)) paint.current.push([id, 'line-color', /-bg/.test(id) ? 'glowLine' : /admin-0|country|_2\b|level.?2|disputed/.test(id) ? 'admin0' : 'admin1']);
+        else if (sl === 'waterway' || /waterway|water/.test(id)) paint.current.push([id, 'line-color', 'water']);
+        else if (/motorway|trunk|primary|major/.test(id)) paint.current.push([id, 'line-color', 'roadMajor']);
+        else paint.current.push([id, 'line-color', 'road']);
+      } else if (l.type === 'symbol') {
+        try { m.setPaintProperty(id, 'icon-opacity', 0); } catch { /* ignore */ }
+        tameLabel(m, l, sl);
+        const major = /country|continent|state|settlement-major|settlement-label|place-city|place_city|city/.test(id);
+        paint.current.push([id, 'text-color', /water|marine/.test(id) ? 'waterLabel' : major ? 'labelMajor' : 'label']);
+        paint.current.push([id, 'text-halo-color', 'halo']);
+      } else if (l.type === 'hillshade') m.setLayoutProperty(id, 'visibility', 'none');
+    }
+  }
+
+  /** OpenFreeMap: hide borders drawn at sea (territorial waters around coasts and islands) and keep
+   *  state/province borders for when you zoom in; country borders on land stay as they are. */
+  function dropMaritime(m: any, id: string) {
+    const LEG = ['==', '!=', '<', '<=', '>', '>=', 'in', '!in'];
+    // style filters come in two syntaxes (old "legacy" and newer expressions) that can't be mixed
+    const legacy = (f: any): boolean => Array.isArray(f) && (
+      ['all', 'any', 'none'].includes(f[0]) ? f.slice(1).some(legacy) : f[0] === '!has' || (LEG.includes(f[0]) && typeof f[1] === 'string'));
+    try {
+      const f = m.getFilter(id);
+      const notSea = legacy(f) ? ['!=', 'maritime', 1] : ['!=', ['get', 'maritime'], 1];
+      m.setFilter(id, f ? ['all', f, notSea] : notSea);
+    } catch { /* keep the layer as it is */ }
+    // state/province borders (admin level 3 and up) fade in only from zoom 5–6.5; country borders always show
+    try {
+      m.setPaintProperty(id, 'line-opacity', ['interpolate', ['linear'], ['zoom'],
+        5, ['case', ['<=', ['to-number', ['get', 'admin_level'], 2], 2], 1, 0],
+        6.5, 1]);
+    } catch { /* ignore */ }
+  }
+
+  /**
+   * OpenFreeMap labels: English names only, and fewer of them when zoomed out — like the Mapbox look:
+   * continents on the globe, countries from zoom 3, cities from 4.5, states/provinces and small places only up close.
+   */
+  function tameLabel(m: any, l: any, sl: string) {
+    const id = l.id;
+    const raw = ['coalesce', ['get', 'name:en'], ['get', 'name_en'], ['get', 'name:latin'], ['get', 'name']];
+    // "Valladolid City" → "Valladolid", "Murcia City" → "Murcia"; names where "City" belongs stay whole
+    const KEEP = ['Mexico City', 'Guatemala City', 'Panama City', 'Kuwait City', 'Vatican City', 'Ho Chi Minh City', 'Quezon City',
+      'Salt Lake City', 'Oklahoma City', 'Kansas City', 'New York City', 'Atlantic City', 'Carson City', 'Jersey City', 'Quebec City', 'Cebu City', 'Davao City'];
+    const len = ['length', ['to-string', raw]];
+    const en = ['case',
+      ['all', ['>', len, 5], ['==', ['slice', ['to-string', raw], ['-', len, 5]], ' City'], ['!', ['in', ['to-string', raw], ['literal', KEEP]]]],
+      ['slice', ['to-string', raw], 0, ['-', len, 5]],
+      raw];
+    try { if (m.getLayoutProperty(id, 'text-field') !== undefined) m.setLayoutProperty(id, 'text-field', en); } catch { /* not a text layer */ }
+    // only ever raise the zoom at which a label appears; keep the style's own upper limit
+    const from = (z: number) => { try { m.setLayerZoomRange(id, Math.max(z, l.minzoom || 0), l.maxzoom ?? 24); } catch { /* ignore */ } };
+    if (sl === 'place' || /place/.test(id)) {
+      if (/continent/.test(id)) m.setLayoutProperty(id, 'visibility', 'none');          // drawn by us instead
+      else if (/country/.test(id)) from(3);
+      else if (/state|province/.test(id)) from(6);
+      else if (/capital|city/.test(id)) from(4.5);
+      else from(8);                                                                        // towns, villages, suburbs…
+    } else if (sl === 'transportation_name' || /road|highway|street/.test(id)) from(11);
+  }
+
+  /** Continent names on the globe (OpenFreeMap has none at this zoom). Same spaced capitals as before. */
+  function addContinentLabels() {
+    const C: [string, number, number][] = [['North America', -100, 46], ['South America', -60, -14], ['Europe', 16, 53], ['Africa', 19, 6], ['Asia', 92, 46], ['Oceania', 135, -24]];
+    m.addSource('ml-continents', { type: 'geojson', data: { type: 'FeatureCollection', features: C.map(([n, x, y]) => ({ type: 'Feature', properties: { n }, geometry: { type: 'Point', coordinates: [x, y] } })) } });
+    m.addLayer({
+      id: 'ml-continent', type: 'symbol', source: 'ml-continents', maxzoom: 3,
+      layout: { 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-transform': 'uppercase', 'text-letter-spacing': .12, 'text-max-width': 8 },
+      paint: { 'text-color': '#D5E3F8', 'text-halo-color': '#0B0E1C', 'text-halo-width': 1.2, 'text-opacity': .85 },
+    });
+    paint.current.push(['ml-continent', 'text-color', 'labelMajor'], ['ml-continent', 'text-halo-color', 'halo']);
+  }
+
+  function addLightLayers() {
+    m.addSource('ml-lights', { type: 'geojson', data: clusters.features(0) });
+    const F = ['case', ['has', 'point_count'], ['min', LOOK.clusterMax, ['+', 1, ['*', LOOK.clusterGrowth, ['ln', ['get', 'point_count']]]]], 1];
+    const white = ['case', ['has', 'point_count'], ['>', ['*', 2, ['get', 'w']], ['get', 'point_count']], ['==', ['get', 'c'], 'w']];
+    const colr = ['case', white, '#e9f3ff', BLUE];
+    const size = (k: number, a: number, b: number, c: number, d: number) => ['interpolate', ['linear'], ['zoom'], 0, ['*', a * k, F], 5, ['*', b * k, F], 10, ['*', c * k, F], 16, ['*', d * k, F]];
+    const base = { source: 'ml-lights', type: 'circle' };
+    m.addLayer({ ...base, id: 'ml-shade', paint: { 'circle-radius': size(LOOK.halo, 7, 9, 12, 15), 'circle-color': '#08101f', 'circle-blur': 1, 'circle-opacity': 0 } });
+    m.addLayer({ ...base, id: 'ml-glow', paint: { 'circle-radius': size(LOOK.halo, 13, 17, 24, 30), 'circle-color': colr, 'circle-blur': 1, 'circle-opacity': .5 } });
+    m.addLayer({ ...base, id: 'ml-mid', paint: { 'circle-radius': size(LOOK.core, 4.2, 5.4, 7.5, 9.5), 'circle-color': colr, 'circle-blur': .7, 'circle-opacity': .8 } });
+    m.addLayer({ ...base, id: 'ml-core', paint: { 'circle-radius': size(LOOK.core, 1.7, 2.1, 2.8, 3.4), 'circle-color': '#ffffff', 'circle-blur': .2 } });
+    m.on('mouseenter', 'ml-glow', () => { m.getCanvas().style.cursor = 'pointer'; });
+    m.on('mouseleave', 'ml-glow', () => { m.getCanvas().style.cursor = ''; });
+  }
+  function initialize() {
+    classifyStyle();
+    addContinentLabels();
+    addLightLayers();
+    m.on('move', () => showLevel());
+  }
+  function tapAt(pt: { x: number; y: number }, pick: (name: string) => void) {
+    const r = isMobileWidth() ? 20 : 14;
+    const fs = m.queryRenderedFeatures([[pt.x-r, pt.y-r], [pt.x+r, pt.y+r]], { layers: ['ml-glow'] });
+    if (!fs.length) return;
+    const near = fs.map((f: any) => { const p = m.project(f.geometry.coordinates); return [Math.hypot(p.x-pt.x,p.y-pt.y), f] as [number,any]; }).sort((a: any,b: any) => a[0]-b[0]);
+    const f = near[0][1];
+    if (f.properties.cluster) {
+      const ll = f.geometry.coordinates;
+      const z = mapZoomFor(clusters.expansionZoom(f.properties.cluster_id) + .5, ll[1]);
+      m.easeTo({ center: ll, zoom: Math.min(16, Math.max(z, m.getZoom()+.5)), duration: reducedMotion() ? 0 : 400 });
+    } else {
+      pick(f.properties.id);
+    }
+  }
+  return { initialize, update, paintMap, tapAt };
+}
+
 export function Atlas({ lighting }: { lighting: ModeName }) {
   const loaded = useLoad('atlas', catalog);
   const [filter, setFilter] = useState<VenueFilter>(() => {
@@ -141,22 +328,20 @@ function Globe({
     map = useRef<import('maplibre-gl').Map>(null),
     [ready, setReady] = useState(false),
     [error, setError] = useState(false);
-  const initialLighting = useRef(lighting);
+  const currentLighting = useRef(lighting);
+  currentLighting.current = lighting;
+  const renderer = useRef<ReturnType<typeof createAtlasRenderer> | null>(null);
+  const lastPalette = useRef<Pal | null>(null);
   const lastSelection = useRef<string>(restore().cameraLayout === 'homepage-v3' && restore().cameraDesktop === (innerWidth >= 760) ? restore().selected || '' : '');
   const current = useRef({ venues, pick });
   current.current = { venues, pick };
   const redraw = useRef<() => void>(null);
   useEffect(() => {
     let dead = false;
-    const abort = new AbortController();
     (async () => {
-      const [gl, topo] = await Promise.all([
-        import('maplibre-gl'),
-        fetch('/concert-atlas/countries.json', { signal: abort.signal }).then((r) => r.json()),
-      ]);
-      if (dead) return;
-      const pal = MPAL[initialLighting.current],
-        state = restore();
+      const gl = await import('maplibre-gl');
+      if (dead || !box.current) return;
+      const state = restore();
       const desktop = innerWidth >= 760;
       // A centered desktop composition, with separate room for the title and actions.
       // Preserve the saved camera after the first visit to this layout.
@@ -167,33 +352,23 @@ function Globe({
         const mobile = innerWidth < 760;
         const base = mobile ? .95 : 1.55;
         const fit = Math.min(1, innerWidth / (mobile ? 430 : 760), Math.max(180, innerHeight - 210) / (mobile ? 440 : 510));
-        return Math.max(0, base + Math.log2(fit));
+        return Math.max(.6, base + Math.log2(fit));
       };
       const defaultZoom = overviewZoom();
       const m = (map.current = new gl.Map({
         container: box.current,
         center: sameCamera && state.center ? state.center : [-36, 39],
         zoom: sameCamera && typeof state.zoom === 'number' ? state.zoom : defaultZoom,
-        minZoom: 0,
-        maxZoom: 12,
+        minZoom: .6,
+        maxZoom: 18,
         renderWorldCopies: false,
         attributionControl: false,
-        style: {
-          version: 8,
-          projection: { type: 'globe' },
-          sources: { land: { type: 'geojson', data: topo } },
-          layers: [
-            { id: 'ocean', type: 'background', paint: { 'background-color': pal.water } },
-            { id: 'land', type: 'fill', source: 'land', paint: { 'fill-color': pal.land } },
-            {
-              id: 'borders',
-              type: 'line',
-              source: 'land',
-              paint: { 'line-color': pal.admin0, 'line-opacity': 0.55, 'line-width': 0.7 },
-            },
-          ],
-        },
+        dragRotate: false,
+        pitchWithRotate: false,
+        touchPitch: false,
+        style: CONFIG.MAP_STYLE_URL,
       }));
+      m.addControl(new gl.AttributionControl({ compact: true, customAttribution: '<a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a>'  }), 'bottom-left');
       const padding = () => {
         const frame = box.current?.getBoundingClientRect();
         const title = document.querySelector('.concert-atlas-brand')?.getBoundingClientRect();
@@ -204,86 +379,73 @@ function Globe({
           left: 0, right: 0,
         };
       };
-      m.setPadding(padding());
       m.dragRotate.disable();
       m.touchZoomRotate.disableRotation();
-      let markers: import('maplibre-gl').Marker[] = [];
-      function draw() {
-        markers.forEach((x) => x.remove());
-        markers = [];
-        const clusters: Venue[][] = [];
-        for (const v of current.current.venues) {
-          const pt = m.project(v.point as [number, number]);
-          const near = clusters.find((g) => m.project(g[0].point as [number, number]).dist(pt) < 36);
-          if (near) near.push(v);
-          else clusters.push([v]);
+      m.on('style.load', () => {
+        if (dead) return;
+        try {
+          m.setProjection({ type: 'globe' });
+          m.setPadding(padding());
+          const r = createAtlasRenderer(m);
+          renderer.current = r;
+          r.initialize();
+          r.update(current.current.venues);
+          lastPalette.current = MPAL[currentLighting.current];
+          r.paintMap(lastPalette.current);
+          redraw.current = () => {
+            r.update(current.current.venues);
+            r.paintMap(lastPalette.current || MPAL[currentLighting.current]);
+          };
+          setReady(true);
+          setError(false);
+        } catch (e) {
+          console.error('Concert map style initialization failed', e);
+          setError(true);
         }
-        for (const group of clusters) {
-          const v = group[0],
-            multi = group.length > 1,
-            btn = document.createElement('button');
-          btn.className = 'atlas-pin ' + (group.some(hasUpcoming) ? 'future' : 'past');
-          if (group.some(hasUpcoming) && group.some((v) => v.shows.some((s) => s.status === 'completed')))
-            btn.classList.add('mixed');
-          btn.textContent = multi ? String(group.length) : '';
-          btn.setAttribute('aria-label', multi ? 'Zoom into ' + group.length + ' venues' : v.name);
-          const label = document.createElement('span');
-          label.textContent = multi ? group.length + ' venues' : v.city;
-          btn.appendChild(label);
-          btn.onclick = () =>
-            multi
-              ? m.easeTo({
-                  center: v.point as [number, number],
-                  zoom: Math.min(12, m.getZoom() + 2),
-                  duration: 300,
-                })
-              : current.current.pick(v.name);
-          markers.push(new gl.Marker({ element: btn }).setLngLat(v.point as [number, number]).addTo(m));
-        }
-      }
-      m.once('load', () => { if (!dead) setReady(true); });
+      });
+      m.on('error', () => { if (!renderer.current && !dead) setError(true); });
+      m.on('click', e => { if (redraw.current) renderer.current?.tapAt(e.point, current.current.pick); });
       m.once('idle', () => box.current?.setAttribute('data-loaded', 'true'));
-      redraw.current = draw;
       m.on('moveend', () => {
         remember({ center: m.getCenter().toArray(), zoom: m.getZoom(), cameraLayout: 'homepage-v3', cameraDesktop: innerWidth >= 760 });
-        draw();
       });
       let wasDesktop = desktop;
       m.on('resize', () => {
         const isDesktop = innerWidth >= 760;
+        m.setPadding(padding());
         if (isDesktop !== wasDesktop) {
           wasDesktop = isDesktop;
-          m.setPadding(padding());
           m.setZoom(overviewZoom());
-        } else {
-          m.setPadding(padding());
         }
-        draw();
       });
-      draw();
     })().catch(() => {
       if (!dead) setError(true);
     });
     return () => {
       dead = true;
-      abort.abort();
       map.current?.remove();
+      map.current = null;
+      renderer.current = null;
       redraw.current = undefined;
     };
   }, []);
   useEffect(() => {
-    const m = map.current;
-    if (!ready || !m) return;
-    const pal = MPAL[lighting];
-    const paint = () => {
-      m.setPaintProperty('ocean', 'background-color', pal.water);
-      m.setPaintProperty('land', 'fill-color', pal.land);
-      m.setPaintProperty('borders', 'line-color', pal.admin0);
-      // Same atmospheric palette as WorldMap, without loading its external tile style.
-      try { m.setSky({ 'sky-color': pal.high, 'horizon-color': pal.fog, 'fog-color': pal.fog, 'sky-horizon-blend': .6, 'horizon-fog-blend': .6, 'fog-ground-blend': .7, 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, .8, 6, .6, 10, 0] }); } catch { /* Older map engines can still recolor the land and water. */ }
-      if (box.current) box.current.style.backgroundColor = pal.space;
-    };
-    paint();
+    const r = renderer.current;
+    if (!ready || !r) return;
+    const to = MPAL[lighting], from = lastPalette.current;
+    if (!from || from === to || reducedMotion()) {
+      lastPalette.current = to;
+      r.paintMap(to);
+      return;
+    }
+    let i = 0;
+    const timer = window.setInterval(() => {
+      const x = ++i / 12;
+      lastPalette.current = mixPal(from, to, x*x*(3-2*x));
+      r.paintMap(lastPalette.current);
+      if (i >= 12) { window.clearInterval(timer); lastPalette.current = to; }
+    }, 60);
+    return () => window.clearInterval(timer);
   }, [ready, lighting]);
   useEffect(() => {
     redraw.current?.();
