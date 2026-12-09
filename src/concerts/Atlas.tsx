@@ -3,7 +3,7 @@ import { configured, search } from './api';
 import { dateText, showPath } from './domain';
 import { useLoad } from './useLoad';
 import { Notice } from './Views';
-import { MPAL } from '../lib/palette';
+import { MPAL, type ModeName } from '../lib/palette';
 import points from './venue-points.json';
 import { SPHERE, HOMECOMING } from '../../scripts/tour';
 import ids from '../../scripts/catalog/schedule-ids.json';
@@ -64,7 +64,7 @@ async function catalog(signal: AbortSignal) {
   return pages.flat();
 }
 const hasUpcoming = (v: Venue) => v.shows.some((s) => s.status === 'scheduled');
-export function Atlas() {
+export function Atlas({ lighting }: { lighting: ModeName }) {
   const loaded = useLoad('atlas', catalog);
   const [q, setQ] = useState<string>(() => restore().q || ''),
     [filter, setFilter] = useState<string>(() => restore().filter || 'All'),
@@ -96,13 +96,13 @@ export function Atlas() {
   useEffect(() => remember({ q, filter, selected }), [q, filter, selected]);
   return (
     <>
-      <Globe venues={venues} pick={pick} selected={active} />
+      <Globe venues={venues} pick={pick} selected={active} lighting={lighting} />
       <section className="atlas-heading">
         <p className="overline">
           <i /> Backstreet Boys · Concert atlas
         </p>
         <h1>
-          I Was <em>There.</em>
+          I Was There
         </h1>
         <p>Explore the venues. Find your night.</p>
       </section>
@@ -181,15 +181,18 @@ function Globe({
   venues,
   pick,
   selected,
+  lighting,
 }: {
   venues: Venue[];
   pick: (s: string) => void;
   selected?: Venue;
+  lighting: ModeName;
 }) {
   const box = useRef<HTMLDivElement>(null),
     map = useRef<import('maplibre-gl').Map>(null),
     [ready, setReady] = useState(false),
     [error, setError] = useState(false);
+  const initialLighting = useRef(lighting);
   const lastSelection = useRef<string>(restore().selected || '');
   const current = useRef({ venues, pick });
   current.current = { venues, pick };
@@ -203,7 +206,7 @@ function Globe({
         fetch('/concert-atlas/countries.json', { signal: abort.signal }).then((r) => r.json()),
       ]);
       if (dead) return;
-      const pal = MPAL.night,
+      const pal = MPAL[initialLighting.current],
         state = restore();
       const m = (map.current = new gl.Map({
         container: box.current,
@@ -271,6 +274,7 @@ function Globe({
           markers.push(new gl.Marker({ element: btn }).setLngLat(v.point as [number, number]).addTo(m));
         }
       }
+      m.once('load', () => { if (!dead) setReady(true); });
       m.once('idle', () => box.current?.setAttribute('data-loaded', 'true'));
       redraw.current = draw;
       m.on('moveend', () => {
@@ -279,7 +283,6 @@ function Globe({
       });
       m.on('resize', draw);
       draw();
-      setReady(true);
     })().catch(() => {
       if (!dead) setError(true);
     });
@@ -290,6 +293,20 @@ function Globe({
       redraw.current = undefined;
     };
   }, []);
+  useEffect(() => {
+    const m = map.current;
+    if (!ready || !m) return;
+    const pal = MPAL[lighting];
+    const paint = () => {
+      m.setPaintProperty('ocean', 'background-color', pal.water);
+      m.setPaintProperty('land', 'fill-color', pal.land);
+      m.setPaintProperty('borders', 'line-color', pal.admin0);
+      // Same atmospheric palette as WorldMap, without loading its external tile style.
+      try { m.setSky({ 'sky-color': pal.high, 'horizon-color': pal.fog, 'fog-color': pal.fog, 'sky-horizon-blend': .6, 'horizon-fog-blend': .6, 'fog-ground-blend': .7, 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, .8, 6, .6, 10, 0] }); } catch { /* Older map engines can still recolor the land and water. */ }
+      if (box.current) box.current.style.backgroundColor = pal.space;
+    };
+    paint();
+  }, [ready, lighting]);
   useEffect(() => {
     redraw.current?.();
   }, [venues]);

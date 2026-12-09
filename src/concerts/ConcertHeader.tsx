@@ -1,0 +1,69 @@
+import { useRef, useState } from 'react';
+import { InfoIcon, ShareIcon, CloseIcon } from '../components/Icons';
+import { LightingMenu } from '../components/LightingMenu';
+import type { Mode } from '../lib/palette';
+
+// Same quiet outline controls as the original Millennium Lights toolbar.
+function LightsIcon() {
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12.5" rx="3"/><path d="M10 15v5a2 2 0 0 0 4 0v-5M9 15h6"/></svg>;
+}
+function GuideIcon() {
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 4h2m4 0h2m-8 3h2"/></svg>;
+}
+
+export function ConcertHeader({ mode, onChange, sharePath }: { mode: Mode; onChange: (mode: Mode) => void; sharePath: string }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [panel, setPanel] = useState<'info' | 'share'>('info');
+  const [message, setMessage] = useState('');
+  // Only public paths, never a private diary tab or session parameters.
+  const link = new URL(sharePath, location.origin).href;
+  function open(next: 'info' | 'share') {
+    setPanel(next);
+    setMessage('');
+    dialog.current?.showModal();
+  }
+  async function copy() {
+    try { await navigator.clipboard.writeText(link); setMessage('Link copied'); }
+    catch { setMessage('Select and copy the link above.'); }
+  }
+  async function share() {
+    if (!navigator.share) { await copy(); return; }
+    try { await navigator.share({ title: 'I Was There | Millennium Lights', url: link }); }
+    catch (error) { if (!(error instanceof DOMException && error.name === 'AbortError')) setMessage('Use Copy link to share this page.'); }
+  }
+  return <>
+    <header className="diary-head">
+      <nav className="concert-left" aria-label="Explore Millennium Lights">
+        <a className="rankbtn" href="/" aria-label="Millennium Lights" title="Millennium Lights"><LightsIcon/><span>Millennium Lights</span></a>
+        <a className="rankbtn" href="/concerts-and-events" aria-label="Tour guide" title="Tour guide"><GuideIcon/><span>Tour guide</span></a>
+      </nav>
+      <nav className="concert-right" aria-label="Site">
+        <LightingMenu mode={mode} onChange={onChange}/>
+        <button className="ib" aria-label="About I Was There" title="About I Was There" onClick={() => open('info')}><InfoIcon/></button>
+        <button className="ib" aria-label="Share I Was There" title="Share I Was There" onClick={() => open('share')}><ShareIcon/></button>
+      </nav>
+    </header>
+    <dialog ref={dialog} className="concert-dialog" aria-labelledby="concert-dialog-title" onClick={e => { if (e.target === e.currentTarget) { const r = e.currentTarget.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) e.currentTarget.close(); } }}>
+      <div className="concert-dialog-head">
+        <h2 id="concert-dialog-title">{panel === 'info' ? 'About I Was There' : 'Share I Was There'}</h2>
+        <button className="ib" aria-label="Close" onClick={() => dialog.current?.close()}><CloseIcon/></button>
+      </div>
+      {panel === 'info' ? <div className="concert-dialog-body">
+        <p>Explore the Backstreet Boys concert atlas, discover venues and find the nights you remember.</p>
+        <p>Browse shows without an account. Sign in to save concerts you attended, mark upcoming shows and keep your own memories. Your diary is private unless you choose to share.</p>
+        <p>The concert catalogue is a work in progress. Missing a show? You can suggest a correction from a concert page.</p>
+        <p className="concert-fine">Millennium Lights is an independent, unofficial fan project, not affiliated with the Backstreet Boys or their management.</p>
+        <a href="/about">About Millennium Lights</a>
+        <a href="#concert-privacy" onClick={() => { dialog.current?.close(); const details = document.getElementById('concert-privacy') as HTMLDetailsElement | null; if (details) details.open = true; }}>Concert diary privacy and account deletion</a>
+      </div> : <div className="concert-dialog-body">
+        <p>Explore the venues. Find your night.</p>
+        <label>Share link<input readOnly value={link} onFocus={e => e.currentTarget.select()}/></label>
+        <div className="concert-share-actions">
+          <button className="diary-primary" onClick={share}>Share</button>
+          <button onClick={copy}>Copy link</button>
+        </div>
+        <p role="status">{message}</p>
+      </div>}
+    </dialog>
+  </>;
+}

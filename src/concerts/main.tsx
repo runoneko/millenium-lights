@@ -18,6 +18,9 @@ import { Suggestion } from './Suggestion';
 import { useLoad } from './useLoad';
 import { startAnalytics, track } from '../lib/analytics';
 import { Atlas } from './Atlas';
+import { ConcertHeader } from './ConcertHeader';
+import { MPAL, resolveMode, MODES, type Mode } from '../lib/palette';
+import { LS } from '../lib/util';
 import './style.css';
 import './world.css';
 const WORLD = '/i-was-there';
@@ -44,6 +47,24 @@ function pending(actor: string | null) {
   }
 }
 function Layout() {
+  const [mode, setMode] = useState<Mode>(() => {
+    const stored = LS.get<Mode>('ml_mode', 'now');
+    return MODES.some(([value]) => value === stored) ? stored : 'now';
+  });
+  const [clock, setClock] = useState(0);
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(n => n + 1), 60000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const lighting = resolveMode(mode);
+  useEffect(() => {
+    const root = document.getElementById('diary');
+    if (root) root.style.setProperty('--concert-space', MPAL[lighting].space);
+  }, [lighting, clock]);
+  function changeMode(next: Mode) {
+    LS.set('ml_mode', next);
+    setMode(next);
+  }
   const [actor, setActor] = useState<string | null>(null),
     [restoring, setRestoring] = useState(configured());
   const previous = useRef<string | null>(null);
@@ -67,20 +88,14 @@ function Layout() {
   }, []);
   return (
     <>
-      <header className="diary-head">
-        <a href="/" className="brand">
-          <img src="/favicon.svg" alt="" />
-          Millennium Lights
-        </a>
-        <a href="/concerts-and-events">Tour guide ↗</a>
-      </header>
+      <ConcertHeader mode={mode} onChange={changeMode} sharePath={id && showId.test(id) ? showPath(id) : WORLD} />
       {import.meta.env.DEV && import.meta.env.VITE_CONCERTS_FIXTURES === 'on' && (
         <p role="note">LOCAL TEST DATA</p>
       )}
       <Tabs tab={id ? '' : tab} />
       <div className={tab === 'map' && !id ? 'world-stage' : 'world-sheet'}>
         {tab === 'map' && !id ? (
-          <Atlas />
+          <Atlas lighting={lighting} />
         ) : (
           <Workspace key={actor || 'signed-out'} actor={actor} restoring={restoring} />
         )}

@@ -1,6 +1,6 @@
 :root {
   color-scheme: dark;
-  font-family: Manrope, 'Avenir Next', Arial, sans-serif;
+  font-family: Manrope, system-ui, -apple-system, "Segoe UI", sans-serif;
   background: #0b0e1c;
   color: #f5faff;
 }
@@ -8,10 +8,11 @@ body {
   margin: 0;
 }
 body:has(#diary) {
-  background: radial-gradient(ellipse at 70% 8%, #203950 0, transparent 58%), #0b0e1c;
+  background: #0b0e1c;
 }
 #diary {
   --ice: #99d7ff;
+  background: var(--concert-space, #0b0e1c);
   --glass: rgba(13, 25, 43, 0.96);
   max-width: 100%;
   min-height: 100svh;
@@ -19,29 +20,69 @@ body:has(#diary) {
 #diary a {
   color: inherit;
 }
+/* Concert navigation uses the homepage's quiet, borderless icon toolbar. */
 #diary .diary-head {
-  height: 68px;
-  padding: 0 clamp(16px, 4vw, 70px);
-  border-bottom: 1px solid #334255;
-  background: #0b1424;
+  height: calc(68px + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) 10px 0;
+  border: 0;
+  background: transparent;
   position: relative;
-  z-index: 2;
+  z-index: 8;
+  flex-wrap: nowrap;
 }
-#diary .diary-head a {
-  text-decoration: none;
+.concert-left, .concert-right { display: flex; align-items: center; gap: 2px; min-width: 0; }
+#diary .diary-head .rankbtn, #diary .diary-head .ib {
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  height: 40px; min-height: 40px; padding: 0 10px;
+  border: 0; border-radius: 20px; background: transparent;
+  color: #92a9cf; font: 400 14px/1.5 Manrope, system-ui, sans-serif;
+  text-decoration: none; white-space: nowrap;
+  transition: color .2s, background .2s;
 }
-.brand {
-  gap: 10px;
-  font-weight: 650;
-  letter-spacing: -0.03em;
+#diary .diary-head .ib { width: 40px; padding: 0; }
+#diary .diary-head :is(.ib,.rankbtn):hover,
+#diary .diary-head .ib[aria-expanded=true] { color: #f0f3fa; background: rgba(146,169,207,.12); }
+#diary .diary-head :is(.ib,.rankbtn) svg {
+  width: 19px; height: 19px; flex: none;
+  fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;
 }
-.brand img {
-  width: 29px;
-  height: 29px;
+#diary .diary-head .pop {
+  position: absolute; top: calc(env(safe-area-inset-top, 0px) + 56px); right: 12px;
+  z-index: 10; width: 168px; padding: 6px; border-radius: 16px;
+  background: rgba(13,19,36,.975); border: 1px solid rgba(146,169,207,.22); display: none;
 }
-#diary .diary-head > a:last-child {
-  font-size: 0.85rem;
-  color: #c1d3e6;
+#diary .diary-head .pop.open { display: block; }
+#diary .diary-head .pop button {
+  display: flex; justify-content: space-between; align-items: center; width: 100%;
+  padding: 10px 12px; border: 0; border-radius: 10px; font-size: 15px;
+  color: #f0f3fa; background: transparent;
+}
+#diary .diary-head .pop button:hover { background: rgba(146,169,207,.1); }
+#diary .diary-head .pop button[aria-checked=true] { background: rgba(146,169,207,.16); }
+#diary .diary-head .pop button[aria-checked=true]::after {
+  content: ''; width: 6px; height: 6px; border-radius: 50%; background: #62bcff; box-shadow: 0 0 8px #62bcff;
+}
+#diary .diary-head .pop small { display: block; padding: 8px 12px 6px; color: #92a9cf; font-size: 12px; }
+@media (max-width:1199px) {
+  #diary .diary-head .rankbtn { width: 40px; padding: 0; }
+  #diary .diary-head .rankbtn span { display: none; }
+}
+/* Native modal: keyboard focus, Escape and backdrop are handled by the browser. */
+#diary .concert-dialog {
+  width: min(460px, calc(100% - 32px)); max-height: 85dvh; overflow-y: auto;
+  margin: auto; padding: 20px; border-radius: 22px; border: 1px solid rgba(146,169,207,.22);
+  background: #0d1324; color: #f0f3fa; font-family: inherit;
+}
+#diary .concert-dialog::backdrop { background: rgba(5,8,18,.55); }
+.concert-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#diary .concert-dialog-head h2 { margin: 0; font-size: 21px; font-weight: 400; }
+#diary .concert-dialog-head .ib { flex: none; width: 36px; min-height: 36px; padding: 0; justify-content: center; background: transparent; border: 0; color: #92a9cf; }
+.concert-dialog-body p { font-size: 14px; color: #cbd9ed; }
+.concert-dialog-body .concert-fine { font-size: 12px; color: #92a9cf; }
+#diary .concert-dialog-body a { display: flex; text-decoration: underline; font-size: 14px; color: #d5e3f8; }
+.concert-share-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+@media (max-width:700px) {
+  #diary .concert-dialog { width: 100%; max-width: 100%; margin: auto 0 0; padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); border-radius: 22px 22px 0 0; }
 }
 #diary > nav.diary-tabs {
   position: fixed;
@@ -76,7 +117,7 @@ nav.diary-tabs span {
   font-size: 19px;
 }
 .world-stage {
-  height: calc(100svh - 68px);
+  height: calc(100svh - 68px - env(safe-area-inset-top, 0px));
   min-height: 490px;
   position: relative;
   isolation: isolate;
@@ -86,7 +127,7 @@ nav.diary-tabs span {
 #diary .world-stage > .atlas-map {
   position: absolute;
   inset: 0;
-  background: #0d1629;
+  background: var(--concert-space, #0d1629);
 }
 .atlas-map:after {
   content: '';
@@ -102,7 +143,7 @@ nav.diary-tabs span {
   pointer-events: none;
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, #091322e8, transparent 47%);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--concert-space, #0b0e1c) 88%, transparent), transparent 47%);
 }
 .atlas-heading,
 .atlas-console,
@@ -125,8 +166,8 @@ nav.diary-tabs span {
   color: #a1c9e6;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  font-size: 10px;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 400;
   display: flex;
   align-items: center;
   gap: 9px;
@@ -141,14 +182,15 @@ nav.diary-tabs span {
   box-shadow: 0 0 12px #63baff;
 }
 #diary .atlas-heading h1 {
-  font-size: clamp(56px, 6.1vw, 106px);
-  line-height: 1;
-  letter-spacing: -0.077em;
-  font-weight: 450;
-  margin: 12px 0;
+  font-size: clamp(27px, 4.2vw, 52px);
+  line-height: 1.05;
+  letter-spacing: .06em;
+  font-weight: 300;
+  text-transform: uppercase;
+  margin: 6px 0;
 }
 .atlas-heading em {
-  font-family: Georgia, serif;
+  font-family: inherit;
   font-weight: 400;
   color: #b9ddfa;
 }
@@ -313,7 +355,7 @@ nav.diary-tabs span {
 }
 .venue-sheet h2 {
   margin: 6px 0 12px !important;
-  font-family: Georgia, serif;
+  font-family: inherit;
 }
 .venue-shows a {
   text-decoration: none;
@@ -333,13 +375,13 @@ nav.diary-tabs span {
 .world-sheet {
   max-width: 760px;
   margin: auto;
-  padding: 40px 24px;
+  padding: 40px 24px 110px;
 }
 .world-sheet > h2,
 #diary .diary-show h2 {
   font-size: clamp(36px, 6vw, 66px);
   letter-spacing: -0.055em;
-  font-weight: 460;
+  font-weight: 400;
 }
 .world-sheet > h2:before {
   content: 'I WAS THERE';
@@ -358,15 +400,13 @@ nav.diary-tabs span {
 }
 .diary-show h3 {
   font:
-    italic 28px Georgia,
-    serif;
+    400 28px Manrope, system-ui, sans-serif;
   color: #baddf5;
 }
 .calendar-month {
   color: #addefc;
   font:
-    italic 25px Georgia,
-    serif;
+    400 25px Manrope, system-ui, sans-serif;
   border-bottom: 1px solid #42536a;
   padding: 14px 0;
 }
@@ -389,25 +429,28 @@ nav.diary-tabs span {
 }
 #diary > [role='note'] {
   position: absolute;
-  top: 49px;
+  top: calc(49px + env(safe-area-inset-top, 0px));
   left: 12px;
   z-index: 5;
   font-size: 9px;
 }
 @media (max-width: 700px) {
   #diary .diary-head {
-    height: 54px;
+    height: calc(54px + env(safe-area-inset-top, 0px));
   }
   .world-stage {
-    height: calc(100svh - 54px);
+    height: calc(100svh - 54px - env(safe-area-inset-top, 0px));
     min-height: 510px;
   }
   .atlas-heading {
     top: 12px;
-    left: 18px;
+    left: 16px;
+    right: 16px;
+    text-align: center;
   }
+  .atlas-heading .overline { justify-content: center; }
   #diary .atlas-heading h1 {
-    font-size: 51px;
+    font-size: clamp(27px, 7.4vw, 52px);
     margin: 6px 0;
   }
   .atlas-heading > p:last-child {
@@ -438,7 +481,7 @@ nav.diary-tabs span {
     bottom: 275px;
   }
   .world-stage:before {
-    background: linear-gradient(#0a152399, transparent 30%, transparent 65%, #0a1424c9);
+    background: linear-gradient(var(--concert-space, #0b0e1c), transparent 26%, transparent 65%, color-mix(in srgb, var(--concert-space, #0b0e1c) 78%, transparent));
   }
   .venue-sheet {
     bottom: 77px;
@@ -464,7 +507,7 @@ nav.diary-tabs span {
     line-height: 1.15;
   }
   .world-sheet {
-    padding: 18px 15px;
+    padding: 18px 15px 110px;
   }
   .venue-list {
     max-height: 20vh;
@@ -477,8 +520,7 @@ nav.diary-tabs span {
 }
 #diary .diary-show .venue-name {
   font:
-    italic clamp(28px, 4vw, 47px)/1.1 Georgia,
-    serif;
+    400 clamp(28px, 4vw, 47px)/1.1 Manrope, system-ui, sans-serif;
   color: #b9daf3;
   margin: 10px 0;
 }
@@ -500,8 +542,8 @@ nav.diary-tabs span {
 #diary .view-title {
   margin: 0 0 15px;
   font-size: clamp(43px, 6vw, 78px);
-  font-weight: 450;
-  letter-spacing: -0.06em;
+  font-weight: 300;
+  letter-spacing: .01em;
 }
 .view-title:before {
   content: 'I WAS THERE';
@@ -526,8 +568,7 @@ nav.diary-tabs span {
 }
 .diary-favorite a {
   font:
-    italic 24px Georgia,
-    serif;
+    400 24px Manrope, system-ui, sans-serif;
 }
 .diary-favorite p {
   color: #c7d8e6;
