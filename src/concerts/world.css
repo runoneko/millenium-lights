@@ -1212,3 +1212,78 @@ nav.diary-tabs span {
   #diary .ticket-month { font-size: 11px; }
   #diary .ticket-venue > svg:last-child { display: none; }
 }
+
+/* Polish 14: a shared concert catalog, styled as compact diary tickets. */
+#diary:has(.concert-catalog) > .world-sheet { max-width: 860px; }
+#diary .concert-catalog { --catalog-muted: #b5c9e2; --catalog-line: rgba(146,169,207,.24); min-width: 0; }
+#diary .catalog-heading { margin: 8px 0 24px; }
+#diary .catalog-heading h1 { margin: 0 0 8px; font-size: clamp(30px,6.6vw,48px); line-height: 1.15; font-weight: 300; letter-spacing: -.025em; }
+#diary .catalog-heading p { margin: 0; color: var(--catalog-muted); font-size: 15px; }
+#diary .concert-catalog svg { width: 18px; height: 18px; flex: none; }
+#diary .catalog-filters { display: grid; grid-template-columns: minmax(0,1fr) minmax(112px,160px); gap: 8px 12px; align-items: end; margin-bottom: 20px; }
+#diary .catalog-filters label { margin: 0; display: block; min-width: 0; font-size: 12px; color: var(--catalog-muted); }
+#diary .catalog-search-field { display: flex; align-items: center; position: relative; margin-top: 5px; }
+#diary .catalog-search-field > svg { position: absolute; left: 13px; color: #92a9cf; pointer-events: none; }
+#diary .catalog-filters :is(input,select) { min-height: 48px; margin: 5px 0 0; border: 1px solid var(--catalog-line); border-radius: 999px; background: rgba(11,14,28,.32); font-size: 14px; }
+#diary .catalog-search-field input { margin-top: 0; padding: 10px 38px; }
+#diary .catalog-search-field input::-webkit-search-cancel-button { display: none; }
+#diary .catalog-search-field input::placeholder { color: #92a9cf; opacity: 1; }
+#diary .catalog-year select { padding: 10px 12px; }
+#diary .catalog-year option { background: #111b30; }
+#diary button.catalog-clear-search { position: absolute; right: 3px; padding: 0; width: 40px; min-height: 40px; justify-content: center; border: 0; background: transparent; color: #b5c9e2; }
+#diary button.catalog-reset { grid-column: 1/-1; justify-self: end; min-height: 36px; border: 0; background: transparent; color: var(--catalog-muted); font-size: 12px; padding: 4px 8px; text-decoration: underline; }
+#diary .catalog-filter-error { grid-column: 1/-1; font-size: 12px; color: var(--catalog-muted); }
+#diary .catalog-filter-error button { border: 0; background: transparent; font-size: 12px; text-decoration: underline; }
+#diary .catalog-results { margin: 0 0 14px; color: var(--catalog-muted); font-size: 12px; }
+#diary .catalog-list { display: grid; gap: 10px; }
+#diary .catalog-item { min-width: 0; }
+#diary h2.catalog-period { font-size: 19px; font-weight: 400; letter-spacing: .01em; color: #d5e3f8; margin: 16px 0 10px; }
+#diary .catalog-item:first-child .catalog-period { margin-top: 0; }
+#diary .catalog-ticket { border: 1px solid var(--catalog-line); border-radius: 18px; background: rgba(11,14,28,.28); overflow: hidden; }
+#diary .catalog-ticket:focus-within { outline: 2px solid #62bcff; outline-offset: 3px; }
+#diary .catalog-ticket-main { display: grid; grid-template-columns: 76px minmax(0,1fr) 20px; align-items: center; gap: 16px; width: 100%; padding: 17px 18px; text-decoration: none; min-height: 112px; }
+#diary a.catalog-ticket-main:hover { background: rgba(146,169,207,.07); }
+#diary .catalog-ticket-date { display: flex; flex-direction: column; align-items: center; justify-content: center; align-self: stretch; min-width: 0; border-right: 1px dashed var(--catalog-line); padding-right: 12px; color: var(--catalog-muted); font-size: 11px; line-height: 1.25; text-transform: uppercase; }
+#diary .catalog-ticket-date b { font-size: 38px; font-weight: 300; line-height: 1.14; color: #f0f3fa; font-variant-numeric: tabular-nums; }
+#diary .catalog-ticket-date small { font-size: 11px; }
+#diary .catalog-ticket-copy { min-width: 0; overflow-wrap: anywhere; }
+#diary .catalog-ticket-copy h3 { margin: 0 0 3px; font-size: clamp(16px,3.8vw,20px); font-weight: 550; line-height: 1.3; color: #f0f3fa; }
+#diary .catalog-ticket-copy p { margin: 2px 0; font-size: 13px; color: var(--catalog-muted); line-height: 1.4; }
+#diary .catalog-ticket-copy .catalog-tour { margin-top: 7px; color: #d5e3f8; font-size: 12px; }
+#diary .catalog-ticket-copy .catalog-time { font-size: 11px; }
+#diary .catalog-ticket-arrow { color: #92a9cf; display: grid; place-items: center; }
+#diary .catalog-status { display: inline-block; font-size: 11px; margin-top: 6px; color: #ffdaaf; }
+#diary .catalog-ticket-stub:empty { display: none; }
+#diary .catalog-ticket-stub { display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex-wrap: wrap; border-top: 1px dashed var(--catalog-line); padding: 5px 18px; }
+#diary .catalog-ticket-stub a { min-height: 44px; font-size: 12px; gap: 4px; text-decoration: none; color: var(--catalog-muted); }
+#diary .catalog-ticket-stub a:hover { color: #f0f3fa; text-decoration: underline; }
+#diary .catalog-ticket-stub .catalog-going { color: #d5e3f8; font-weight: 500; }
+#diary .catalog-ticket-stub .catalog-going svg { width: 14px; height: 14px; }
+#diary .catalog-pagination { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 22px 0; }
+#diary .catalog-pagination button { border: 1px solid var(--catalog-line); background: rgba(11,14,28,.35); font-size: 12px; gap: 5px; justify-content: center; }
+#diary .catalog-pagination span { color: var(--catalog-muted); font-size: 12px; text-align: center; }
+#diary .catalog-empty { text-align: center; padding: 32px 16px; border: 1px solid var(--catalog-line); border-radius: 18px; }
+#diary .catalog-empty > svg { width: 28px; height: 28px; color: #92a9cf; }
+#diary .catalog-empty h2, #diary .catalog-suggestion h2 { font-size: 17px; font-weight: 500; margin: 8px 0; }
+#diary .catalog-empty p, #diary .catalog-suggestion p { font-size: 13px; color: var(--catalog-muted); margin: 4px 0 10px; }
+#diary .catalog-suggestion { border-top: 1px solid var(--catalog-line); margin: 26px 0 0; padding: 20px 0 0; }
+#diary .catalog-suggestion > button { border-color: var(--catalog-line); background: rgba(11,14,28,.35); color: #d5e3f8; font-size: 13px; }
+@media (max-width:759px) {
+  #diary .catalog-heading { margin: 8px 0 18px; }
+  #diary .catalog-filters { grid-template-columns: minmax(0,1fr) 110px; gap: 6px 8px; }
+  #diary .catalog-filters :is(input,select) { font-size: 16px; }
+  #diary .catalog-ticket-main { grid-template-columns: 58px minmax(0,1fr) 16px; gap: 10px; padding: 14px 12px; min-height: 100px; }
+  #diary .catalog-ticket-date { padding-right: 8px; }
+  #diary .catalog-ticket-date b { font-size: 33px; }
+  #diary .catalog-ticket-stub { padding: 0 12px; }
+  #diary .catalog-pagination { gap: 4px; }
+  #diary .catalog-pagination button { padding: 8px 10px; }
+}
+@media (max-width:350px) {
+  #diary .catalog-filters { grid-template-columns: minmax(0,1fr) 98px; }
+  #diary .catalog-search-field input { padding-left: 32px; padding-right: 32px; }
+  #diary .catalog-search-field > svg { left: 10px; width: 15px; }
+  #diary button.catalog-clear-search { right: 0; width: 32px; }
+  #diary .catalog-ticket-main { grid-template-columns: 49px minmax(0,1fr) 14px; gap: 8px; padding-inline: 9px; }
+  #diary .catalog-ticket-date b { font-size: 29px; }
+}

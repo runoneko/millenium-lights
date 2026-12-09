@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
-import { dateText, showPath, HUB, type Show, type Own, type Intent, type PublicEntry } from './domain';
+import { dateText, type Show, type Own, type Intent, type PublicEntry } from './domain';
 import { search, years, entries } from './api';
-import { showNavigationPath, type ShowOrigin } from './navigation';
 import { useLoad } from './useLoad';
 import { Suggestion } from './Suggestion';
 import { Share } from './Share';
 import { track } from '../lib/analytics';
+import { sectionPath, showLink, readNavigationState, writeNavigationState, restoreCursors, type Origin, type Section } from './navigation';
 import { FAN_IDENTITY } from '../config';
+import { CatalogTicket, CatalogIcon, catalogGroup, catalogGroupTitle } from './CatalogTicket';
 import type { Change } from './api';
 export type Mutate = (input: Change) => Promise<boolean>;
 export function Notice({ error, retry }: { error?: string; retry?: () => void }) {
@@ -21,7 +22,10 @@ export function Notice({ error, retry }: { error?: string; retry?: () => void })
     </p>
   );
 }
-export function ShowCard({ show, children, origin }: { show: Show; children?: React.ReactNode; origin?: ShowOrigin }) {
+export function BackLink({ href, label }: { href: string; label: string }) {
+  return <a className="concert-back" href={href}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6 6-6-6 6-6"/></svg><span>{label}</span></a>;
+}
+export function ShowCard({ show, children, origin }: { show: Show; children?: React.ReactNode; origin?: Origin | null }) {
   return (
     <article className="diary-row">
       <time dateTime={show.localDate}>
@@ -31,7 +35,7 @@ export function ShowCard({ show, children, origin }: { show: Show; children?: Re
       <div>
         <h3>
           {show.available ? (
-            <a href={showNavigationPath(show.publicId, origin)}>
+            <a href={showLink(show.publicId, origin)}>
               {show.city} · {show.country}
             </a>
           ) : (
@@ -67,13 +71,17 @@ export function Browse({ upcoming }: { upcoming: boolean }) {
   }
   const [query, setQuery] = useState(() => saved('query')),
     [year, setYear] = useState(() => saved('year')),
-    [cursors, setCursors] = useState<unknown[]>([null]);
+    [cursors, setCursors] = useState<unknown[]>(() => {
+      const state = readNavigationState<{query:string; year:string; cursors:unknown} | null>('browse:' + mode, null);
+      return state?.query === query && state?.year === year ? restoreCursors(state.cursors) : [null];
+    });
   useEffect(() => {
     try {
       sessionStorage.setItem('ml_atlas_' + mode + '_query', query);
       sessionStorage.setItem('ml_atlas_' + mode + '_year', year);
     } catch {}
-  }, [mode, query, year]);
+    writeNavigationState('browse:' + mode, { query, year, cursors });
+  }, [mode, query, year, cursors]);
   const cursor = cursors[cursors.length - 1];
   const page = useLoad(
     JSON.stringify([mode, query, year, cursor]),
@@ -81,94 +89,78 @@ export function Browse({ upcoming }: { upcoming: boolean }) {
     220,
   );
   const options = useLoad(mode, (s) => years(mode, s));
+  const filtered = !!(query || year);
+  const clearFilters = () => { setQuery(''); setYear(''); setCursors([null]); };
   return (
-    <>
-      <h1 className="view-title">{upcoming ? 'Upcoming Shows' : 'Browse Shows'}</h1>
-      {upcoming && <p>Make a note of the shows you plan to attend.</p>}
-      <div className="diary-filters">
-        <label>
-          Search shows
-          <input
-            type="search"
-            maxLength={120}
-            value={query}
-            placeholder="Search by city, venue or tour"
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setCursors([null]);
-            }}
-            onBlur={() => {
-              if (query) track('concert-search');
-            }}
-          />
+    <section className="concert-catalog">
+      <header className="catalog-heading">
+        <h1>{upcoming ? 'Upcoming Shows' : 'Browse Shows'}</h1>
+        <p>{upcoming ? 'Find your next night.' : 'Find the nights you remember.'}</p>
+      </header>
+      <div className="catalog-filters" role="group" aria-label="Filter shows">
+        <label className="catalog-search-label">
+          <span>Search shows</span>
+          <span className="catalog-search-field">
+            <CatalogIcon name="search"/>
+            <input
+              type="search"
+              maxLength={120}
+              value={query}
+              placeholder="City, venue or tour"
+              onChange={(e) => { setQuery(e.target.value); setCursors([null]); }}
+              onBlur={() => { if (query) track('concert-search'); }}
+            />
+            {query && <button className="catalog-clear-search" type="button" aria-label="Clear search" onClick={() => { setQuery(''); setCursors([null]); }}><CatalogIcon name="close"/></button>}
+          </span>
         </label>
-        <label>
-          Year
-          <select
-            value={year}
-            onChange={(e) => {
-              setYear(e.target.value);
-              setCursors([null]);
-              track('concert-year-filter');
-            }}
-          >
+        <label className="catalog-year">
+          <span>Year</span>
+          <select value={year} onChange={(e) => { setYear(e.target.value); setCursors([null]); track('concert-year-filter'); }}>
             <option value="">All years</option>
-            {options.value?.map((y) => (
-              <option key={y}>{y}</option>
-            ))}
+            {year && !options.value?.includes(+year) && <option value={year}>{year}</option>}
+            {options.value?.map(y => <option key={y}>{y}</option>)}
           </select>
         </label>
+        {filtered && <button type="button" className="catalog-reset" onClick={clearFilters}>Clear filters</button>}
+        {options.error && <div className="catalog-filter-error" role="status">Years unavailable. <button onClick={options.retry}>Retry</button></div>}
       </div>
       {!page.value ? (
-        <Notice error={page.error} retry={page.retry} />
+        <div className="catalog-feedback">
+          <Notice error={page.error} retry={page.retry} />
+          {page.error && cursors.length > 1 && <button onClick={() => setCursors([null])}>Back to first page</button>}
+        </div>
+      ) : !page.value.items.length ? (
+        <div className="catalog-empty" role="status">
+          <CatalogIcon name="calendar"/>
+          <h2>{filtered ? 'No matching shows' : upcoming ? 'No upcoming shows listed' : 'No past shows listed yet'}</h2>
+          <p>{filtered ? 'Try another city, venue, tour or year.' : 'We’re adding documented performances as they become available.'}</p>
+          {filtered && <button onClick={clearFilters}>Clear filters</button>}
+          {cursors.length > 1 && <button onClick={() => setCursors([null])}>Back to first page</button>}
+        </div>
       ) : (
         <>
-          <p className="diary-meta" role="status">
-            {page.value.items.length
-              ? 'Page ' + cursors.length + ' · ' + page.value.items.length + ' performances'
-              : query || year
-                ? 'No shows match these filters.'
-                : 'No verified performances are listed here yet.'}
-          </p>
-          {page.value.items.map((show, i) => (
-            <div key={show.publicId}>
-              {upcoming &&
-                (!i || page.value.items[i - 1].localDate.slice(0, 7) !== show.localDate.slice(0, 7)) && (
-                  <h3 className="calendar-month">
-                    {dateText(show.localDate, { month: 'long', year: 'numeric' })}
-                  </h3>
-                )}
-              <ShowCard key={show.publicId} show={show} origin={mode}>
-                {upcoming && (
-                  <p>
-                    <a href={show.sourceUrl} rel="noreferrer">
-                      Official source
-                    </a>
-                    {show.eligible === 'going' && (
-                      <>
-                        {' '}
-                        · <a href={showNavigationPath(show.publicId, mode)}>I'm going</a>
-                      </>
-                    )}
-                  </p>
-                )}
-              </ShowCard>
-            </div>
-          ))}
-          <div>
-            {cursors.length > 1 && (
-              <button onClick={() => setCursors((c) => c.slice(0, -1))}>Previous page</button>
-            )}
-            {page.value.next && (
-              <button onClick={() => setCursors((c) => [...c, page.value.next])}>Next page</button>
-            )}
+          <p className="catalog-results" role="status">{page.value.items.length} {page.value.items.length === 1 ? 'show' : 'shows'} on this page</p>
+          <div className="catalog-list">
+            {page.value.items.map((show, i) => <div className="catalog-item" key={show.publicId}>
+              {(!i || catalogGroup(page.value.items[i - 1].localDate, upcoming) !== catalogGroup(show.localDate, upcoming)) && <h2 className="catalog-period">{catalogGroupTitle(show.localDate, upcoming)}</h2>}
+              <CatalogTicket show={show} origin={mode}/>
+            </div>)}
           </div>
+          {(cursors.length > 1 || page.value.next) && <nav className="catalog-pagination" aria-label="Results pages">
+            <button disabled={cursors.length === 1} onClick={() => { setCursors(c => c.slice(0, -1)); window.scrollTo({ top: 0, behavior: 'auto' }); }}><CatalogIcon name="left"/> Previous</button>
+            <span>Page {cursors.length}</span>
+            <button disabled={!page.value.next} onClick={() => { if (page.value.next) { setCursors(c => [...c, page.value.next]); window.scrollTo({ top: 0, behavior: 'auto' }); } }}>Next <CatalogIcon name="arrow"/></button>
+          </nav>}
         </>
       )}
-      <Suggestion />
-    </>
+      <aside className="catalog-suggestion">
+        <div><h2>{upcoming ? 'Missing an upcoming show?' : 'Can’t find your night?'}</h2><p>Help us make the concert archive more complete.</p></div>
+        <Suggestion />
+      </aside>
+    </section>
   );
 }
+
 export function PublicList({
   show,
   kind,
@@ -232,29 +224,29 @@ export function Manage({
   approved,
   mutate,
   busy,
-  compact = false,
+  origin,
 }: {
   item: Own;
   name: string;
   approved: boolean;
   mutate: Mutate;
   busy: boolean;
-  compact?: boolean;
+  origin?: Origin | null;
 }) {
   const { show, intent, memory } = item;
   const [body, setBody] = useState(memory?.body || ''),
     [share, setShare] = useState(false);
   const id = show.publicId;
   return (
-    <section className={compact ? "diary-box diary-management-compact" : "diary-box"}>
+    <section className="diary-box">
       <fieldset disabled={busy}>
         {intent && (
           <>
-            {!compact && <><h3>
+            <h3>
               {name} {intent === 'going' ? 'is going' : 'was there'} 🩵
             </h3>
-            <p role="status">Added to My Shows</p></>}
-            {show.replacementId && <a href={showPath(show.replacementId)}>View replacement show</a>}
+            <p role="status">Added to My Shows</p>
+            {show.replacementId && <a href={showLink(show.replacementId, origin === 'venue' ? 'map' : origin)}>View replacement show</a>}
             {show.eligible !== intent && (
               <p>
                 Saved {intent === 'going' ? 'plan' : 'attendance'} · {show.status}. Review this record in My
@@ -385,7 +377,7 @@ function SectionIcon({ section }: { section: string }) {
     </svg>
   );
 }
-export function Tabs({ tab }: { tab: string }) {
+export function Tabs({ tab, isDetail = false }: { tab: string; isDetail?: boolean }) {
   return (
     <nav className="diary-tabs" aria-label="Concert sections">
       {[
@@ -399,8 +391,8 @@ export function Tabs({ tab }: { tab: string }) {
           className={'concert-section-' + key}
           aria-label={title}
           title={title}
-          aria-current={tab === key ? 'page' : undefined}
-          href={'/i-was-there' + (key === 'map' ? '' : '?tab=' + key)}
+          aria-current={tab === key ? (isDetail ? 'location' : 'page') : undefined}
+          href={sectionPath(key as Section)}
         >
           <SectionIcon section={key}/><span>{title}</span>
         </a>
