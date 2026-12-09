@@ -11,7 +11,7 @@ function GuideIcon() {
   return <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 4h2m4 0h2m-8 3h2"/></svg>;
 }
 
-export function ConcertHeader({ mode, onChange, sharePath }: { mode: Mode; onChange: (mode: Mode) => void; sharePath: string }) {
+export function ConcertHeader({ mode, onChange, sharePath, isAtlas }: { mode: Mode; onChange: (mode: Mode) => void; sharePath: string; isAtlas: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [panel, setPanel] = useState<'info' | 'share'>('info');
   const [message, setMessage] = useState('');
@@ -37,6 +37,7 @@ export function ConcertHeader({ mode, onChange, sharePath }: { mode: Mode; onCha
         <a className="rankbtn" href="/" aria-label="Millennium Lights" title="Millennium Lights"><LightsIcon/><span>Millennium Lights</span></a>
         <a className="rankbtn" href="/concerts-and-events" aria-label="Tour guide" title="Tour guide"><GuideIcon/><span>Tour guide</span></a>
       </nav>
+      {isAtlas ? <h1 className="concert-brand">I Was There</h1> : <a className="concert-brand" href="/i-was-there">I Was There</a>}
       <nav className="concert-right" aria-label="Site">
         <LightingMenu mode={mode} onChange={onChange}/>
         <button className="ib" aria-label="About I Was There" title="About I Was There" onClick={() => open('info')}><InfoIcon/></button>

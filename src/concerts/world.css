@@ -704,3 +704,81 @@ nav.diary-tabs span {
   #diary .legend { bottom: 178px; }
   #diary .map-tools { bottom: 204px; }
 }
+
+/* Polish 04: title in the toolbar; uninterrupted map canvas. */
+#diary .diary-head {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+  gap: 6px;
+  align-items: center;
+  background: transparent;
+}
+#diary .diary-head .concert-left { justify-self: start; }
+#diary .diary-head .concert-right { justify-self: end; }
+#diary .diary-head .concert-brand {
+  color: #f0f3fa;
+  font: 300 clamp(23px,2.7vw,40px)/1.1 Manrope,system-ui,sans-serif;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-align: center;
+  justify-self: center;
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+  text-decoration: none;
+}
+#diary .atlas-tagline {
+  position: absolute;
+  top: calc(60px + env(safe-area-inset-top,0px));
+  left: 12px; right: 12px;
+  z-index: 2;
+  margin: 0;
+  text-align: center;
+  color: #c6d4e4;
+  font-size: 13px;
+  pointer-events: none;
+}
+#diary .atlas-catalog-status {
+  position: absolute;
+  left: 16px; bottom: 76px;
+  z-index: 3;
+  max-width: min(320px,calc(100% - 32px));
+  background: var(--glass);
+  padding: 8px 12px;
+  border-radius: 12px;
+}
+#diary .atlas-legend {
+  top: auto; right: 18px; bottom: calc(70px + env(safe-area-inset-bottom,0px));
+  gap: 3px;
+}
+#diary .atlas-legend button {
+  background: transparent;
+  border: 0;
+  border-radius: 12px;
+  padding: 4px 8px;
+  min-height: 34px;
+  color: #c6d4e4;
+  font-size: 12px;
+  gap: 5px;
+  opacity: .7;
+}
+#diary .atlas-legend button[aria-pressed=true] { opacity: 1; background: rgba(146,169,207,.15); color: #f0f3fa; }
+#diary .atlas-legend .legend-historical i { background: #f9f6ec; box-shadow: 0 0 10px #fff; }
+#diary .map-tools { bottom: calc(116px + env(safe-area-inset-bottom,0px)); }
+#diary .venue-sheet { bottom: calc(110px + env(safe-area-inset-bottom,0px)); }
+@media (max-width:700px) {
+  #diary .diary-head { padding-inline: 8px; gap: 2px; }
+  #diary .diary-head :is(.rankbtn,.ib) { width: 32px; height: 40px; min-height: 40px; padding: 0; }
+  #diary .diary-head .concert-brand { font-size: clamp(14px,4.7vw,26px); letter-spacing: .025em; }
+  #diary .atlas-tagline { top: 3px; font-size: 12px; }
+  #diary .atlas-legend { right: 12px; bottom: calc(72px + env(safe-area-inset-bottom,0px)); }
+  #diary .map-tools { right: 12px; bottom: calc(115px + env(safe-area-inset-bottom,0px)); }
+  #diary .venue-sheet { bottom: calc(112px + env(safe-area-inset-bottom,0px)); }
+  #diary .atlas-catalog-status { bottom: 115px; }
+}
+@media (max-width:360px) {
+  #diary .diary-head { grid-template-columns: auto minmax(0,1fr) auto; }
+  #diary .diary-head .concert-brand { font-size: 15px; letter-spacing: 0; }
+  #diary .diary-head :is(.rankbtn,.ib) { width: 31px; }
+}

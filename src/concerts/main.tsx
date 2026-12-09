@@ -88,7 +88,7 @@ function Layout() {
   }, []);
   return (
     <>
-      <ConcertHeader mode={mode} onChange={changeMode} sharePath={id && showId.test(id) ? showPath(id) : WORLD} />
+      <ConcertHeader isAtlas={tab === 'map' && !id} mode={mode} onChange={changeMode} sharePath={id && showId.test(id) ? showPath(id) : WORLD} />
       {import.meta.env.DEV && import.meta.env.VITE_CONCERTS_FIXTURES === 'on' && (
         <p role="note">LOCAL TEST DATA</p>
       )}

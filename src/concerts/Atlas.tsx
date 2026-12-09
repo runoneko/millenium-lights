@@ -66,10 +66,8 @@ async function catalog(signal: AbortSignal) {
 const hasUpcoming = (v: Venue) => v.shows.some((s) => s.status === 'scheduled');
 export function Atlas({ lighting }: { lighting: ModeName }) {
   const loaded = useLoad('atlas', catalog);
-  const [q, setQ] = useState<string>(() => restore().q || ''),
-    [filter, setFilter] = useState<string>(() => restore().filter || 'All'),
+  const [filter, setFilter] = useState<string>(() => restore().filter || 'All'),
     [selected, select] = useState<string>(() => restore().selected || '');
-  const [expanded, expand] = useState(false);
   const groups = new Map<string, Venue>();
   for (const s of loaded.value || []) {
     const pos = points[s.venue];
@@ -82,71 +80,18 @@ export function Atlas({ lighting }: { lighting: ModeName }) {
   const venues = [...groups.values()].filter(
     (v) =>
       (filter === 'All' ||
-        (filter === 'Upcoming' ? hasUpcoming(v) : v.shows.some((s) => s.status === 'completed'))) &&
-      [v.city, v.name, v.country, ...v.shows.map((s) => s.tour)]
-        .join(' ')
-        .toLowerCase()
-        .includes(q.trim().toLowerCase()),
+        (filter === 'Upcoming' ? hasUpcoming(v) : v.shows.some((s) => s.status === 'completed'))),
   );
   const active = venues.find((v) => v.name === selected);
   function pick(name: string) {
     select(name);
-    expand(false);
   }
-  useEffect(() => remember({ q, filter, selected }), [q, filter, selected]);
+  useEffect(() => remember({ q: '', filter, selected }), [filter, selected]);
   return (
     <>
       <Globe venues={venues} pick={pick} selected={active} lighting={lighting} />
-      <section className="atlas-heading">
-        <h1>
-          I Was There
-        </h1>
-        <p>Explore the venues. Find your night.</p>
-      </section>
-      <section className={'atlas-console ' + (expanded ? 'expanded' : '')}>
-        <label className="atlas-search">
-          <span aria-hidden="true">⌕</span>
-          <input
-            aria-label="Search concert venues"
-            placeholder="Search a venue or city"
-            value={q}
-            onFocus={() => expand(true)}
-            onChange={(e) => {
-              setQ(e.target.value);
-              expand(true);
-            }}
-          />
-        </label>
-        <div className="filters">
-          {['All', 'Upcoming', 'Historical'].map((t) => (
-            <button
-              key={t}
-              aria-pressed={filter === t}
-              onClick={() => {
-                setFilter(t);
-                expand(true);
-              }}
-            >
-              {t}
-            </button>
-          ))}
-        </div>
-        <button className="venue-toggle" aria-expanded={expanded} onClick={() => expand(!expanded)}>
-          {venues.length} mapped venues <span>{expanded ? '−' : '+'}</span>
-        </button>
-        {expanded && (
-          <div className="venue-list">
-            {venues.map((v) => (
-              <button key={v.name} onClick={() => pick(v.name)}>
-                {v.city}
-                <small>{v.name}</small>
-              </button>
-            ))}
-            {!venues.length && <p>No matching venues.</p>}
-          </div>
-        )}
-        {!loaded.value && <Notice error={loaded.error} retry={loaded.retry} />}
-      </section>
+      <p className="atlas-tagline">Explore the venues. Find your night.</p>
+      {!loaded.value && <div className="atlas-catalog-status"><Notice error={loaded.error} retry={loaded.retry} /></div>}
       {active && (
         <section className="venue-sheet">
           <button className="close" aria-label="Close venue" onClick={() => pick('')}>
@@ -168,8 +113,12 @@ export function Atlas({ lighting }: { lighting: ModeName }) {
           </div>
         </section>
       )}
-      <div className="legend">
-        <i /> Upcoming <i /> Historical
+      <div className="legend atlas-legend" role="group" aria-label="Filter concert venues">
+        {['All', 'Upcoming', 'Historical'].map(t => (
+          <button key={t} type="button" className={'legend-' + t.toLowerCase()} aria-pressed={filter === t} onClick={() => { setFilter(t); select(''); }}>
+            {t !== 'All' && <i aria-hidden="true" />}<span>{t}</span>
+          </button>
+        ))}
       </div>
     </>
   );
@@ -237,8 +186,8 @@ function Globe({
         },
       }));
       const padding = () => innerWidth <= 700
-        ? { top: 0, bottom: 80, left: 0, right: 0 }
-        : { top: 104, bottom: 156, left: 0, right: 0 };
+        ? { top: 30, bottom: 92, left: 0, right: 0 }
+        : { top: 86, bottom: 90, left: 0, right: 0 };
       m.setPadding(padding());
       m.dragRotate.disable();
       m.touchZoomRotate.disableRotation();
@@ -341,7 +290,7 @@ function Globe({
           −
         </button>
       </div>
-      {error && <p className="map-error">Map unavailable. Select a venue from the list.</p>}
+      {error && <p className="map-error">Map unavailable. <a href="/i-was-there?tab=browse">Browse shows</a> instead.</p>}
     </>
   );
 }
