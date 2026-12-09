@@ -3,6 +3,7 @@ import { configured, search } from './api';
 import { dateText, showPath } from './domain';
 import { useLoad } from './useLoad';
 import { Notice } from './Views';
+import { LocateIcon } from '../components/Icons';
 import { MPAL, type ModeName } from '../lib/palette';
 import points from './venue-points.json';
 import { SPHERE, HOMECOMING } from '../../scripts/tour';
@@ -20,6 +21,8 @@ type Performance = {
   tour?: string;
 };
 type Venue = { name: string; city: string; country: string; point: number[]; shows: Performance[] };
+const FILTERS = ['All', 'Upcoming', 'Historical'] as const;
+type VenueFilter = (typeof FILTERS)[number];
 const storage = 'ml_concert_atlas';
 function restore() {
   try {
@@ -66,7 +69,10 @@ async function catalog(signal: AbortSignal) {
 const hasUpcoming = (v: Venue) => v.shows.some((s) => s.status === 'scheduled');
 export function Atlas({ lighting }: { lighting: ModeName }) {
   const loaded = useLoad('atlas', catalog);
-  const [filter, setFilter] = useState<string>(() => restore().filter || 'All'),
+  const [filter, setFilter] = useState<VenueFilter>(() => {
+    const saved = restore().filter;
+    return FILTERS.includes(saved) ? saved : 'All';
+  }),
     [selected, select] = useState<string>(() => restore().selected || '');
   const groups = new Map<string, Venue>();
   for (const s of loaded.value || []) {
@@ -89,7 +95,8 @@ export function Atlas({ lighting }: { lighting: ModeName }) {
   useEffect(() => remember({ q: '', filter, selected }), [filter, selected]);
   return (
     <>
-      <Globe venues={venues} pick={pick} selected={active} lighting={lighting} />
+      <Globe venues={venues} pick={pick} selected={active} lighting={lighting} filter={filter}
+        onFilter={(next) => { setFilter(next); select(''); }} />
       {!loaded.value && <div className="atlas-catalog-status"><Notice error={loaded.error} retry={loaded.retry} /></div>}
       {active && (
         <section className="venue-sheet">
@@ -112,13 +119,6 @@ export function Atlas({ lighting }: { lighting: ModeName }) {
           </div>
         </section>
       )}
-      <div className="legend atlas-legend" role="group" aria-label="Filter concert venues">
-        {['All', 'Upcoming', 'Historical'].map(t => (
-          <button key={t} type="button" className={'legend-' + t.toLowerCase()} aria-pressed={filter === t} onClick={() => { setFilter(t); select(''); }}>
-            {t !== 'All' && <i aria-hidden="true" />}<span>{t}</span>
-          </button>
-        ))}
-      </div>
     </>
   );
 }
@@ -127,11 +127,15 @@ function Globe({
   pick,
   selected,
   lighting,
+  filter,
+  onFilter,
 }: {
   venues: Venue[];
   pick: (s: string) => void;
   selected?: Venue;
   lighting: ModeName;
+  filter: VenueFilter;
+  onFilter: (filter: VenueFilter) => void;
 }) {
   const box = useRef<HTMLDivElement>(null),
     map = useRef<import('maplibre-gl').Map>(null),
@@ -193,10 +197,10 @@ function Globe({
       const padding = () => {
         const frame = box.current?.getBoundingClientRect();
         const title = document.querySelector('.concert-atlas-brand')?.getBoundingClientRect();
-        const legend = document.querySelector('.atlas-legend')?.getBoundingClientRect();
+        const tabs = document.querySelector('#diary > nav.diary-tabs')?.getBoundingClientRect();
         return {
           top: Math.max(0, Math.round((title?.bottom ?? 105) - (frame?.top ?? 0) + 10)),
-          bottom: Math.max(0, Math.round((frame?.bottom ?? innerHeight) - (legend?.top ?? innerHeight - 110) + 12)),
+          bottom: Math.max(0, Math.round((frame?.bottom ?? innerHeight) - (tabs?.top ?? innerHeight - 65) + 12)),
           left: 0, right: 0,
         };
       };
@@ -297,15 +301,103 @@ function Globe({
   return (
     <>
       <div className="atlas-map" ref={box} aria-label="World map of concert venues" />
-      <div className="map-tools">
-        <button aria-label="Zoom in" onClick={() => map.current?.zoomIn()}>
-          +
-        </button>
-        <button aria-label="Zoom out" onClick={() => map.current?.zoomOut()}>
-          −
-        </button>
-      </div>
+      <MapControls ready={ready} map={map} filter={filter} onFilter={onFilter} />
       {error && <p className="map-error">Map unavailable. <a href="/i-was-there?tab=browse">Browse shows</a> instead.</p>}
     </>
+  );
+}
+
+
+// Keep the atlas controls visually consistent with the homepage's .zoom stack.
+function MapControls({ ready, map, filter, onFilter }: {
+  ready: boolean;
+  map: { current: import('maplibre-gl').Map | null };
+  filter: VenueFilter;
+  onFilter: (filter: VenueFilter) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [message, setMessage] = useState('');
+  const filterBox = useRef<HTMLDivElement>(null);
+  const filterButton = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+  useEffect(() => {
+    if (!open) return;
+    menu.current?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')?.focus();
+    const outside = (e: PointerEvent) => {
+      if (!filterBox.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setOpen(false);
+        filterButton.current?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [open]);
+  useEffect(() => {
+    if (!message) return;
+    const timer = window.setTimeout(() => setMessage(''), 6500);
+    return () => window.clearTimeout(timer);
+  }, [message]);
+  const duration = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 400;
+  function locate() {
+    if (!ready || !map.current || locating) return;
+    setOpen(false);
+    setMessage('');
+    if (!navigator.geolocation) {
+      setMessage('Location is unavailable. You can move the map manually.');
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        if (!mounted.current) return;
+        setLocating(false);
+        // A concert atlas only needs the surrounding area. Do not retain or
+        // send exact GPS coordinates; the existing camera remembers this coarse view.
+        const center: [number, number] = [Math.round(coords.longitude * 10) / 10, Math.round(coords.latitude * 10) / 10];
+        map.current?.flyTo({ center, zoom: 5.6, duration: duration() === 0 ? 0 : 1400 });
+      },
+      () => {
+        if (!mounted.current) return;
+        setLocating(false);
+        setMessage('Location is unavailable. You can move the map manually.');
+      },
+      { timeout: 10000, maximumAge: 600000, enableHighAccuracy: false },
+    );
+  }
+  return (
+    <div className="map-tools atlas-map-tools" role="group" aria-label="Map controls">
+      <button type="button" className="atlas-map-control" aria-label={locating ? 'Finding your area' : 'Go to your area'} title="Go to your area" disabled={!ready || locating} aria-busy={locating} onClick={locate}><LocateIcon /></button>
+      <button type="button" className="atlas-map-control" aria-label="Zoom in" title="Zoom in" disabled={!ready} onClick={() => map.current?.zoomIn({ duration: duration() })}>+</button>
+      <button type="button" className="atlas-map-control" aria-label="Zoom out" title="Zoom out" disabled={!ready} onClick={() => map.current?.zoomOut({ duration: duration() })}>−</button>
+      <div className="atlas-filter-wrap" ref={filterBox}>
+        <button type="button" className="atlas-map-control atlas-filter-control" ref={filterButton}
+          aria-label={`Filter concert venues (${filter})`} title={`Filter concert venues (${filter})`}
+          aria-expanded={open} aria-controls={open ? 'atlas-filter-options' : undefined}
+          data-filtered={filter !== 'All'} onClick={() => { setMessage(''); setOpen(value => !value); }}>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 5h16l-6.5 7.5v5L10.5 19v-6.5L4 5Z" /></svg>
+        </button>
+        {open && <div ref={menu} className="atlas-filter-menu" id="atlas-filter-options" role="group" aria-label="Filter concert venues">
+          {FILTERS.map(option => <button key={option} type="button" aria-pressed={filter === option} onClick={() => { onFilter(option); setOpen(false); filterButton.current?.focus(); }}>
+            <span className="atlas-filter-label">{option !== 'All' && <i className={option === 'Upcoming' ? 'future' : 'past'} aria-hidden="true" />}{option}</span>
+            {filter === option && <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>}
+          </button>)}
+        </div>}
+      </div>
+      {message && <div className="atlas-location-note" role="status">{message}</div>}
+    </div>
   );
 }
