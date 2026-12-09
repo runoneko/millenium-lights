@@ -193,7 +193,7 @@ function Globe({
     [ready, setReady] = useState(false),
     [error, setError] = useState(false);
   const initialLighting = useRef(lighting);
-  const lastSelection = useRef<string>(restore().selected || '');
+  const lastSelection = useRef<string>(restore().cameraLayout === 'centered-v2' && restore().cameraDesktop === (innerWidth > 700) ? restore().selected || '' : '');
   const current = useRef({ venues, pick });
   current.current = { venues, pick };
   const redraw = useRef<() => void>(null);
@@ -208,10 +208,17 @@ function Globe({
       if (dead) return;
       const pal = MPAL[initialLighting.current],
         state = restore();
+      const desktop = innerWidth > 700;
+      // A centered desktop composition, with separate room for the title and actions.
+      // Preserve the saved camera after the first visit to this layout.
+      const sameCamera = state.cameraLayout === 'centered-v2' && state.cameraDesktop === desktop;
+      const defaultZoom = desktop
+        ? Math.max(.8, Math.min(2.1, 1.75 + Math.log2(Math.max(270, innerHeight - 285) / 615)))
+        : 1.18;
       const m = (map.current = new gl.Map({
         container: box.current,
-        center: state.center || [-36, 39],
-        zoom: state.zoom ?? (innerWidth < 700 ? 1.18 : 2.0),
+        center: sameCamera && state.center ? state.center : [-36, 39],
+        zoom: sameCamera && typeof state.zoom === 'number' ? state.zoom : defaultZoom,
         minZoom: 0,
         maxZoom: 12,
         renderWorldCopies: false,
@@ -232,12 +239,10 @@ function Globe({
           ],
         },
       }));
-      m.setPadding({
-        top: 0,
-        bottom: innerWidth < 700 ? 80 : 0,
-        left: innerWidth < 700 ? 0 : Math.min(innerWidth * 0.25, 360),
-        right: 0,
-      });
+      const padding = () => innerWidth <= 700
+        ? { top: 0, bottom: 80, left: 0, right: 0 }
+        : { top: 104, bottom: 156, left: 0, right: 0 };
+      m.setPadding(padding());
       m.dragRotate.disable();
       m.touchZoomRotate.disableRotation();
       let markers: import('maplibre-gl').Marker[] = [];
@@ -278,10 +283,18 @@ function Globe({
       m.once('idle', () => box.current?.setAttribute('data-loaded', 'true'));
       redraw.current = draw;
       m.on('moveend', () => {
-        remember({ center: m.getCenter().toArray(), zoom: m.getZoom() });
+        remember({ center: m.getCenter().toArray(), zoom: m.getZoom(), cameraLayout: 'centered-v2', cameraDesktop: innerWidth > 700 });
         draw();
       });
-      m.on('resize', draw);
+      let wasDesktop = desktop;
+      m.on('resize', () => {
+        const isDesktop = innerWidth > 700;
+        if (isDesktop !== wasDesktop) {
+          wasDesktop = isDesktop;
+          m.setPadding(padding());
+        }
+        draw();
+      });
       draw();
     })().catch(() => {
       if (!dead) setError(true);

@@ -371,6 +371,16 @@ export function Manage({
     </section>
   );
 }
+function SectionIcon({ section }: { section: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      {section === 'map' ? <><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></> :
+        section === 'browse' ? <><path d="M5 6h14M5 12h14M5 18h14"/><path d="M2 6h.01M2 12h.01M2 18h.01"/></> :
+        section === 'upcoming' ? <><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 4h2m4 0h2m-8 3h2"/></> :
+        <path d="M20.8 8.6c0 4.3-8.8 9.5-8.8 9.5S3.2 12.9 3.2 8.6a4.8 4.8 0 0 1 8.8-2.7 4.8 4.8 0 0 1 8.8 2.7Z"/>}
+    </svg>
+  );
+}
 export function Tabs({ tab }: { tab: string }) {
   return (
     <nav className="diary-tabs" aria-label="Concert sections">
@@ -382,11 +392,11 @@ export function Tabs({ tab }: { tab: string }) {
       ].map(([key, title]) => (
         <a
           key={key}
+          className={'concert-section-' + key}
           aria-current={tab === key ? 'page' : undefined}
           href={'/i-was-there' + (key === 'map' ? '' : '?tab=' + key)}
         >
-          <span aria-hidden="true">{{ map: '◎', browse: '☷', upcoming: '▦', 'my-shows': '♡' }[key]}</span>{' '}
-          {title}
+          <SectionIcon section={key}/><span>{title}</span>
         </a>
       ))}
     </nav>

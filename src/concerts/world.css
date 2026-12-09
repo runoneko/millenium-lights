@@ -576,3 +576,131 @@ nav.diary-tabs span {
 #diary .atlas-pin.mixed {
   border-color: white #70c4ff #70c4ff white;
 }
+
+/* Polish 02 — one continuous canvas, with homepage-style independent actions. */
+#diary:has(> .world-stage) {
+  position: relative;
+  min-height: 100dvh;
+}
+#diary .diary-head {
+  border: 0;
+  box-shadow: none;
+}
+#diary .world-stage::before,
+#diary .atlas-map::after { content: none; }
+#diary .world-stage > .atlas-map { background-image: none; }
+#diary .diary-footer { border-top: 0; }
+/* Keep the privacy information available from Info without adding a blank footer
+   below the fullscreen map. Direct links and expanded details still work. */
+#diary:has(> .world-stage) > .diary-footer:not(:has(details[open], :target)) {
+  display: none;
+}
+#diary > nav.diary-tabs {
+  gap: 8px;
+  width: min(660px, calc(100% - 32px));
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+}
+#diary > nav.diary-tabs a,
+#diary > nav.diary-tabs a:not([aria-current]) {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  justify-content: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border: 1px solid rgba(146,169,207,.25);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--concert-space, #0b0e1c) 55%, #0b0e1c);
+  color: #f0f3fa;
+  font-weight: 400;
+  font-size: 13px;
+  text-decoration: none;
+  transition: background .2s, color .2s, border-color .2s;
+}
+#diary > nav.diary-tabs a[aria-current] {
+  background: #d5e3f8;
+  color: #14223d;
+  border-color: transparent;
+}
+#diary > nav.diary-tabs a:not([aria-current]):hover {
+  background: color-mix(in srgb, var(--concert-space, #0b0e1c) 75%, #92a9cf);
+  border-color: rgba(146,169,207,.55);
+}
+#diary > nav.diary-tabs svg {
+  width: 18px; height: 18px; flex: none;
+  fill: none; stroke: currentColor; stroke-width: 1.5;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+#diary > nav.diary-tabs span { font-size: inherit; }
+#diary .atlas-heading { text-shadow: 0 1px 5px #0b0e1c66; }
+#diary .atlas-search input::placeholder { color: #a9bdd2; opacity: 1; }
+#diary .atlas-console, #diary .venue-sheet {
+  border-color: rgba(146,169,207,.22);
+  background: color-mix(in srgb, var(--concert-space, #0b0e1c) 38%, #0d1324);
+  box-shadow: none;
+}
+#diary .map-tools button {
+  background: rgba(11,14,28,.45);
+  color: #d5e3f8;
+  border-color: rgba(146,169,207,.22);
+  width: 38px; min-height: 38px; height: 38px;
+  padding: 0;
+}
+@media (min-width: 701px) {
+  #diary:has(> .world-stage) > .diary-head {
+    position: absolute;
+    inset: 0 0 auto;
+    pointer-events: none;
+    height: calc(54px + env(safe-area-inset-top, 0px));
+  }
+  #diary:has(> .world-stage) > .diary-head :is(a,button,.pop) { pointer-events: auto; }
+  #diary .world-stage { height: 100dvh; min-height: 490px; }
+  #diary .atlas-heading {
+    top: calc(53px + env(safe-area-inset-top, 0px));
+    left: 24px; right: 24px;
+    text-align: center;
+  }
+  #diary .atlas-heading .overline { justify-content: center; margin: 0; letter-spacing: .3em; }
+  #diary .atlas-heading h1 { font-size: clamp(30px, 3.7vw, 52px); margin: 6px 0; }
+  #diary .atlas-heading > p:last-child { margin: 5px 0 0; font-size: 14px; }
+  #diary .atlas-console {
+    left: 50%; right: auto; bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    width: min(760px, calc(100% - 110px));
+    display: grid; grid-template-columns: minmax(180px, 1fr) auto auto;
+    gap: 10px; align-items: center;
+    padding: 8px 12px; border-radius: 16px;
+  }
+  #diary .atlas-console .filters { margin: 0; }
+  #diary .atlas-console .venue-toggle { gap: 8px; width: auto; white-space: nowrap; }
+  #diary .atlas-console :is(.venue-list, [role=alert], [role=status]) { grid-column: 1 / -1; }
+  #diary .map-tools { right: 20px; bottom: 150px; }
+  #diary .legend { top: auto; bottom: 142px; right: 22px; }
+  #diary .venue-sheet { bottom: 142px; right: 70px; z-index: 4; }
+}
+@media (max-width: 700px) {
+  #diary .world-stage { height: calc(100dvh - 54px - env(safe-area-inset-top, 0px)); }
+  #diary > nav.diary-tabs { width: calc(100% - 24px); gap: 5px; }
+  #diary > nav.diary-tabs a,
+  #diary > nav.diary-tabs a:not([aria-current]) {
+    padding: 5px 2px; min-height: 48px; gap: 3px;
+    font-size: clamp(9px, 2.65vw, 12px); line-height: 1.15;
+    flex-direction: column; white-space: normal; text-align: center;
+    border-radius: 16px;
+  }
+  #diary .atlas-console, #diary .venue-sheet { bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
+  #diary .legend { bottom: calc(241px + env(safe-area-inset-bottom, 0px)); }
+  #diary .map-tools { bottom: calc(265px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (min-width: 701px) and (max-width: 900px) {
+  #diary .atlas-console { grid-template-columns: minmax(150px,1fr) auto; }
+  #diary .atlas-console .venue-toggle { grid-column: 1/-1; }
+  #diary .legend { bottom: 178px; }
+  #diary .map-tools { bottom: 204px; }
+}
