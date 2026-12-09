@@ -98,9 +98,6 @@ export function Atlas({ lighting }: { lighting: ModeName }) {
     <>
       <Globe venues={venues} pick={pick} selected={active} lighting={lighting} />
       <section className="atlas-heading">
-        <p className="overline">
-          <i /> Backstreet Boys · Concert atlas
-        </p>
         <h1>
           I Was There
         </h1>
