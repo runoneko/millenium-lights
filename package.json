@@ -15,7 +15,8 @@
     "concerts:import": "tsx scripts/concerts-import.ts",
     "concerts:operator": "tsx scripts/concerts-operator.ts",
     "test:concert-db": "tsx tests/concerts/database.ts",
-    "typecheck:frontend": "tsc --noEmit -p tsconfig.frontend.json"
+    "typecheck:frontend": "tsc --noEmit -p tsconfig.frontend.json",
+    "catalog:check": "tsx scripts/catalog-check.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",

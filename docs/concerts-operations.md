@@ -73,3 +73,7 @@ Ready for local review. Production authorization, backup/restore rehearsal, trus
 Search uses PostgreSQL simple full-text matching on folded terms across venue, city, tour and aliases. An empty query browses the selected year or all years. Short tokens match full tokens, with no arbitrary substring scan. The function uses PostgreSQL normalization and translation without an optional unaccent extension. Cursors include the filter fingerprint, venue date, time and public ID. A changed filter resets pagination. Concurrent catalog corrections can move a row across pages, so refresh to start from the newly reviewed order. An owner total counts eligible attended performances across the full diary before paging. Ineligible historical records remain privately manageable in the unresolved group.
 
 A possible future private ranking could migrate the existing favorite to rank one and retain a state-aware attended relationship for each entry. Unique constraints on (actor, rank) and (actor, show_id) would prevent duplicate positions and performances. Such a change would require a separate migration and consent review.
+
+## Catalog update (2026-12-09)
+
+For the latest reviewed historical batch, offline checks, isolated SQL import and account setup, see [CATALOG-ACCOUNTS-19-22.md](CATALOG-ACCOUNTS-19-22.md). Older coverage numbers above describe the initial catalog.
