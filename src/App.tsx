@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppCtx, Ctx, NewDoc, Panel } from './AppContext';
 import { AboutContent } from './components/AboutContent';
 import { Ceremony, CeremonyDoc } from './components/Ceremony';
-import { InfoIcon, LocateIcon, MailIcon, ShareIcon, RankIcon, SparkleIcon, UsersIcon } from './components/Icons';
+import { InfoIcon, LocateIcon, MailIcon, ShareIcon, RankIcon, SparkleIcon, UsersIcon, TicketIcon } from './components/Icons';
 import { xmasPhase } from './lib/christmas';
 import { LightingMenu } from './components/LightingMenu';
 import { Sheet } from './components/Sheet';
@@ -318,8 +318,8 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
         </footer>
       </main>
 
-      <nav className="ltools" aria-label="Rankings">
-        {DIARY && <a className="rankbtn concerts-nav" href="/i-was-there">Concerts</a>}
+      <nav className={"ltools" + (DIARY ? " has-concerts" : "")} aria-label="Explore Millennium Lights">
+        {DIARY && <a className="rankbtn concerts-nav" href="/i-was-there" aria-label="Concerts: I Was There" title="Concerts"><TicketIcon /><span>Concerts</span></a>}
         <button className="rankbtn" aria-label="Top countries: where the Millennium Lights shine brightest" onClick={() => show({ kind: 'countries' })}>
           <RankIcon /><span>Top countries</span>
         </button>
