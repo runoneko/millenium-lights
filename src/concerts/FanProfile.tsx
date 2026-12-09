@@ -1,22 +1,44 @@
-import { useState } from 'react';
-import { fanPublicRpc } from '../lib/fanPublic';
+import { useEffect, useState } from 'react';
+import { fanPath, fanPublicRpc } from '../lib/fanPublic';
 import type { FanProfile as Profile } from './identity';
 import { useLoad } from './useLoad';
-import { Notice, ShowCard } from './Views';
-import { dateText, showPath } from './domain';
+import { BackLink, Notice } from './Views';
+import { dateText, showId, validDate } from './domain';
+import { showLink, readNavigationState, writeNavigationState, restorePage, type Origin } from './navigation';
+import { CatalogTicket } from './CatalogTicket';
+import { countryName } from './venue';
+const lightId = /^[a-z0-9]{6,16}$/i;
+function validProfile(p: Profile | null): boolean {
+  const validShow = s => s && typeof s.publicId==='string' && showId.test(s.publicId) && validDate(s.localDate) && typeof s.venue==='string' && typeof s.city==='string' && typeof s.country==='string';
+  return p===null || !!p && typeof p.name==='string' && [p.total,p.countries,p.tours].every(n=>Number.isSafeInteger(n)&&n>=0) && Array.isArray(p.items) && p.items.every(validShow) && (p.favorite===null || validShow(p.favorite)) && Array.isArray(p.lights) && p.lights.every(l=>typeof l.id==='string' && lightId.test(l.id) && typeof l.name==='string');
+}
 export function FanProfile({id}:{id:string}) {
-  const [page,setPage]=useState(0);
-  const loaded=useLoad(id+':'+page,s=>fanPublicRpc<Profile|null>('concert_fan_profile',{p_profile:id,p_page:page},s));
+  const [page,setPage]=useState(()=>restorePage(readNavigationState('fan-page:'+id,0)));
+  const [message,setMessage]=useState('');
+  const loaded=useLoad(id+':'+page,async s=>{
+    const result=await fanPublicRpc<Profile|null>('concert_fan_profile',{p_profile:id,p_page:page},s);
+    if(!validProfile(result)) throw Error('Could not read this fan profile. Please retry.');
+    return result;
+  });
   const p=loaded.value;
+  useEffect(()=>{writeNavigationState('fan-page:'+id,page);},[id,page]);
+  useEffect(()=>{if(p && page>Math.max(0,Math.ceil(p.total/25)-1))setPage(Math.max(0,Math.ceil(p.total/25)-1));},[p,page]);
+  const origin: Origin = `profile:${id}`;
+  const shareUrl=()=>new URL(fanPath(id),location.origin).href;
+  async function share(){
+    try{if(navigator.share){await navigator.share({title:'Concert diary | Millennium Lights',url:shareUrl()});return;}await navigator.clipboard.writeText(shareUrl());setMessage('Profile link copied.');}
+    catch(e){if(e?.name!=='AbortError')setMessage('Could not share. Copy the address from your browser.');}
+  }
+  function go(next:number){setPage(next);document.getElementById('fan-history')?.scrollIntoView({block:'start'});}
   return <section className="fan-public">
-    <a className="fan-back" href="/i-was-there">‹ Back to the map</a>
+    <BackLink href="/i-was-there" label="Back to concert map"/>
     {p===undefined?<Notice error={loaded.error} retry={loaded.retry}/>:p===null?<><h1>Fan profile unavailable</h1><p>This profile is private or no longer available.</p></>:<>
-    <div className="fan-public-head"><div className="fan-avatar" aria-hidden="true">{Array.from(p.name)[0]?.toUpperCase()}</div><h1>{p.name}</h1><p>Concert diary</p></div>
-    <div className="fan-stats">{[[p.total,'Shows'],[p.countries,'Countries'],[p.tours,'Tours']].map(([n,l])=><div key={l}><b>{n}</b><span>{l}</span></div>)}</div>
-    {p.favorite&&<section className="diary-favorite"><h2>Favorite show</h2><a href={showPath(p.favorite.publicId)}>{p.favorite.venue} · {dateText(p.favorite.localDate)}</a></section>}
-    <h2>Concert history</h2>{!p.items.length&&<p>No public concert history yet.</p>}{p.items.map(s=><ShowCard key={s.publicId} show={s}/>)}
-    <div className="fan-pagination">{page>0&&<button onClick={()=>setPage(x=>x-1)}>Previous</button>}{(page+1)*25<p.total&&<button onClick={()=>setPage(x=>x+1)}>Next</button>}</div>
-    {p.lights.length>0&&<section className="diary-box"><h2>Millennium Lights</h2>{p.lights.map(l=><a key={l.id} href={'/light/'+encodeURIComponent(l.id)}>View {l.name?l.name+"'s ":'my '}lightstick ↗</a>)}</section>}
-    <p className="fan-linked-note">Self-reported attendance. Only shows shared by this fan are displayed.</p></>}
+    <header className="fan-public-head"><div className="fan-avatar" aria-hidden="true">{Array.from(p.name)[0]?.toUpperCase()}</div><h1>{p.name}</h1><p>Concert diary · I Was There</p><div className="fan-profile-actions"><button onClick={share}>Share profile</button><a className="concert-back" href="/i-was-there?tab=my-shows">My own diary</a></div><p role="status">{message}</p></header>
+    <div className="fan-stats">{[[p.total,'Shared shows'],[p.countries,'Countries'],[p.tours,'Tours']].map(([n,l])=><div key={l}><b>{n}</b><span>{l}</span></div>)}</div>
+    {p.favorite&&<section className="diary-favorite"><h2>Favorite show</h2><a href={showLink(p.favorite.publicId,origin)}>{p.favorite.venue} · {p.favorite.city}, {countryName(p.favorite.country)} · {dateText(p.favorite.localDate)}</a></section>}
+    {p.lights.length>0&&<section className="fan-section-title"><h2>Millennium Lights</h2><p className="fan-linked-note">Discover the lightsticks this fan has linked to their diary.</p>{p.lights.map(l=><a className="fan-light-card" key={l.id} href={'/light/'+encodeURIComponent(l.id)}><svg viewBox="0 0 24 32" aria-hidden="true"><rect x="7" y="2" width="10" height="18" rx="5"/><path d="M12 20v9m-4-4h8"/></svg><span>{l.name||'Millennium lightstick'}<small>View lightstick on the world map</small></span><b aria-hidden="true">›</b></a>)}</section>}
+    <h2 className="fan-section-title" id="fan-history">Concert history</h2>{!p.items.length&&<p>No public concert history on this page.</p>}<div className="catalog-list">{p.items.map(s=><CatalogTicket key={s.publicId} show={s} origin={origin}/>)}</div>
+    {p.total>25&&<nav className="fan-pagination" aria-label="Concert history pages"><button disabled={page===0} onClick={()=>go(page-1)}>Previous</button><span>Page {page+1} of {Math.ceil(p.total/25)}</span><button disabled={(page+1)*25>=p.total} onClick={()=>go(page+1)}>Next</button></nav>}
+    <p className="fan-linked-note">Self-reported attendance. Only shows individually shared by this fan are displayed.</p></>}
   </section>;
 }

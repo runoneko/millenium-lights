@@ -57,8 +57,10 @@ export async function catalog(signal: AbortSignal, venue?: VenueIdentity): Promi
     const pages = await Promise.all(['browse', 'upcoming'].map(async mode => {
       const found: Performance[] = [];
       let cursor: unknown = null;
+      const seen = new Set<string>();
       do {
-        const page = await search(mode, query, null, cursor, signal);
+        const page = await search(mode, query, null, cursor, signal, venue?.country || null, 50);
+        if(page.next){const key=JSON.stringify(page.next);if(seen.has(key))throw Error('Concert catalog pagination interrupted. Please retry.');seen.add(key);}
         found.push(...page.items);
         cursor = page.next;
       } while (cursor && !signal.aborted);

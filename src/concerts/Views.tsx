@@ -7,6 +7,7 @@ import { Share } from './Share';
 import { track } from '../lib/analytics';
 import { sectionPath, showLink, readNavigationState, writeNavigationState, restoreCursors, type Origin, type Section } from './navigation';
 import { FAN_IDENTITY } from '../config';
+import { COUNTRIES } from '../lib/countries';
 import { CatalogTicket, CatalogIcon, catalogGroup, catalogGroupTitle } from './CatalogTicket';
 import type { Change } from './api';
 export type Mutate = (input: Change) => Promise<boolean>;
@@ -71,31 +72,37 @@ export function Browse({ upcoming }: { upcoming: boolean }) {
   }
   const [query, setQuery] = useState(() => saved('query')),
     [year, setYear] = useState(() => saved('year')),
+    [country, setCountry] = useState(() => {const c=saved('country'); return COUNTRIES.some(x=>x.c===c)?c:'';}),
     [cursors, setCursors] = useState<unknown[]>(() => {
-      const state = readNavigationState<{query:string; year:string; cursors:unknown} | null>('browse:' + mode, null);
-      return state?.query === query && state?.year === year ? restoreCursors(state.cursors) : [null];
+      const state = readNavigationState<{query:string; year:string; country?:string; cursors:unknown} | null>('browse:' + mode, null);
+      return state?.query === query && state?.year === year && (state?.country || '')===country ? restoreCursors(state.cursors) : [null];
     });
   useEffect(() => {
     try {
       sessionStorage.setItem('ml_atlas_' + mode + '_query', query);
       sessionStorage.setItem('ml_atlas_' + mode + '_year', year);
+      sessionStorage.setItem('ml_atlas_' + mode + '_country', country);
     } catch {}
-    writeNavigationState('browse:' + mode, { query, year, cursors });
-  }, [mode, query, year, cursors]);
+    writeNavigationState('browse:' + mode, { query, year, country, cursors });
+  }, [mode, query, year, country, cursors]);
   const cursor = cursors[cursors.length - 1];
   const page = useLoad(
-    JSON.stringify([mode, query, year, cursor]),
-    (s) => search(mode, query, year ? +year : null, cursor, s),
+    JSON.stringify([mode, query, year, country, cursor]),
+    (s) => search(mode, query, year ? +year : null, cursor, s, country || null),
     220,
   );
   const options = useLoad(mode, (s) => years(mode, s));
-  const filtered = !!(query || year);
-  const clearFilters = () => { setQuery(''); setYear(''); setCursors([null]); };
+  const filtered = !!(query || year || country);
+  const clearFilters = () => { setQuery(''); setYear(''); setCountry(''); setCursors([null]); };
   return (
     <section className="concert-catalog">
       <header className="catalog-heading">
-        <h1>{upcoming ? 'Upcoming Shows' : 'Browse Shows'}</h1>
-        <p>{upcoming ? 'Find your next night.' : 'Find the nights you remember.'}</p>
+        <h1>Shows</h1>
+        <p>Find the nights you remember. Discover the ones to come.</p>
+        <nav className="catalog-mode" aria-label="Show period">
+          <a href={sectionPath('browse')} aria-current={!upcoming ? 'page' : undefined}>Past shows</a>
+          <a href={sectionPath('upcoming')} aria-current={upcoming ? 'page' : undefined}>Upcoming shows</a>
+        </nav>
       </header>
       <div className="catalog-filters" role="group" aria-label="Filter shows">
         <label className="catalog-search-label">
@@ -121,6 +128,7 @@ export function Browse({ upcoming }: { upcoming: boolean }) {
             {options.value?.map(y => <option key={y}>{y}</option>)}
           </select>
         </label>
+        <label className="catalog-country"><span>Country</span><select value={country} onChange={e=>{setCountry(e.target.value);setCursors([null]);}}><option value="">All countries</option>{COUNTRIES.map(c=><option key={c.c} value={c.c}>{c.n}</option>)}</select></label>
         {filtered && <button type="button" className="catalog-reset" onClick={clearFilters}>Clear filters</button>}
         {options.error && <div className="catalog-filter-error" role="status">Years unavailable. <button onClick={options.retry}>Retry</button></div>}
       </div>
@@ -325,6 +333,7 @@ export function Manage({
                   attendance is private.
                 </p>
                 <button>Submit memory for review</button>
+                {memory?.status==='draft' && <button type="button" onClick={()=>mutate({p_op:'draft',p_id:id,p_text:body,p_revision:memory.revision})}>Save existing private draft</button>}
               </form>
             )}
             {memory?.status === 'draft' && (!intent || show.eligible !== 'attended') && (
@@ -371,7 +380,7 @@ function SectionIcon({ section }: { section: string }) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       {section === 'map' ? <><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></> :
-        section === 'browse' ? <><path d="M5 6h14M5 12h14M5 18h14"/><path d="M2 6h.01M2 12h.01M2 18h.01"/></> :
+        section === 'browse' ? <path d="M4 5h16v5a2 2 0 0 0 0 4v5H4v-5a2 2 0 0 0 0-4V5ZM15 5v2m0 4v2m0 4v2"/> :
         section === 'upcoming' ? <><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 4h2m4 0h2m-8 3h2"/></> :
         <path d="M20.8 8.6c0 4.3-8.8 9.5-8.8 9.5S3.2 12.9 3.2 8.6a4.8 4.8 0 0 1 8.8-2.7 4.8 4.8 0 0 1 8.8 2.7Z"/>}
     </svg>
@@ -382,8 +391,7 @@ export function Tabs({ tab, isDetail = false }: { tab: string; isDetail?: boolea
     <nav className="diary-tabs" aria-label="Concert sections">
       {[
         ['map', 'Map'],
-        ['browse', 'Browse Shows'],
-        ['upcoming', 'Upcoming Shows'],
+        ['browse', 'Shows'],
         ['my-shows', 'My Shows'],
       ].map(([key, title]) => (
         <a
@@ -391,7 +399,7 @@ export function Tabs({ tab, isDetail = false }: { tab: string; isDetail?: boolea
           className={'concert-section-' + key}
           aria-label={title}
           title={title}
-          aria-current={tab === key ? (isDetail ? 'location' : 'page') : undefined}
+          aria-current={(tab === key || (key === 'browse' && tab === 'upcoming')) ? (isDetail ? 'location' : 'page') : undefined}
           href={sectionPath(key as Section)}
         >
           <SectionIcon section={key}/><span>{title}</span>

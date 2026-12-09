@@ -1,9 +1,8 @@
-import { Component, useEffect, useRef, useState } from 'react';
+import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { change, configured, detail, owner, sessionClient, type Change } from './api';
 import {
   HUB,
-  dateText,
   readPending,
   showId,
   showPath,
@@ -11,12 +10,11 @@ import {
   type Intent,
   type Pending,
 } from './domain';
-import { Browse, Manage, Notice, PublicList, ShowCard, Tabs, BackLink } from './Views';
+import { Browse, Manage, Notice, PublicList, Tabs, BackLink } from './Views';
 import { SignIn } from './Auth';
 import { Suggestion } from './Suggestion';
 import { useLoad } from './useLoad';
 import { startAnalytics, track } from '../lib/analytics';
-import { Atlas } from './Atlas';
 import { VenuePage } from './VenuePage';
 import { ShowTicket, ShowDetails } from './ShowTicket';
 import { readVenue, venuePath } from './venue';
@@ -25,15 +23,18 @@ import { MPAL, resolveMode, MODES, type Mode } from '../lib/palette';
 import { LS } from '../lib/util';
 import { FAN_IDENTITY } from '../config';
 import { fanId, fanPath } from '../lib/fanPublic';
-import { finishEmailFlow } from './identity';
+import { finishEmailFlow, withBrowserAuthLock, clearEmailFlow, authFlowOwner } from './identity';
 import { GuestStart } from './GuestStart';
 import { FanSettings } from './FanAccount';
 import { FanProfile } from './FanProfile';
+import { MyShows, DiaryWelcome, type DiaryGroup } from './MyShows';
 import { mine, store, isDetail } from '../lib/store';
 import './style.css';
 import './world.css';
+import './my-shows.css';
 import { WORLD, readOrigin, showLink, originSection, backTarget, callbackOrigin, saveShowOrigin, readNavigationState, writeNavigationState, restorePage, restoreGroup } from './navigation';
 
+const Atlas = lazy(() => import('./Atlas').then(module => ({ default: module.Atlas })));
 const key = 'ml_concert_pending';
 const id = location.pathname.startsWith(HUB + '/show/')
   ? location.pathname.slice((HUB + '/show/').length)
@@ -114,7 +115,7 @@ function Layout({emailMessage = ''}: {emailMessage?:string}) {
       <div className={isAtlas ? 'world-stage' : 'world-sheet'}>
         {emailMessage && <p className="fan-auth-message" role="status">{emailMessage}</p>}
         {publicProfile ? <FanProfile id={publicProfile}/> : isAtlas ? (
-          <Atlas lighting={lighting} />
+          <Suspense fallback={<p className="diary-loading atlas-loading" role="status">Loading concert map…</p>}><Atlas lighting={lighting} /></Suspense>
         ) : venue ? (
           <VenuePage venue={venue} />
         ) : (
@@ -152,13 +153,14 @@ function Workspace({ actor, restoring, guest }: { actor: string | null; restorin
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   const [name, setName] = useState(''),
-    [group, setGroup] = useState<string>(() => actor && tab === 'my-shows' ? restoreGroup(readNavigationState('my-group:' + actor, 'attended')) : 'attended'),
+    [group, setGroup] = useState<DiaryGroup>(() => actor && tab === 'my-shows' ? restoreGroup(readNavigationState('my-group:' + actor, 'attended')) : 'attended'),
     [page, setPage] = useState(() => actor && tab === 'my-shows' ? restorePage(readNavigationState('my-page:' + actor + ':' + group, 0)) : 0);
   useEffect(() => {
     if (!actor || id || tab !== 'my-shows') return;
     writeNavigationState('my-group:' + actor, group);
     writeNavigationState('my-page:' + actor + ':' + group, page);
   }, [actor, group, page]);
+  const [expanded, setExpanded] = useState(''), [accountOpen, setAccountOpen] = useState(() => tab === 'my-shows' && params.get('account') === '1');
   const [onboarding, setOnboarding] = useState(false),
     [renaming, setRenaming] = useState(false);
   const locked = useRef(false),
@@ -177,6 +179,12 @@ function Workspace({ actor, restoring, guest }: { actor: string | null; restorin
   );
   const d = personal.value,
     profile = d?.profile;
+  // If a removal or a catalog correction empties the last page, return to the last valid page.
+  useEffect(() => {
+    if (!d || id || tab !== 'my-shows') return;
+    const last = Math.max(0, Math.ceil(d.groupCount / 25) - 1);
+    if (page > last) { setPage(last); setExpanded(''); }
+  }, [d, page]);
   // Suggest the already-published light name; never use a device ID as authentication.
   useEffect(()=>{
     if(!FAN_IDENTITY || !actor || !onboarding || profile || name) return;
@@ -360,7 +368,7 @@ function Workspace({ actor, restoring, guest }: { actor: string | null; restorin
         !show.value ? (
           show.value === null ? (
             <p>
-              This performance is unavailable. <a href={WORLD + '?tab=browse'}>Browse Shows</a>
+              This performance is unavailable. <a href={WORLD + '?tab=browse'}>Shows</a>
             </p>
           ) : (
             <Notice error={show.error} retry={show.retry} />
@@ -398,60 +406,14 @@ function Workspace({ actor, restoring, guest }: { actor: string | null; restorin
           {restoring ? (
             <Notice />
           ) : !actor ? (
-            !signIn && !guestStart && (FAN_IDENTITY ? <><button className="diary-primary" onClick={()=>setGuestStart(true)}>Start my diary</button><button onClick={()=>setSignIn(true)}>Already linked an email? Sign in</button></> : <button onClick={() => setSignIn(true)}>Sign in to My Shows</button>)
+            !signIn && !guestStart && <DiaryWelcome>{FAN_IDENTITY ? <><button className="diary-primary" onClick={()=>setGuestStart(true)}>Start my diary</button><button onClick={()=>setSignIn(true)}>Already linked an email? Sign in</button></> : <button onClick={() => setSignIn(true)}>Sign in to My Shows</button>}</DiaryWelcome>
           ) : !d ? (
             <Notice error={personal.error} retry={personal.retry} />
           ) : (
-            <>
-              <p>
-                {d.total} attended {d.total === 1 ? 'show' : 'shows'}
-              </p>
-              <section className="diary-favorite">
-                <h3>Favorite Show</h3>
-                {d.favorite ? (
-                  <a href={showLink(d.favorite.publicId, 'my-shows')}>
-                    {d.favorite.city} · {dateText(d.favorite.localDate)}
-                  </a>
-                ) : (
-                  <p>Choose a favorite from your attended shows.</p>
-                )}
-              </section>
-              <div className="diary-tabs">
-                {[
-                  ['upcoming', 'Upcoming'],
-                  ['attended', 'Attended'],
-                  ['unresolved', 'Past plans / Needs confirmation'],
-                ].map(([value, label]) => (
-                  <button
-                    key={value}
-                    aria-pressed={group === value}
-                    onClick={() => {
-                      setGroup(value);
-                      setPage(0);
-                    }}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              {d.allCount === 0 ? (
-                <p>
-                  Your concert history starts here. Find a show you went to and tap <b>I was there</b>.{' '}
-                  <a href={WORLD + '?tab=browse'}>Browse Shows</a>
-                </p>
-              ) : !d.items.length ? (
-                <p>No shows in this group.</p>
-              ) : null}
-              {d.items.map((item) => (
-                <div key={item.show.publicId}>
-                  <ShowCard show={item.show} origin="my-shows" />
-                  {tools(item)}
-                </div>
-              ))}
-              {page > 0 && <button onClick={() => setPage((p) => p - 1)}>Previous page</button>}
-              {(page + 1) * 25 < d.groupCount && (
-                <button onClick={() => setPage((p) => p + 1)}>Next page</button>
-              )}
+            <MyShows diary={d} group={group} page={page} busy={busy} expanded={expanded} setExpanded={setExpanded}
+              onGroup={next=>{if(next===group)return;setGroup(next);setPage(restorePage(readNavigationState('my-page:' + actor + ':' + next, 0)));setExpanded('');}}
+              onPage={next=>{setPage(next);setExpanded('');}}
+              renderTools={tools} accountOpen={accountOpen} onAccountOpen={setAccountOpen} account={<>
               {profile && (
                 <button
                   onClick={() => {
@@ -466,14 +428,14 @@ function Workspace({ actor, restoring, guest }: { actor: string | null; restorin
               {!guest && <button
                 onClick={async () => {
                   stash(null);
-                  const { error } = await sessionClient().auth.signOut({ scope: 'local' });
+                  const { error } = await withBrowserAuthLock(async()=>{ const c=sessionClient(); if((await c.auth.getSession()).data.session?.user.id!==actor)return {error:new Error('Session changed')};clearEmailFlow(authFlowOwner());return c.auth.signOut({scope:'local'}); });
                   if (error) setError('Sign-out failed. Try again.');
                 }}
               >
                 Sign out
               </button>}
               {guest && <p className="fan-linked-note">Link your email before signing out or clearing browser data. An unlinked guest diary cannot be recovered on another device.</p>}
-            </>
+            </>}/>
           )}
         </>
       ) : (

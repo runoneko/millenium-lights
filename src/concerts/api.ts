@@ -121,9 +121,11 @@ export const search = (
   query: string,
   year: number | null,
   cursor: unknown,
-  signal: AbortSignal
+  signal: AbortSignal,
+  country: string | null = null,
+  limit = 25
 ) =>
-  rpc<Page<Show>>('concert_search', { p_mode: mode, p_query: query, p_year: year, p_cursor: cursor }, signal);
+  rpc<Page<Show>>('concert_search', { p_mode: mode, p_query: query, p_year: year, p_country: country, p_cursor: cursor, p_limit: limit }, signal);
 export const years = (mode: string, signal: AbortSignal) =>
   rpc<number[]>('concert_years', { p_mode: mode }, signal);
 export const detail = (id: string, signal: AbortSignal) =>

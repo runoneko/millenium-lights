@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { sessionClient } from './api';
-import { withBrowserAuthLock } from './identity';
+import { assertNoEmailFlow, withBrowserAuthLock } from './identity';
 import { fanPublicRpc } from '../lib/fanPublic';
 import { mountTurnstile, turnstileOn } from '../lib/turnstile';
 export function useAuthCaptcha(enabled: boolean) {
@@ -26,6 +26,7 @@ export function GuestStart({onVerified,onCancel,onSignIn}:{onVerified:(actor:str
     try {
       if(!await fanPublicRpc<boolean>('concert_identity_ready',{})) throw Error('The diary is not accepting new guest sessions yet.');
       const actor=await withBrowserAuthLock(async()=>{
+        assertNoEmailFlow();
         const c=sessionClient(); const {data:existing}=await c.auth.getSession();
         if(existing.session) throw Error('Another tab has opened a diary. Refresh to use that session.');
         const {data,error}=await c.auth.signInAnonymously({options:{captchaToken:captcha.token()}});

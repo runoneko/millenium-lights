@@ -1287,3 +1287,32 @@ nav.diary-tabs span {
   #diary .catalog-ticket-main { grid-template-columns: 49px minmax(0,1fr) 14px; gap: 8px; padding-inline: 9px; }
   #diary .catalog-ticket-date b { font-size: 29px; }
 }
+
+/* Unified catalog and fan profile, using the existing concert palette. */
+#diary .catalog-mode { display:flex; gap:8px; margin:18px 0 0; padding:4px; background:rgba(11,14,28,.32); border:1px solid rgba(146,169,207,.26); border-radius:15px; max-width:440px; }
+#diary .catalog-mode a { flex:1; text-align:center; padding:12px 8px; border-radius:11px; color:#c8d8ee; text-decoration:none; font-size:14px; }
+#diary .catalog-mode a[aria-current] { background:#d5e3f8; color:#14223d; font-weight:550; }
+#diary .catalog-mode a:focus-visible { outline:2px solid #99d7ff; outline-offset:2px; }
+#diary .atlas-loading { position:absolute; inset:40% 0 auto; text-align:center; }
+#diary .fan-public { max-width:760px; margin:auto; }
+#diary .fan-public-head { padding:24px 12px; overflow-wrap:anywhere; }
+#diary .fan-stats { border:1px solid rgba(146,169,207,.28); border-radius:16px; background:rgba(11,14,28,.28); }
+#diary .fan-public .fan-light-card { display:flex; align-items:center; gap:12px; padding:14px; margin:8px 0; border:1px solid rgba(146,169,207,.28); border-radius:14px; text-decoration:none; overflow-wrap:anywhere; }
+#diary .fan-light-card svg { width:32px; height:42px; flex:none; fill:none; stroke:#99d7ff; stroke-width:1.4; }
+#diary .fan-light-card span { flex:1; min-width:0; }
+#diary .fan-light-card small { display:block; color:#a7bddb; }
+#diary .fan-public .fan-profile-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:14px; }
+#diary .fan-public .fan-profile-actions button { min-height:44px; }
+#diary .fan-public .fan-section-title { margin-top:24px; }
+#diary .fan-public .catalog-list { display:grid; gap:8px; }
+#diary .fan-pagination { justify-content:center; align-items:center; }
+#diary .fan-pagination button { min-height:44px; }
+#diary .my-diary-private { color:#a7bddb; font-size:13px; }
+#diary .fan-public { --catalog-muted:#b5c9e2; --catalog-line:rgba(146,169,207,.24); }
+#diary .fan-public .catalog-ticket svg { width:18px; height:18px; }
+#diary .fan-public .fan-profile-actions a { display:inline-flex; align-items:center; }
+
+#diary .catalog-country { grid-column:1/-1; }
+@media (min-width:600px) { #diary .catalog-filters { grid-template-columns:minmax(0,1.8fr) minmax(100px,.7fr) minmax(130px,1fr); } #diary .catalog-country { grid-column:auto; } }
+#diary .catalog-country select { width:100%; min-width:0; padding:10px 12px; }
+#diary .catalog-country option { background:#111b30; }

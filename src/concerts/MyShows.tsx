@@ -37,7 +37,7 @@ export function MyShows({ diary, group, page, busy, expanded, setExpanded, onGro
   const { profile, total, favorite, allCount, groupCount, items } = diary;
   const pages = Math.ceil(groupCount / 25);
   return <div className="my-diary">
-    <header className="my-diary-head"><span className="my-diary-symbol"><TicketIcon/></span><h2>{profile ? `${profile.name}'s concert diary` : 'Your concert diary'}</h2><div className="my-diary-total"><strong>{total.toLocaleString('en')}</strong>{' '}<span>{total === 1 ? 'attended show' : 'attended shows'}</span></div></header>
+    <header className="my-diary-head"><span className="my-diary-symbol"><TicketIcon/></span><h2>{profile ? `${profile.name}'s concert diary` : 'Your concert diary'}</h2><div className="my-diary-total"><strong>{total.toLocaleString('en')}</strong>{' '}<span>{total === 1 ? 'attended show' : 'attended shows'}</span></div><p className="my-diary-private">Your diary is private unless you choose to share.</p></header>
     {favorite && <section className="my-diary-favorite"><div className="my-diary-kicker"><HeartIcon/> Favorite show</div><a href={showLink(favorite.publicId, 'my-shows')}><div><h3>{favorite.venue}</h3><p>{favorite.city} · {countryName(favorite.country)}</p><p>{dateText(favorite.localDate)}</p>{favorite.tour && <p className="my-diary-tour">{favorite.tour}</p>}</div><Chevron/></a></section>}
     <div className="my-diary-section-head"><h2>Your shows</h2><a href={browse} className="my-diary-text-link">Find a show <Chevron/></a></div>
     <div className="my-diary-filters" aria-label="Your concert history">
@@ -65,6 +65,6 @@ export function MyShows({ diary, group, page, busy, expanded, setExpanded, onGro
       </div>;
     })}
     {pages > 1 && <div className="my-diary-pages"><button disabled={busy || page === 0} onClick={() => onPage(page - 1)}>Previous</button><span>Page {page + 1} of {pages}</span><button disabled={busy || page + 1 >= pages} onClick={() => onPage(page + 1)}>Next</button></div>}
-    <section className="my-diary-account"><button type="button" className="my-diary-account-toggle" aria-expanded={accountOpen} aria-controls="my-diary-account-content" onClick={() => onAccountOpen(!accountOpen)}><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg> Account &amp; privacy</span><Chevron down={!accountOpen}/></button><div id="my-diary-account-content" hidden={!accountOpen}>{account}</div></section>
+    <section className="my-diary-account"><button type="button" className="my-diary-account-toggle" aria-expanded={accountOpen} aria-controls="my-diary-account-content" onClick={() => onAccountOpen(!accountOpen)}><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg> Account &amp; privacy</span><Chevron down={!accountOpen}/></button><div id="my-diary-account-content" hidden={!accountOpen}>{accountOpen && account}</div></section>
   </div>;
 }

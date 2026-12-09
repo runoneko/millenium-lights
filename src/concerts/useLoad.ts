@@ -6,12 +6,12 @@ export function useLoad<T>(key: string, fetcher: (signal: AbortSignal) => Promis
   useEffect(() => {
     const c = new AbortController();
     const timer = setTimeout(() => {
-      fetcher(c.signal)
+      Promise.resolve().then(() => fetcher(c.signal))
         .then((value) => {
           if (!c.signal.aborted) set({ identity, value });
         })
         .catch((e) => {
-          if (!c.signal.aborted) set({ identity, error: e.message || 'Connection failed.' });
+          if (!c.signal.aborted) set({ identity, error: e instanceof Error ? e.message || 'Connection failed.' : 'Connection failed.' });
         });
     }, delay);
     return () => {

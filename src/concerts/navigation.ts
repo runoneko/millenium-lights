@@ -36,13 +36,13 @@ export function backTarget(origin: Origin | null, venueHref?: string) {
   switch (origin) {
     case 'map': return { href: sectionPath('map'), label: 'Back to map' };
     case 'venue': return venueHref ? { href: venueHref, label: 'Back to venue' } : { href: WORLD, label: 'Back to map' };
-    case 'upcoming': return { href: sectionPath('upcoming'), label: 'Back to Upcoming Shows' };
+    case 'upcoming': return { href: sectionPath('upcoming'), label: 'Back to upcoming shows' };
     case 'my-shows': return { href: sectionPath('my-shows'), label: 'Back to My Shows' };
     default:
       if (origin?.startsWith('profile:') && profileId.test(origin.slice(8))) {
         return { href: WORLD + '?profile=' + encodeURIComponent(origin.slice(8)), label: 'Back to fan profile' };
       }
-      return { href: sectionPath('browse'), label: 'Back to Browse Shows' };
+      return { href: sectionPath('browse'), label: 'Back to past shows' };
   }
 }
 

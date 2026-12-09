@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { sessionClient } from './api';
-import { beginEmailFlow, clearEmailFlow, identityChange, identityStatus } from './identity';
+import { authFlowOwner, assertEmailFlowOwner, beginEmailFlow, clearEmailFlow, identityChange, identityStatus, withBrowserAuthLock } from './identity';
 import { fanId, fanPath } from '../lib/fanPublic';
 import { mine, store, isDetail } from '../lib/store';
 import { useLoad } from './useLoad';
@@ -8,25 +8,29 @@ import { Notice } from './Views';
 
 export function EmailLink({actor}:{actor:string}) {
   const [email,setEmail]=useState(''),[code,setCode]=useState(''),[sent,setSent]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
-  const lock=useRef(false);
+  const lock=useRef(false), flowOwner=useRef(authFlowOwner());
   async function submit(e: React.FormEvent) {
     e.preventDefault(); if(lock.current) return; lock.current=true;setBusy(true);setError('');
     try {
+      await withBrowserAuthLock(async()=>{
       const c=sessionClient(); const {data:prior}=await c.auth.getSession();
       if(prior.session?.user.id!==actor || !prior.session.user.is_anonymous) throw Error('Your session changed. Refresh this page.');
       if(sent) {
+        assertEmailFlowOwner(flowOwner.current,'link',actor);
         const {data,error}=await c.auth.verifyOtp({email:email.trim(),token:code.trim(),type:'email_change'});
+        if(!error && data.user && data.user.id!==actor){await c.auth.signOut({scope:'local'});clearEmailFlow(flowOwner.current);throw Error('Unexpected account after verification.');}
         if(error || data.user?.id!==actor || data.user.is_anonymous || !data.user.email_confirmed_at) throw Error('The code could not be verified. Your diary is still on this browser.');
-        clearEmailFlow();location.replace('/i-was-there?tab=my-shows');return;
+        clearEmailFlow(flowOwner.current);location.replace('/i-was-there?tab=my-shows');return;
       }
-      const redirect=beginEmailFlow('link',actor,'/i-was-there?tab=my-shows');
+      const redirect=beginEmailFlow('link',actor,'/i-was-there?tab=my-shows',flowOwner.current);
       const {error}=await c.auth.updateUser({email:email.trim()},{emailRedirectTo:redirect});
-      if(error) { clearEmailFlow(); throw Error('Could not link this email. If it already belongs to a diary, keep this browser signed in and contact us. We will not replace your existing history.'); }
+      if(error) { clearEmailFlow(flowOwner.current); throw Error('Could not link this email. If it already belongs to a diary, keep this browser signed in and contact us. We will not replace your existing history.'); }
       setSent(true);
+      });
     } catch(e) {setError(e instanceof Error?e.message:'Could not link email.');}
     finally {lock.current=false;setBusy(false);}
   }
-  return <section className="diary-box fan-account"><h2>Keep your memories safe</h2><p>Your diary is accessible from this browser. Link an email to recover it and access your shows on another device. No password needed.</p><form onSubmit={submit}><label>Email address<input type="email" autoComplete="email" maxLength={254} required value={email} readOnly={sent} onChange={e=>setEmail(e.target.value)}/></label>{sent?<><p>Open the confirmation link in this browser, or enter the code if your email contains one.</p><label>Confirmation code<input required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,10}" value={code} onChange={e=>setCode(e.target.value)}/></label></>:null}<button disabled={busy} className="diary-primary">{sent?'Verify code':'Link my email'}</button>{sent&&<button type="button" disabled={busy} onClick={()=>{setSent(false);setCode('');clearEmailFlow();}}>Start again</button>}<p role="alert">{error}</p></form></section>;
+  return <section className="diary-box fan-account"><h2>Keep your memories safe</h2><p>Your diary is accessible from this browser. Link an email to recover it and access your shows on another device. No password needed.</p><form onSubmit={submit}><label>Email address<input type="email" autoComplete="email" maxLength={254} required value={email} readOnly={sent} onChange={e=>setEmail(e.target.value)}/></label>{sent?<><p>Open the confirmation link in this browser, or enter the code if your email contains one.</p><label>Confirmation code<input required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,10}" value={code} onChange={e=>setCode(e.target.value)}/></label></>:null}<button disabled={busy} className="diary-primary">{sent?'Verify code':'Link my email'}</button><button type="button" disabled={busy} onClick={()=>void withBrowserAuthLock(async()=>{setSent(false);setCode('');clearEmailFlow(flowOwner.current);setError('');})}>Reset email request</button><p role="alert">{error}</p></form></section>;
 }
 export function FanSettings({actor,guest,hasProfile,onName}:{actor:string;guest:boolean;hasProfile:boolean;onName:()=>void}) {
   const [version,bump]=useState(0),[busy,setBusy]=useState(false),[error,setError]=useState(''),[local,setLocal]=useState<{id:string;name:string}[]>([]);
