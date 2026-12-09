@@ -232,26 +232,28 @@ export function Manage({
   approved,
   mutate,
   busy,
+  compact = false,
 }: {
   item: Own;
   name: string;
   approved: boolean;
   mutate: Mutate;
   busy: boolean;
+  compact?: boolean;
 }) {
   const { show, intent, memory } = item;
   const [body, setBody] = useState(memory?.body || ''),
     [share, setShare] = useState(false);
   const id = show.publicId;
   return (
-    <section className="diary-box">
+    <section className={compact ? "diary-box diary-management-compact" : "diary-box"}>
       <fieldset disabled={busy}>
         {intent && (
           <>
-            <h3>
+            {!compact && <><h3>
               {name} {intent === 'going' ? 'is going' : 'was there'} 🩵
             </h3>
-            <p role="status">Added to My Shows</p>
+            <p role="status">Added to My Shows</p></>}
             {show.replacementId && <a href={showPath(show.replacementId)}>View replacement show</a>}
             {show.eligible !== intent && (
               <p>
