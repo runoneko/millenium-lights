@@ -33,7 +33,7 @@ function OpenSaved() {
   );
 }
 
-export function FindPanel() {
+export function FindPanel({ manage = false }: { manage?: boolean }) {
   const { close, open, points, openLight, forget } = useApp();
   const [list] = useState(() => mine.all());
   const [st, setSt] = useState<Map<string, LightDetail | StatusOnly> | null | 'err'>(null);
@@ -44,7 +44,7 @@ export function FindPanel() {
     if (!list.length) return;
     store.byIds(list.map((m) => m.id)).then((a) => {
       const m = new Map(a.map((d) => [d.id, d])); a.forEach((d) => { if (isDetail(d)) DET.set(d.id, d); });
-      if (list.length === 1) { const d = m.get(list[0].id); if (isDetail(d)) return openLight(points.get(d.id) || d, { mine: true }); }
+      if (!manage && list.length === 1) { const d = m.get(list[0].id); if (isDetail(d)) return openLight(points.get(d.id) || d, { mine: true }); }
       setSt(m);
     }).catch(() => setSt('err'));
   }, []);  // eslint-disable-line

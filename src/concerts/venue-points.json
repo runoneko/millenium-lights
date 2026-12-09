@@ -1,0 +1,90 @@
+{
+  "Sphere": {
+    "city": "Las Vegas",
+    "point": [
+      -115.16194,
+      36.12111
+    ],
+    "source": "https://en.wikipedia.org/wiki/Sphere_(venue)"
+  },
+  "The AXIS at Planet Hollywood": {
+    "city": "Las Vegas",
+    "point": [
+      -115.1701,
+      36.1099
+    ],
+    "source": "https://en.wikipedia.org/wiki/PH_Live"
+  },
+  "Rogers Centre": {
+    "city": "Toronto",
+    "point": [
+      -79.38917,
+      43.64139
+    ],
+    "source": "https://en.wikipedia.org/wiki/Rogers_Centre"
+  },
+  "Estadio GNP Seguros": {
+    "city": "Mexico City",
+    "point": [
+      -99.095944,
+      19.404889
+    ],
+    "source": "https://en.wikipedia.org/wiki/Estadio_GNP_Seguros"
+  },
+  "The O2": {
+    "city": "London",
+    "point": [
+      0.0032,
+      51.5029
+    ],
+    "source": "https://en.wikipedia.org/wiki/The_O2_Arena"
+  },
+  "Ernst Happel Stadion": {
+    "city": "Vienna",
+    "point": [
+      16.4208,
+      48.2072
+    ],
+    "source": "https://en.wikipedia.org/wiki/Ernst-Happel-Stadion"
+  },
+  "Johan Cruijff ArenA": {
+    "city": "Amsterdam",
+    "point": [
+      4.94194,
+      52.31417
+    ],
+    "source": "https://en.wikipedia.org/wiki/Johan_Cruyff_Arena"
+  },
+  "Olympiastadion": {
+    "city": "Berlin",
+    "point": [
+      13.239444444444,
+      52.514722222222
+    ],
+    "source": "https://en.wikipedia.org/wiki/Olympiastadion_(Berlin)"
+  },
+  "Letzigrund": {
+    "city": "Zurich",
+    "point": [
+      8.50444,
+      47.38278
+    ],
+    "source": "https://en.wikipedia.org/wiki/Letzigrund"
+  },
+  "Allianz Arena": {
+    "city": "Munich",
+    "point": [
+      11.624752777778,
+      48.218775
+    ],
+    "source": "https://en.wikipedia.org/wiki/Allianz_Arena"
+  },
+  "Volksparkstadion": {
+    "city": "Hamburg",
+    "point": [
+      9.89861,
+      53.58722
+    ],
+    "source": "https://en.wikipedia.org/wiki/Volksparkstadion"
+  }
+}

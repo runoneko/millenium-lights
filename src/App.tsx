@@ -1,3 +1,4 @@
+import { DIARY } from './config';
 import { CONFIG, NEWS } from './config';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppCtx, Ctx, NewDoc, Panel } from './AppContext';
@@ -318,6 +319,7 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
       </main>
 
       <nav className="ltools" aria-label="Rankings">
+        {DIARY && <a className="rankbtn concerts-nav" href="/i-was-there">Concerts</a>}
         <button className="rankbtn" aria-label="Top countries: where the Millennium Lights shine brightest" onClick={() => show({ kind: 'countries' })}>
           <RankIcon /><span>Top countries</span>
         </button>

@@ -26,7 +26,7 @@ export function LightPanel({ light, mine }: { light: LightPoint; mine?: boolean 
       .catch(() => live && setD('error'));   // a network problem is not "removed"
     return () => { live = false; };
   }, [light.id, attempt]);
-  useEffect(() => { if (d && d !== 'missing') document.title = `${d.name || 'A BSB Army fan'} · ${cname(d.country)} | Millennium Lights`; }, [d]);
+  useEffect(() => { if (d && typeof d === 'object') document.title = `${d.name || 'A BSB Army fan'} · ${cname(d.country)} | Millennium Lights`; }, [d]);
 
   if (d === 'missing') return (<><SheetHead title="This lightstick isn’t available" onClose={close} /><div className="sh-b"><p className="prose" style={{ color: '#c9d5ea', margin: 0 }}>It may have been removed.</p></div></>);
   if (d === 'error') return (
@@ -81,6 +81,7 @@ export function LightPanel({ light, mine }: { light: LightPoint; mine?: boolean 
             ✦ You lit our {ordinal(milestoneFor(d.id)!.threshold)} light — see your milestone card
           </button>
         ) : null}
+        {canEdit && <button className="link" onClick={() => open({ kind: 'find', manage: true })}>Manage my lightsticks</button>}
         {canEdit ? <Sparks id={d.id} onShare={() => open({ kind: 'share', light: d })} /> : null}
         <div className="acts">
           <button className="ghost" onClick={() => open({ kind: 'share', light: d })}>Share</button>

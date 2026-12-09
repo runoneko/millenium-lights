@@ -2,6 +2,7 @@
 //   VITE_SANTA (off = no Christmas sleigh), VITE_PIANO (off = no hidden piano), VITE_MAP_PROVIDER (mapbox | maplibre), VITE_MAPBOX_TOKEN (Mapbox only), VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, VITE_TURNSTILE_SITE_KEY (optional), VITE_UMAMI_WEBSITE_ID (optional)
 const env: Record<string, string | undefined> = ((import.meta as any).env || {}) as any;
 
+export const DIARY = env.VITE_CONCERTS_DIARY === 'on';
 export const CONFIG = {
   MAPBOX_TOKEN: env.VITE_MAPBOX_TOKEN || '',            // public token (pk.…), restricted to your domains in Mapbox
   SUPABASE_URL: env.VITE_SUPABASE_URL || '',            // empty = this-device preview mode

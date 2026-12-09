@@ -10,7 +10,7 @@ export type Panel =
   | { kind: 'group'; ids: string[]; n: number }
   | { kind: 'explore' }
   | { kind: 'stats' }
-  | { kind: 'find' }
+  | { kind: 'find'; manage?: boolean }
   | { kind: 'contact' }
   | { kind: 'share'; light: LightDetail | null }
   | { kind: 'area' }

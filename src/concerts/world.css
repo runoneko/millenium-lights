@@ -1,0 +1,536 @@
+:root {
+  color-scheme: dark;
+  font-family: Manrope, 'Avenir Next', Arial, sans-serif;
+  background: #0b0e1c;
+  color: #f5faff;
+}
+body {
+  margin: 0;
+}
+body:has(#diary) {
+  background: radial-gradient(ellipse at 70% 8%, #203950 0, transparent 58%), #0b0e1c;
+}
+#diary {
+  --ice: #99d7ff;
+  --glass: rgba(13, 25, 43, 0.96);
+  max-width: 100%;
+  min-height: 100svh;
+}
+#diary a {
+  color: inherit;
+}
+#diary .diary-head {
+  height: 68px;
+  padding: 0 clamp(16px, 4vw, 70px);
+  border-bottom: 1px solid #334255;
+  background: #0b1424;
+  position: relative;
+  z-index: 2;
+}
+#diary .diary-head a {
+  text-decoration: none;
+}
+.brand {
+  gap: 10px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+.brand img {
+  width: 29px;
+  height: 29px;
+}
+#diary .diary-head > a:last-child {
+  font-size: 0.85rem;
+  color: #c1d3e6;
+}
+#diary > nav.diary-tabs {
+  position: fixed;
+  z-index: 7;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  flex-wrap: nowrap;
+  gap: 3px;
+  margin: 0;
+  padding: 5px;
+  border: 1px solid #46596c;
+  background: #0b1729f5;
+  border-radius: 30px;
+  box-shadow: 0 10px 40px #0008;
+}
+#diary > nav.diary-tabs a {
+  gap: 7px;
+  white-space: nowrap;
+  font-size: 13px;
+  border: 0;
+  background: transparent;
+  color: #c4d2e2;
+  padding: 8px 18px;
+  font-weight: 600;
+}
+#diary > nav.diary-tabs a[aria-current] {
+  background: #badfff;
+  color: #0b1729;
+}
+nav.diary-tabs span {
+  font-size: 19px;
+}
+.world-stage {
+  height: calc(100svh - 68px);
+  min-height: 490px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.atlas-map {
+  position: absolute;
+  inset: 0;
+  background: #0d1629;
+}
+.atlas-map:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 38%, #07102166 100%);
+  box-shadow: inset 0 0 100px #0b142560;
+}
+.world-stage:before {
+  content: '';
+  z-index: 1;
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #091322e8, transparent 47%);
+}
+.atlas-heading,
+.atlas-console,
+.venue-sheet,
+.map-tools,
+.legend,
+.map-error {
+  position: absolute;
+  z-index: 2;
+}
+.atlas-heading,
+.atlas-console {
+  left: clamp(20px, 4vw, 72px);
+}
+.atlas-heading {
+  top: 6%;
+  pointer-events: none;
+}
+.overline {
+  color: #a1c9e6;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font-size: 10px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.overline i,
+.legend i {
+  width: 7px;
+  height: 7px;
+  display: inline-block;
+  border-radius: 50%;
+  background: #74c9ff;
+  box-shadow: 0 0 12px #63baff;
+}
+#diary .atlas-heading h1 {
+  font-size: clamp(56px, 6.1vw, 106px);
+  line-height: 1;
+  letter-spacing: -0.077em;
+  font-weight: 450;
+  margin: 12px 0;
+}
+.atlas-heading em {
+  font-family: Georgia, serif;
+  font-weight: 400;
+  color: #b9ddfa;
+}
+.atlas-heading > p:last-child {
+  color: #c6d4e4;
+  font-size: 15px;
+  margin-top: 12px;
+}
+.atlas-console,
+.venue-sheet {
+  background: var(--glass);
+  border: 1px solid #47607899;
+  border-radius: 20px;
+  box-shadow: 0 10px 54px #03091570;
+}
+.atlas-console {
+  bottom: 100px;
+  width: min(310px, 40vw);
+  padding: 16px;
+}
+.atlas-console .atlas-search {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  background: #1a293c;
+  border-radius: 12px;
+  padding: 0 10px;
+  margin: 0 !important;
+}
+.atlas-search span {
+  font-size: 24px;
+  color: var(--ice);
+}
+#diary .atlas-search input {
+  border: 0;
+  background: none;
+  margin: 0;
+  padding: 8px 0;
+  font-size: 14px;
+}
+.filters {
+  display: flex;
+  gap: 5px;
+  margin: 10px 0;
+}
+.filters button,
+#diary .venue-toggle {
+  font-size: 12px;
+}
+#diary .filters button {
+  min-height: 32px;
+  padding: 4px 12px;
+}
+.venue-toggle span {
+  margin-left: auto;
+}
+#diary .venue-toggle,
+.venue-list button {
+  width: 100%;
+  justify-content: space-between;
+  border: 0;
+  background: none;
+  border-radius: 0;
+  padding: 4px 2px;
+  color: #c6daed;
+}
+.venue-list,
+.venue-shows {
+  overflow: auto;
+  max-height: min(28vh, 245px);
+}
+#diary .venue-list button,
+.venue-shows a {
+  border-top: 1px solid #344456;
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  font-size: 14px;
+}
+.venue-list small,
+.venue-shows small {
+  color: #afc2d6;
+}
+.map-tools {
+  right: 22px;
+  bottom: 105px;
+  display: grid;
+  gap: 4px;
+}
+#diary .map-tools button {
+  border-radius: 50%;
+  width: 44px;
+  justify-content: center;
+}
+.legend {
+  right: 22px;
+  top: 24px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #d1dce8;
+  font-size: 11px;
+}
+.legend i:nth-child(2) {
+  background: #f9f6ec;
+  margin-left: 10px;
+  box-shadow: 0 0 10px #fff;
+}
+.map-error {
+  top: 45%;
+  left: 10%;
+  background: var(--glass);
+  padding: 10px;
+}
+#diary button.atlas-pin {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  width: 25px;
+  height: 25px;
+  padding: 0;
+  border: 1px solid #bdeaff;
+  background: #193e59;
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+  box-shadow:
+    0 0 0 5px #64bfff24,
+    0 0 20px #63bdff88;
+  border-radius: 100%;
+}
+#diary button.atlas-pin:empty:before,
+.atlas-pin:not(:has(span)):before {
+  content: '';
+}
+#diary button.atlas-pin.past {
+  border-color: white;
+  background: #7991a2;
+}
+.atlas-pin span {
+  position: absolute;
+  top: 29px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  color: #eff8ff;
+  text-shadow: 0 1px 5px #071323;
+  font:
+    600 11px Manrope,
+    Arial,
+    sans-serif;
+  pointer-events: none;
+}
+.atlas-pin:has(span:only-child) {
+  background-image: radial-gradient(circle, #b8e4ff 0 3px, transparent 4px) !important;
+}
+.venue-sheet {
+  right: 80px;
+  bottom: 102px;
+  width: min(370px, 45vw);
+  padding: 18px 22px;
+}
+.venue-sheet h2 {
+  margin: 6px 0 12px !important;
+  font-family: Georgia, serif;
+}
+.venue-shows a {
+  text-decoration: none;
+  padding: 6px 0;
+}
+.venue-shows small {
+  margin-left: auto;
+  text-transform: capitalize;
+}
+#diary .close {
+  float: right;
+  min-height: 32px;
+  width: 32px;
+  padding: 0;
+  justify-content: center;
+}
+.world-sheet {
+  max-width: 760px;
+  margin: auto;
+  padding: 40px 24px;
+}
+.world-sheet > h2,
+#diary .diary-show h2 {
+  font-size: clamp(36px, 6vw, 66px);
+  letter-spacing: -0.055em;
+  font-weight: 460;
+}
+.world-sheet > h2:before {
+  content: 'I WAS THERE';
+  display: block;
+  color: #9fc6e5;
+  font:
+    700 10px Manrope,
+    Arial;
+  letter-spacing: 0.22em;
+  margin-bottom: 12px;
+}
+#diary .diary-show {
+  background: radial-gradient(ellipse at 100% 0%, #305574, transparent 75%), #101e31;
+  padding: clamp(18px, 5vw, 56px);
+  border-radius: 24px;
+}
+.diary-show h3 {
+  font:
+    italic 28px Georgia,
+    serif;
+  color: #baddf5;
+}
+.calendar-month {
+  color: #addefc;
+  font:
+    italic 25px Georgia,
+    serif;
+  border-bottom: 1px solid #42536a;
+  padding: 14px 0;
+}
+.diary-row time {
+  border: 1px solid #415b70;
+  border-radius: 12px;
+  padding: 8px;
+  text-align: center;
+  background: #182a3d;
+}
+#diary .diary-footer {
+  max-width: 760px;
+  margin: auto;
+  padding: 24px 20px 105px;
+  color: #a6bad0;
+  font-size: 13px;
+}
+.world-stage ~ .diary-footer {
+  margin: 0 auto;
+}
+#diary > [role='note'] {
+  position: absolute;
+  top: 49px;
+  left: 12px;
+  z-index: 5;
+  font-size: 9px;
+}
+@media (max-width: 700px) {
+  #diary .diary-head {
+    height: 54px;
+  }
+  .world-stage {
+    height: calc(100svh - 54px);
+    min-height: 510px;
+  }
+  .atlas-heading {
+    top: 12px;
+    left: 18px;
+  }
+  #diary .atlas-heading h1 {
+    font-size: 51px;
+    margin: 6px 0;
+  }
+  .atlas-heading > p:last-child {
+    margin: 6px 0;
+    font-size: 13px;
+  }
+  .legend {
+    top: auto;
+    bottom: 247px;
+    right: 13px;
+    font-size: 10px;
+  }
+  .atlas-console {
+    bottom: 77px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    padding: 10px 13px;
+  }
+  .filters {
+    margin: 7px 0 0;
+  }
+  #diary .venue-toggle {
+    min-height: 30px;
+  }
+  .map-tools {
+    right: 12px;
+    bottom: 275px;
+  }
+  .world-stage:before {
+    background: linear-gradient(#0a152399, transparent 30%, transparent 65%, #0a1424c9);
+  }
+  .venue-sheet {
+    bottom: 77px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    z-index: 4;
+  }
+  .venue-shows {
+    max-height: 24vh;
+  }
+  #diary > nav.diary-tabs {
+    bottom: 10px;
+    width: calc(100% - 24px);
+    justify-content: space-around;
+  }
+  #diary > nav.diary-tabs a {
+    font-size: 11px;
+    gap: 0;
+    flex-direction: column;
+    justify-content: center;
+    padding: 3px 8px;
+    line-height: 1.15;
+  }
+  .world-sheet {
+    padding: 18px 15px;
+  }
+  .venue-list {
+    max-height: 20vh;
+  }
+}
+#diary .diary-show h1 {
+  font-size: clamp(35px, 5.3vw, 74px);
+  margin: 16px 0 6px;
+  max-width: 15ch;
+}
+#diary .diary-show .venue-name {
+  font:
+    italic clamp(28px, 4vw, 47px)/1.1 Georgia,
+    serif;
+  color: #b9daf3;
+  margin: 10px 0;
+}
+.venue-shows a {
+  display: flex !important;
+}
+.atlas-map {
+  background-color: #0a1221;
+  background-image:
+    radial-gradient(1px 1px at 25px 31px, #93acbf 70%, transparent),
+    radial-gradient(1px 1px at 40px 47px, #576c87 70%, transparent);
+  background-size:
+    139px 161px,
+    109px 173px;
+}
+#diary > nav.diary-tabs a:not([aria-current]) {
+  background: #0b1729;
+}
+#diary .view-title {
+  margin: 0 0 15px;
+  font-size: clamp(43px, 6vw, 78px);
+  font-weight: 450;
+  letter-spacing: -0.06em;
+}
+.view-title:before {
+  content: 'I WAS THERE';
+  display: block;
+  color: #9fc6e5;
+  font:
+    700 10px Manrope,
+    Arial;
+  letter-spacing: 0.22em;
+  margin-bottom: 12px;
+}
+.diary-favorite {
+  padding: 18px 24px;
+  border: 1px solid #405871;
+  border-radius: 20px;
+  background: radial-gradient(ellipse at 98% 0%, #2c5069, transparent 70%), #17273a;
+}
+.diary-favorite h3 {
+  margin: 0;
+  color: #aed7f3;
+  font-size: 13px;
+}
+.diary-favorite a {
+  font:
+    italic 24px Georgia,
+    serif;
+}
+.diary-favorite p {
+  color: #c7d8e6;
+}
+#diary .atlas-pin.mixed {
+  border-color: white #70c4ff #70c4ff white;
+}

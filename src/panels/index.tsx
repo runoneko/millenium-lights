@@ -35,7 +35,7 @@ export function PanelView({ panel }: { panel: Panel }) {
     case 'group': return <GroupPanel ids={panel.ids} n={panel.n} />;
     case 'explore': return <ExplorePanel />;
     case 'stats': return <StatsPanel />;
-    case 'find': return <FindPanel />;
+    case 'find': return <FindPanel manage={panel.manage} />;
     case 'contact': return <ContactPanel />;
     case 'share': return <SharePanel light={panel.light} />;
     case 'area': return <AreaPanel />;

@@ -1,3 +1,4 @@
+import { DIARY } from '../config';
 // "What's new": opened from its button (top left), never by itself. A small dot marks it until this device has
 // seen the latest news (see NEWS in src/config.ts). To announce the next batch, change NEWS.id and the list below.
 import { useApp } from '../AppContext';
@@ -15,7 +16,7 @@ export function NewsPanel({ growth }: { growth?: NewsGrowth | null }) {
   return (
     <>
       <SheetHead title="What’s new on Millennium Lights" onClose={close} />
-      <div className="sh-b">
+      <div className="sh-b">{DIARY && <p><a href="/i-was-there">I Was There · Find a show and start your concert diary</a></p>}
         <section className="news-growth" aria-labelledby="newsGrowthTitle">
           <h3 id="newsGrowthTitle">{growth?.since === 'visit' ? 'Since your last visit' : growth?.since === 'arrival' ? 'Since you arrived' : growth?.since === 'check' ? 'Since you last checked' : 'Your Millennium Lights'}</h3>
           {growth === undefined ? <p className="meta" role="status">Waiting for the latest map totals…</p> : growth && (growth.lights > 0 || growth.countries > 0) ? (

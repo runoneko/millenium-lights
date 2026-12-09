@@ -96,9 +96,10 @@ Deno.serve(async (req) => {
   }
 
   // ---- send; succeed only when the e-mail service accepts the message ----
+  const requestId = typeof body.requestId === 'string' && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(body.requestId) ? body.requestId : '';
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
-    headers: { Authorization: `Bearer ${env('RESEND_API_KEY')}`, 'Content-Type': 'application/json' },
+    headers: { Authorization: `Bearer ${env('RESEND_API_KEY')}`, 'Content-Type': 'application/json', ...(requestId ? { 'Idempotency-Key': 'concert-suggestion/' + requestId } : {}) },
     body: JSON.stringify({
       from: env('CONTACT_FROM'),
       to: [env('CONTACT_TO')],
@@ -109,7 +110,7 @@ Deno.serve(async (req) => {
   }).catch(() => null);
   const out = res ? await res.json().catch(() => ({})) : {};
   if (!res || !res.ok || !out.id) {
-    console.error('email service rejected the message', res?.status, out);
+    console.error('email service rejected the message', res?.status);
     return reply({ ok: false, error: 'send' }, 502, h);
   }
   return reply({ ok: true }, 200, h);

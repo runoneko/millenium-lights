@@ -394,3 +394,6 @@ html.xp body{background:radial-gradient(1200px 600px at 50% -10%,rgba(98,188,255
 .zoom button.xmail{color:#E6F3FF;border-color:rgba(98,188,255,.55);background:rgba(28,58,99,.85);box-shadow:0 0 14px rgba(98,188,255,.35)}
 .zoom button.xmail svg{filter:drop-shadow(0 0 4px rgba(98,188,255,.6))}
 .zoom button.xmail:hover{border-color:#62BCFF;box-shadow:0 0 18px rgba(98,188,255,.55)}
+
+.ltools .concerts-nav{width:auto;min-width:44px;padding:0 8px;text-decoration:none}
+@media(max-width:420px){.ltools:has(.concerts-nav){flex-wrap:wrap;max-width:140px}.ltools .concerts-nav{order:1}}
