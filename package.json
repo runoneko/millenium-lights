@@ -11,10 +11,11 @@
     "build": "vite build && tsx scripts/prerender.tsx",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/concerts/*.test.ts",
+    "test": "tsx --test tests/concerts/*.test.ts && node --test tests/concerts/*-client.cjs",
     "concerts:import": "tsx scripts/concerts-import.ts",
     "concerts:operator": "tsx scripts/concerts-operator.ts",
-    "test:concert-db": "tsx tests/concerts/database.ts"
+    "test:concert-db": "tsx tests/concerts/database.ts",
+    "typecheck:frontend": "tsc --noEmit -p tsconfig.frontend.json"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",
