@@ -987,3 +987,12 @@ nav.diary-tabs span {
 @media (max-height: 520px) {
   #diary .venue-sheet.venue-summary { max-height: calc(100dvh - 150px); overflow-y: auto; }
 }
+
+/* Polish 09: a non-modal venue preview, with a bare close icon. */
+#diary .venue-summary button.close {
+  width: 40px; min-height: 40px; height: 40px; padding: 0;
+  margin: -5px -5px 0 0; border: 0; border-radius: 0;
+  background: transparent; box-shadow: none; color: #b5c6db;
+}
+#diary .venue-summary button.close:hover { color: #f0f3fa; background: transparent; }
+#diary .venue-summary button.close svg { width: 19px; height: 19px; }

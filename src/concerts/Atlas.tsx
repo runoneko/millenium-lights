@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { dateText, showPath } from './domain';
 import { useLoad } from './useLoad';
 import { Notice } from './Views';
@@ -198,10 +198,11 @@ function createAtlasRenderer(m: any) {
   function tapAt(pt: { x: number; y: number }, pick: (name: string) => void) {
     const r = isMobileWidth() ? 20 : 14;
     const fs = m.queryRenderedFeatures([[pt.x-r, pt.y-r], [pt.x+r, pt.y+r]], { layers: ['ml-glow'] });
-    if (!fs.length) return;
+    if (!fs.length) { pick(''); return; }
     const near = fs.map((f: any) => { const p = m.project(f.geometry.coordinates); return [Math.hypot(p.x-pt.x,p.y-pt.y), f] as [number,any]; }).sort((a: any,b: any) => a[0]-b[0]);
     const f = near[0][1];
     if (f.properties.cluster) {
+      pick('');
       const ll = f.geometry.coordinates;
       const z = mapZoomFor(clusters.expansionZoom(f.properties.cluster_id) + .5, ll[1]);
       m.easeTo({ center: ll, zoom: Math.min(16, Math.max(z, m.getZoom()+.5)), duration: reducedMotion() ? 0 : 400 });
@@ -219,22 +220,45 @@ export function Atlas({ lighting }: { lighting: ModeName }) {
     return FILTERS.includes(saved) ? saved : 'All';
   }),
     [selected, select] = useState<string>(() => restore().selected || '');
-  const groups = new Map<string, Venue>();
-  for (const s of loaded.value || []) {
-    const pos = points[s.venue];
-    if (!pos || pos.city !== s.city) continue;
-    const key = s.venue + ' · ' + s.city;
-    if (!groups.has(key))
-      groups.set(key, { name: s.venue, city: s.city, country: s.country, point: pos.point, shows: [] });
-    groups.get(key).shows.push(s);
-  }
-  const venues = [...groups.values()].filter(
-    (v) =>
-      (filter === 'All' ||
-        (filter === 'Upcoming' ? hasUpcoming(v) : v.shows.some((s) => s.status === 'completed'))),
-  );
+  const venues = useMemo(() => {
+    const groups = new Map<string, Venue>();
+    for (const s of loaded.value || []) {
+      const pos = points[s.venue];
+      if (!pos || pos.city !== s.city) continue;
+      const key = s.venue + ' · ' + s.city;
+      if (!groups.has(key))
+        groups.set(key, { name: s.venue, city: s.city, country: s.country, point: pos.point, shows: [] });
+      groups.get(key).shows.push(s);
+    }
+    return [...groups.values()].filter(
+      (v) =>
+        (filter === 'All' ||
+          (filter === 'Upcoming' ? hasUpcoming(v) : v.shows.some((s) => s.status === 'completed'))),
+    );
+  }, [loaded.value, filter]);
   const active = venues.find((v) => v.name === selected);
   const next = active ? nextPerformance(active.shows) : undefined;
+  const sheet = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!active) return;
+    const outside = (event: MouseEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element) || sheet.current?.contains(target)) return;
+      // MapLibre resolves map clicks itself: a venue replaces the current one,
+      // a cluster expands, and empty space dismisses. Never dismiss first.
+      if (target.closest('.atlas-map')) return;
+      select('');
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('dialog[open]')) select('');
+    };
+    document.addEventListener('click', outside, true);
+    window.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('click', outside, true);
+      window.removeEventListener('keydown', escape);
+    };
+  }, [active]);
   function pick(name: string) {
     select(name);
   }
@@ -245,8 +269,10 @@ export function Atlas({ lighting }: { lighting: ModeName }) {
         onFilter={(next) => { setFilter(next); select(''); }} />
       {!loaded.value && <div className="atlas-catalog-status"><Notice error={loaded.error} retry={loaded.retry} /></div>}
       {active && (
-        <section className="venue-sheet venue-summary" aria-label={active.name}>
-          <button className="close" aria-label="Close venue" onClick={() => pick('')}>×</button>
+        <section ref={sheet} className="venue-sheet venue-summary" aria-label={active.name}>
+          <button type="button" className="close" aria-label="Close venue" onClick={() => pick('')}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+          </button>
           <p className="overline">{active.city} · {countryName(active.country)}</p>
           <h2>{active.name}</h2>
           {next ? (
@@ -362,7 +388,11 @@ function Globe({
         }
       });
       m.on('error', () => { if (!renderer.current && !dead) setError(true); });
-      m.on('click', e => { if (redraw.current) renderer.current?.tapAt(e.point, current.current.pick); });
+      m.on('click', e => {
+        if (redraw.current) renderer.current?.tapAt(e.point, name => {
+          if (!name || current.current.venues.some(v => v.name === name)) current.current.pick(name);
+        });
+      });
       m.once('idle', () => box.current?.setAttribute('data-loaded', 'true'));
       m.on('moveend', () => {
         remember({ center: m.getCenter().toArray(), zoom: m.getZoom(), cameraLayout: 'homepage-v3', cameraDesktop: innerWidth >= 760 });
