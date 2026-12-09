@@ -1316,3 +1316,6 @@ nav.diary-tabs span {
 @media (min-width:600px) { #diary .catalog-filters { grid-template-columns:minmax(0,1.8fr) minmax(100px,.7fr) minmax(130px,1fr); } #diary .catalog-country { grid-column:auto; } }
 #diary .catalog-country select { width:100%; min-width:0; padding:10px 12px; }
 #diary .catalog-country option { background:#111b30; }
+
+#diary .atlas-coverage { font-size: 12px; color: #c6d4e4; }
+#diary .atlas-coverage a { color: inherit; text-decoration: underline; }
