@@ -7,6 +7,7 @@ import { XMAS } from '../config';
 import { track } from '../lib/analytics';
 import { XPhase } from '../lib/christmas';
 import { Mailroom, MailbagArt } from './Mailroom';
+import { MailbagReader } from './MailbagReader';
 
 export function ChristmasPage({ phase }: { phase: XPhase }) {
   const [writing, setWriting] = useState(false);
@@ -32,14 +33,15 @@ export function ChristmasPage({ phase }: { phase: XPhase }) {
           <p className="xp-note">Please be patient. The elves are still dealing with your ticket requests.</p>
         </main>
       ) : (
-        <main className="xp-card">
-          <MailbagArt />
-          <h2>The elves are unwrapping the Mailbag</h2>
-          <p>{phase.after
-            ? 'This Christmas, the BSB Army sent a little Christmas love to the Boys from all over the world.'
-            : 'The BSB Army is sending a little Christmas love to the Boys from all over the world.'}</p>
-          {phase.mailroom && !writing ? <button className="primary" onClick={() => setWriting(true)}>Write a Christmas wish</button> : null}
-          <a className="link" href="/">Back to Millennium Lights</a>
+        <main className="xp-open">
+          <MailbagReader after={phase.after} />
+          <div className="xp-card xp-after">
+            <p>{phase.after
+              ? 'This Christmas, the BSB Army sent a little Christmas love to the Boys from all over the world.'
+              : 'The BSB Army is sending a little Christmas love to the Boys from all over the world.'}</p>
+            {phase.mailroom && !writing ? <button className="primary" onClick={() => setWriting(true)}>Write a Christmas wish</button> : null}
+            <a className="link" href="/">Back to Millennium Lights</a>
+          </div>
         </main>
       )}
 

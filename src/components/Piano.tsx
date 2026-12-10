@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from 'react';
 import { BLUE, PIANO } from '../config';
 import { track } from '../lib/analytics';
 import type { ModeName } from '../lib/palette';
+import { xmasPhase } from '../lib/christmas';
 import { isMobileWidth, reducedMotion } from '../lib/util';
 
 type Props = {
@@ -45,7 +46,7 @@ export function pianoSpot(day = Math.floor(Date.now() / 86400e3)): [number, numb
 
 // ---------- the piano, drawn once into a small image ----------
 const PW = 150, PH = 92, K = 2;
-export function pianoSprite(outline: boolean) {   // exported for visual checks
+export function pianoSprite(outline: boolean, festive = false) {   // exported for visual checks
   const c = document.createElement('canvas'); c.width = PW * K; c.height = PH * K;
   const g = c.getContext('2d')!; g.scale(K, K); g.translate(PW / 2 - 8, PH / 2 + 4);
   const shapes = () => {
@@ -82,6 +83,16 @@ export function pianoSprite(outline: boolean) {   // exported for visual checks
   // a few black keys, in Millennium navy
   g.fillStyle = 'rgba(20,32,62,.85)';
   for (const x of [33.2, 35.6, 40.4, 42.8, 45.2]) g.fillRect(x, -3.6, 1.2, 3.2);
+  if (festive) {   // Christmas Day: a pine garland with tiny lights along the case, and a red bow on the lid
+    g.lineWidth = 1.6; g.strokeStyle = '#2f8f5b'; g.shadowBlur = 0;
+    g.beginPath(); g.moveTo(-54, 4.5); g.quadraticCurveTo(-26, 12, 0, 5); g.quadraticCurveTo(14, 1, 29, 5); g.stroke();
+    const bulbs: [number, number, string][] = [[-46, 7.8, '#ff6b6b'], [-36, 9.6, '#ffd166'], [-26, 10.1, '#62bcff'], [-16, 9.5, '#ff6b6b'], [-6, 7.3, '#ffd166'], [4, 4.8, '#62bcff'], [14, 3.4, '#ff6b6b'], [23, 4.2, '#ffd166']];
+    for (const [x, y, col] of bulbs) { g.fillStyle = col; g.shadowColor = col; g.shadowBlur = 4; g.beginPath(); g.arc(x, y, 1.5, 0, 7); g.fill(); }
+    g.shadowBlur = 0; g.fillStyle = '#e04b4b';
+    g.beginPath(); g.moveTo(-30, -33); g.lineTo(-37, -38); g.lineTo(-37, -28); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(-30, -33); g.lineTo(-23, -38); g.lineTo(-23, -28); g.closePath(); g.fill();
+    g.beginPath(); g.arc(-30, -33, 2.2, 0, 7); g.fillStyle = '#ffd166'; g.fill();
+  }
   return c;
 }
 function noteSprite(double: boolean) {
@@ -118,7 +129,8 @@ export function Piano({ mode, project, center, zoom }: Props) {
     let spot: [number, number] | null = test ? null : pianoSpot(), day = Math.floor(Date.now() / 86400e3);
     let raf = 0, running = false, alpha = 0, last = 0, nextNote = 2, lastPos: [number, number] | null = null;
     const sprites: Record<string, HTMLCanvasElement> = {};
-    const sprite = (o: boolean) => (sprites['p' + o] ||= pianoSprite(o));
+    let fest = false;   // Christmas Day decorations (the visitor's own Dec 25); re-checked in where()
+    const sprite = (o: boolean) => (sprites['p' + o + fest] ||= pianoSprite(o, fest));
     const notes = { a: noteSprite(false), b: noteSprite(true) };
     const parts: Note[] = [];
     const c = cv.current!, g = c.getContext('2d')!;
@@ -128,6 +140,7 @@ export function Piano({ mode, project, center, zoom }: Props) {
     // Is it worth drawing? Zoomed in enough, and today's spot on screen. Cheap: runs a few times a second.
     const where = (): [number, number] | null => {
       const L = live.current;
+      fest = xmasPhase().festive;
       if (L.zoom() < PIANO.minZoom) return null;
       const today = Math.floor(Date.now() / 86400e3);
       if (!test && today !== day) { day = today; spot = pianoSpot(today); }   // moves at midnight UTC

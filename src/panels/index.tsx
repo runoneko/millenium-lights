@@ -14,11 +14,12 @@ import { SharePanel } from './SharePanel';
 import { StatsPanel } from './StatsPanel';
 import { NewsPanel } from './NewsPanel';
 import { MailPanel } from './MailPanel';
+import { NorthPolePanel } from './NorthPolePanel';
 
 /** Panels that leave the map interactive beside them on desktop (soft) and the wide form. */
 export function panelMeta(p: Panel) {
   return {
-    wide: p.kind === 'form' || p.kind === 'edit' || p.kind === 'mail',
+    wide: p.kind === 'form' || p.kind === 'edit' || p.kind === 'mail' || p.kind === 'northpole',
     soft: ['light', 'group', 'explore', 'area', 'published', 'milestone', 'milestone-mine'].includes(p.kind),
     // panels about lights leave the map usable: tap another light to jump straight to it, tap empty map to close
     live: ['light', 'group', 'explore', 'area'].includes(p.kind),
@@ -28,8 +29,9 @@ export function panelMeta(p: Panel) {
 export function PanelView({ panel }: { panel: Panel }) {
   switch (panel.kind) {
     case 'about': return <AboutPanel />;
-    case 'news': return <NewsPanel growth={panel.growth} />;
+    case 'news': return <NewsPanel />;
     case 'mail': return <MailPanel />;
+    case 'northpole': return <NorthPolePanel />;
     case 'form': return <FormPanel />;
     case 'light': return <LightPanel light={panel.light} mine={panel.mine} />;
     case 'group': return <GroupPanel ids={panel.ids} n={panel.n} />;

@@ -7,6 +7,7 @@ import { DET, details, isDetail, LightDetail, LightPoint, mine as mineStore, Spa
 import { toast } from '../lib/toast';
 import { dateStr, fmt } from '../lib/util';
 import { milestoneFor, ordinal } from '../lib/milestones';
+import { useWrapped } from '../lib/design';
 
 export function LightPanel({ light, mine }: { light: LightPoint; mine?: boolean }) {
   const { close, open, discover, map } = useApp();
@@ -26,6 +27,7 @@ export function LightPanel({ light, mine }: { light: LightPoint; mine?: boolean 
       .catch(() => live && setD('error'));   // a network problem is not "removed"
     return () => { live = false; };
   }, [light.id, attempt]);
+  const wrapped = useWrapped(light.id, d && typeof d === 'object' ? (d as LightDetail).at : undefined);   // Christmas lightstick
   useEffect(() => { if (d && d !== 'missing') document.title = `${d.name || 'A BSB Army fan'} · ${cname(d.country)} | Millennium Lights`; }, [d]);
 
   if (d === 'missing') return (<><SheetHead title="This lightstick isn’t available" onClose={close} /><div className="sh-b"><p className="prose" style={{ color: '#c9d5ea', margin: 0 }}>It may have been removed.</p></div></>);
@@ -68,7 +70,7 @@ export function LightPanel({ light, mine }: { light: LightPoint; mine?: boolean 
       <SheetHead title={d.name || 'A BSB Army fan'} onClose={close} />
       <div className={'sh-b' + (fresh ? ' ld-in' : '')}>
         <div className="ld">
-          <LightStick color={d.color} />
+          <LightStick color={d.color} wrapped={wrapped} />
           <div>
             <div className="meta">{where}</div>
             {d.since ? <div className="meta">Fan since {d.since}</div> : null}

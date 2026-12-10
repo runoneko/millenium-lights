@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { BLUE, WHITE } from '../config';
 import { reducedMotion } from '../lib/util';
 import { LightStick } from './LightStick';
+import { useWrapped } from '../lib/design';
 
 export type CeremonyDoc = { id: string; color: string; lon: number; lat: number; status: string };
 
@@ -15,6 +16,7 @@ export function Ceremony({ doc, shake, flyTo, target, onDone }: {
 }) {
   const [cls, setCls] = useState('cer');
   const [lit, setLit] = useState(false);
+  const wrapped = useWrapped(doc?.id);   // no creation time given: this only reads the device's own wrapped list
   const [title, setTitle] = useState('Lighting your lightstick…');
   const [sub, setSub] = useState('');
   const rig = useRef<HTMLDivElement>(null), spark = useRef<HTMLDivElement>(null);
@@ -73,7 +75,7 @@ export function Ceremony({ doc, shake, flyTo, target, onDone }: {
     <>
       <div className={cls} aria-live="polite" style={{ ['--c' as any]: color }} onClick={() => tap.current?.()}>
         <div>
-          <div className="rigwrap"><div className="halo" /><div className="rig" ref={rig}><LightStick color={doc?.color || 'blue'} lit={lit} /></div></div>
+          <div className="rigwrap"><div className="halo" /><div className="rig" ref={rig}><LightStick color={doc?.color || 'blue'} lit={lit} wrapped={wrapped} /></div></div>
           <div className="cer-t">{title}</div>
           <div className="cer-s">{sub}</div>
         </div>
