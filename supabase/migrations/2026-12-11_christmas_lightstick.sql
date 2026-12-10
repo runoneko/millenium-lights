@@ -15,8 +15,8 @@ alter table public.light_designs enable row level security;   -- no policies: on
 revoke all on public.light_designs from public, anon, authenticated;
 
 -- Wrap a lightstick for Christmas. Needs the lightstick's private key (same proof as remove_light) and is only accepted
--- while it is Christmas Day somewhere on Earth, by the server's clock: from the first moment of the Mailbag's opening day in
--- UTC+14 to the last moment of the closing day in UTC-12.
+-- while the Christmas season is on somewhere on Earth, by the server's clock: from the first moment of the Mailroom's opening day
+-- in UTC+14 to the last moment of the closing day in UTC-12.
 create or replace function public.set_light_design(p_id text, p_token text, p_design text default 'christmas') returns boolean
 language plpgsql security definer set search_path = public, extensions as $$
 declare e christmas_events;
@@ -24,7 +24,7 @@ begin
   if p_design is distinct from 'christmas' then return false; end if;
   select * into e from christmas_events where enabled order by year desc limit 1;
   if not found then return false; end if;
-  if now() < (e.mailbag_opens::timestamp - interval '14 hours') at time zone 'UTC'
+  if now() < (e.mailroom_opens::timestamp - interval '14 hours') at time zone 'UTC'
      or now() >= ((e.submissions_close + 1)::timestamp + interval '12 hours') at time zone 'UTC' then return false; end if;
   if not exists (select 1 from lights where id = p_id and token_hash = encode(digest(coalesce(p_token, ''), 'sha256'), 'hex')) then
     return false;

@@ -24,7 +24,7 @@ writeFileSync(DIST + '/concerts-and-events.html', concertsPage());
 // /christmas/2026: the sealed Mailbag as static HTML (never any fan's wish), then the small Christmas script takes over.
 if (existsSync(DIST + '/christmas.html')) {
   const xt = readFileSync(DIST + '/christmas.html', 'utf8');
-  const sealed = { day: XMAS.mailroomOpens, mailroom: true, sealed: true, festive: false, after: false };
+  const sealed = { day: XMAS.mailroomOpens, mailroom: true, sealed: true, festive: false, snowy: false, after: false };
   mkdirSync(DIST + '/christmas', { recursive: true });
   writeFileSync(DIST + '/christmas/' + XMAS.year + '.html', xt.replace('<!--xmas-html-->', renderToString(<ChristmasPage phase={sealed} />)));
   rmSync(DIST + '/christmas.html');

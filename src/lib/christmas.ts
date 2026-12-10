@@ -32,7 +32,7 @@ export function xmasPhase(at = Date.now()): XPhase {
     day,
     mailroom,
     sealed: day < XMAS.mailbagOpens,
-    festive: on && XMAS.fx && day >= XMAS.mailbagOpens && day <= XMAS.submissionsClose,
+    festive: on && XMAS.fx && day >= XMAS.mailroomOpens && day <= `${XMAS.year + 1}-01-06`,
     // snow and Santa's North Pole village: from the day the Mailroom opens until Jan 6 (the Mailbag itself still opens on the 25th)
     snowy: on && XMAS.fx && day >= XMAS.mailroomOpens && day <= `${XMAS.year + 1}-01-06`,
     after: day > XMAS.submissionsClose,
