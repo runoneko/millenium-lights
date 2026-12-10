@@ -80,5 +80,5 @@ export const XMAS = {
   submissionsClose: '2026-12-25',
   maxMessage: 500,
   /** Santa's North Pole HQ (Christmas Day only): where it hides on the Arctic ice, and how far in you must zoom to see it. */
-  northPole: { at: [15.5, 78.2] as [number, number], minZoom: 4 },
+  northPole: { at: [-17.73, 81.65] as [number, number], minZoom: 4 },
 };
