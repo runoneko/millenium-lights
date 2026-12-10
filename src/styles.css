@@ -142,6 +142,15 @@ select.in{appearance:none;background-image:linear-gradient(45deg,transparent 50%
 .missing{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px;max-height:220px;overflow:auto}
 .missing button{padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:none;color:#D5E3F8;font:inherit;font-size:13.5px;cursor:pointer}
 .missing button:hover{border-color:rgba(98,188,255,.5);color:var(--ink)}
+/* What's new: personal map growth, above the existing changelog. */
+.news-growth{margin:0 0 20px;padding:14px 15px;border:1px solid rgba(98,188,255,.25);border-radius:16px;background:rgba(98,188,255,.055)}
+.news-growth h3{margin:0 0 8px;color:var(--ink);font-size:16px;font-weight:500;line-height:1.35}
+.news-growth .meta{margin:0;line-height:1.5}
+.news-growth-list{list-style:none;padding:0;margin:0 0 10px;display:grid;gap:8px}
+.news-growth-list li{display:grid;grid-template-columns:20px auto minmax(0,1fr);align-items:center;gap:9px;color:#c9d5ea;font-size:14px;line-height:1.35}
+.news-growth-list svg{color:#62BCFF}.news-growth-list b{font-size:18px;font-weight:500;color:#CBE7FF;font-variant-numeric:tabular-nums}
+.news-growth .link{padding:4px 0;text-align:left}
+.news-updates-title{margin:0 0 10px;color:var(--ink2);font-size:12px;font-weight:500;letter-spacing:.13em;text-transform:uppercase}
 .news{list-style:none;margin:0;padding:0}.news li{padding:12px 0;border-top:1px solid var(--line)}.news li:first-child{border-top:0;padding-top:2px}
 .news b{display:block;font-weight:500;color:var(--ink);font-size:15.5px}.news span{display:block;color:#c9d5ea;font-size:14.5px;margin:2px 0 4px}
 .news .link{display:inline-block;padding:2px 0}
@@ -456,7 +465,7 @@ html.xp body{background:radial-gradient(1200px 600px at 50% -10%,rgba(98,188,255
 .xwelcome b{display:block;font-size:17px;font-weight:600;color:var(--ink);padding:0 22px}
 .xwelcome p{margin:6px 0 12px;font-size:14px;line-height:1.5;color:var(--ink2)}
 .xw-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-.xw-row .primary,.xw-row .ghost{min-height:44px;display:inline-flex;align-items:center;padding:0 18px;text-decoration:none}
+.xw-row .primary,.xw-row .ghost{min-height:44px;display:inline-flex;align-items:center;justify-content:center;text-align:center;padding:0 18px;text-decoration:none}
 .xw-x{position:absolute;top:6px;right:8px;width:44px;height:44px;border:0;background:none;color:var(--ink2);font-size:24px;cursor:pointer}
 @keyframes xw-in{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
 @media (prefers-reduced-motion:reduce){.xwelcome{animation:none}}

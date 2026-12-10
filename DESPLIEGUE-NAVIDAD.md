@@ -114,7 +114,7 @@ Todo se muestra solo el día 25 local del visitante (y se apaga con `VITE_XMAS_F
 - Probado en preview con ?xmas=2026-12-24 / 25 / 26 y 2027-01-10 (solo con VITE_XMAS_PREVIEW=on, nunca en Production).
 
 ## Probar la casa del Polo Norte (solo Preview)
-- `/?xmas=2026-12-25&hq=pole` vuela a la casa, en la isla pequeña de Groenlandia junto a Station Nord (81,65° N, 17,73° O, zoom 5). Solo funciona con `VITE_XMAS_PREVIEW=on`.
+- `/?hq=pole` vuela a la casa (también en producción mientras haya nieve; en Preview, `/?xmas=2026-12-25&hq=pole`), en la isla pequeña de Groenlandia junto a Station Nord (81,65° N, 17,73° O, zoom 5).
 - `/?xmas=2026-12-25&hq=here` pone la casa donde estés mirando; `&hq=open` abre su panel.
 - Verificado en MapLibre con estilo en blanco (escritorio y móvil): la casa se dibuja en esa isla de Groenlandia desde zoom 4. Sin zoom suficiente no sale, es a propósito.
 
@@ -123,3 +123,8 @@ Todo se muestra solo el día 25 local del visitante (y se apaga con `VITE_XMAS_F
 - Siguen solo el 25: tarjeta de bienvenida, guirnalda del piano, bromas de Santa y el envoltorio de la lightstick.
 - El Mailbag sigue sellado hasta el 25 (lo comprueba la base de datos, no el navegador).
 - Probado en MapLibre con estilo en blanco: 4 dic nada; 10 dic nieve y casa (sin tarjeta de bienvenida); 25 dic todo; 7 ene nada.
+
+## Toques navideños desde el 5 de diciembre
+Tarjeta de bienvenida (antes del 25: "escribe tu deseo"; el 25 vuelve a salir con "abre el Mailbag"), chistes de Santa, guirnalda del piano y lightstick envuelto
+están activos del 5 de diciembre al 6 de enero. Lo único que sigue cerrado hasta el 25 es la lectura del Mailbag (lo decide la base de datos).
+La migración `2026-12-11_christmas_lightstick.sql` ahora acepta envolver desde la apertura del Mailroom. Si ya la aplicaste antes, vuelve a ejecutar solo el bloque `create or replace function public.set_light_design`.

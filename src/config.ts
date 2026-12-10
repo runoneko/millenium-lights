@@ -57,7 +57,7 @@ export const SANTA = {
  *   mailroomOpens     Christmas Mail button + Santa's Backstreet Mailroom (send a wish)
  *   mailbagOpens      the Backstreet Christmas Mailbag can be read (bsbarmy.com/christmas/2026)
  *   submissionsClose  last day to send a wish (inclusive)
- *   festive           Christmas Day experiences (from mailbagOpens to submissionsClose)
+ *   festive           Christmas touches: welcome card, Santa jokes, piano garland, wrapped lightsticks (from mailroomOpens until Jan 6)
  *   snowy             snow + Santa's North Pole village (from mailroomOpens until Jan 6)
  * Kill switches (Vercel environment variables, then redeploy):
  *   VITE_XMAS=off           whole event off in the site (the archive page stays readable)

@@ -29,7 +29,7 @@ export function panelMeta(p: Panel) {
 export function PanelView({ panel }: { panel: Panel }) {
   switch (panel.kind) {
     case 'about': return <AboutPanel />;
-    case 'news': return <NewsPanel />;
+    case 'news': return <NewsPanel growth={panel.growth} />;
     case 'mail': return <MailPanel />;
     case 'northpole': return <NorthPolePanel />;
     case 'form': return <FormPanel />;

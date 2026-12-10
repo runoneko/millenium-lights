@@ -27,8 +27,8 @@ export async function wrapLight(id: string, token: string) {
   try { await rpc('set_light_design', { p_id: id, p_token: token, p_design: 'christmas' }); } catch { /* the wrapping stays on this device */ }
 }
 
-// Only lightsticks lit around Christmas Day (UTC Dec 24 to 27) can be wrapped, so older ones are never even asked about.
-const inWindow = (at?: number) => !!at && at >= Date.UTC(XMAS.year, 11, 24) && at < Date.UTC(XMAS.year, 11, 27);
+// Only lightsticks lit during the Christmas season (UTC Dec 4 to 27) can be wrapped, so older ones are never even asked about.
+const inWindow = (at?: number) => !!at && at >= Date.UTC(XMAS.year, 11, 4) && at < Date.UTC(XMAS.year, 11, 27);
 
 /** Is this lightstick wrapped for Christmas? Own lightsticks answer instantly from this device. */
 export function useWrapped(id?: string, at?: number): boolean {

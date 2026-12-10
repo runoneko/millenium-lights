@@ -41,24 +41,27 @@ export function XmasSnow() {
   return <canvas ref={cv} className="xsnow" aria-hidden="true" />;
 };
 
-const SEEN = `ml_xmas_welcome_${XMAS.year}`;
+const seenKey = () => `ml_xmas_welcome_${XMAS.year}` + (xmasPhase().sealed ? '' : '_open');   // the card comes back once when the Mailbag opens
 /** One small card per device on Christmas Day. Not a modal: the map stays usable. */
-export function XmasWelcome({ onWave }: { onWave(): void }) {
+export function XmasWelcome({ onWave, onWrite }: { onWave(): void; onWrite(): void }) {
   const on = useFestive(), [open, setOpen] = useState(false);
   useEffect(() => {
-    if (!on || LS.get<boolean>(SEEN, false)) return;
+    if (!on || LS.get<boolean>(seenKey(), false)) return;
     const t = setTimeout(() => { setOpen(true); track('xmas-welcome-shown'); }, 3500);
     return () => clearTimeout(t);
   }, [on]);
-  const close = () => { LS.set(SEEN, true); setOpen(false); };
+  const close = () => { LS.set(seenKey(), true); setOpen(false); };
   if (!on || !open) return null;
   return (
     <aside className="xwelcome" role="region" aria-label="Merry Christmas from Millennium Lights">
       <button type="button" className="xw-x" aria-label="Close" onClick={close}>×</button>
       <b>Merry Christmas from Millennium Lights</b>
-      <p>The Backstreet Christmas Mailbag is open. Read the wishes the BSB Army sent to the Boys from all over the world.</p>
+      {xmasPhase().sealed ? <p>Santa’s Backstreet Mailroom is open. Write a Christmas wish for the Boys, and come back on December 25th to open the Mailbag.</p>
+        : <p>The Backstreet Christmas Mailbag is open. Read the wishes the BSB Army sent to the Boys from all over the world.</p>}
       <div className="xw-row">
-        <a className="primary" href={`/christmas/${XMAS.year}`} onClick={() => { track('xmas-welcome-mailbag'); close(); }}>Open the Mailbag</a>
+        {xmasPhase().sealed
+          ? <button type="button" className="primary" onClick={() => { track('xmas-welcome-write'); close(); onWrite(); }}>Write a Christmas wish</button>
+          : <a className="primary" href={`/christmas/${XMAS.year}`} onClick={() => { track('xmas-welcome-mailbag'); close(); }}>Open the Mailbag</a>}
         <button type="button" className="ghost" onClick={() => { track('xmas-welcome-wave'); close(); onWave(); }}>Light up the world</button>
       </div>
     </aside>
