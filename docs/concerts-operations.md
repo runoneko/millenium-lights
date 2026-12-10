@@ -40,7 +40,7 @@ Only the concert entry imports the concert session. The map uses its original st
 
 ## Catalog and rights
 
-The official schedule has 52 individual performance dates at 10 stops. The performance source is the guide's date array. Sale milestones and VIP information stay in the guide. Reviewed date and city parity on 2026-12-08 was 6 Las Vegas, 12 Toronto, 2 Mexico City, 17 London, 2 Vienna, 3 Amsterdam, 2 Berlin, 2 Zürich, 3 Hamburg and 3 Munich. Four dates are in 2026 and 48 in 2027. The guide uses the shorter Letzigrund label and the longer Allianz Arena label. The official feed and guide describe the same stops. [Official events](https://backstreetboys.com/events/)
+The official schedule has 56 individual performance dates at 10 stops. The performance source is the guide's date array. Sale milestones and VIP information stay in the guide. Reviewed date and city parity on 2026-12-08 was 6 Las Vegas, 12 Toronto, 2 Mexico City, 17 London, 2 Vienna, 3 Amsterdam, 2 Berlin, 2 Zürich, 3 Hamburg and 3 Munich. Four dates are in 2026 and 48 in 2027. The guide uses the shorter Letzigrund label and the longer Allianz Arena label. The official feed and guide describe the same stops. [Official events](https://backstreetboys.com/events/)
 
 Independent history contains one verified completed show, 2017-03-01 at The AXIS in Las Vegas. The reviewed manifest records the contemporaneous evidence and reviewer rationale. Other years have no verified historical coverage in this release. There are zero licensed setlist.fm records. The 11 synthetic fixtures include one unpublished performance and are restricted to local verification. [Opening-night review](https://www.billboard.com/music/concerts/backstreet-boys-larger-than-life-las-vegas-residency-review-7710004/)
 
