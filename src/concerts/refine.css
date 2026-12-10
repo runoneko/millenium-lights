@@ -309,3 +309,8 @@ body:has(#diary) { background: var(--concert-space, #0b0e1c); transition: backgr
 #diary .auth-actions .diary-link { min-height: 40px; background: none; border-color: transparent; color: var(--ink2); }
 #diary .auth-actions .diary-link:hover:not(:disabled) { color: var(--ink); background: none; }
 #diary .auth-box form button, #diary .fan-switch button { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 46px; }
+
+/* Christmas on the venues map: snow, and red / green dots to match the lights (see Atlas.tsx) */
+.xsnow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+#diary .atlas-filter-wrap.xmas .atlas-filter-label i{background:#ff5a64;box-shadow:0 0 8px #ff5a64}
+#diary .atlas-filter-wrap.xmas .atlas-filter-label i.past{background:#7be39a;box-shadow:0 0 8px #7be39a}

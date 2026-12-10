@@ -11,6 +11,7 @@ import { isMobileWidth, reducedMotion } from '../lib/util';
 import { CENT, guessCountry } from '../lib/countries';
 import points from './venue-points.json';
 import { venuePoints } from './api';
+import { XmasSnow, useFestive } from '../components/XmasDay';
 import { catalog, countryName, nextPerformance, venuePath, type Performance } from './venue';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
@@ -63,6 +64,7 @@ function createAtlasRenderer(m: any) {
   const clusters = new LightClusters(LOOK.clusterRadius, CLUSTER_MAX);
   let level = -1;
   let count = 0;
+  let whiteExpr: any = null, colorExpr: any = null;
   function update(venues: Venue[]) {
     count = venues.length;
     clusters.load(venues.map(v => ({ id: v.name, lon: v.point[0], lat: v.point[1], color: hasUpcoming(v) ? 'blue' : 'white' })));
@@ -185,6 +187,7 @@ function createAtlasRenderer(m: any) {
     const F = ['case', ['has', 'point_count'], ['min', LOOK.clusterMax, ['+', 1, ['*', LOOK.clusterGrowth, ['ln', ['get', 'point_count']]]]], 1];
     const white = ['case', ['has', 'point_count'], ['>', ['*', 2, ['get', 'w']], ['get', 'point_count']], ['==', ['get', 'c'], 'w']];
     const colr = ['case', white, '#e9f3ff', BLUE];
+    whiteExpr = white; colorExpr = colr;
     const size = (k: number, a: number, b: number, c: number, d: number) => ['interpolate', ['linear'], ['zoom'], 0, ['*', a * k, F], 5, ['*', b * k, F], 10, ['*', c * k, F], 16, ['*', d * k, F]];
     const base = { source: 'ml-lights', type: 'circle' };
     m.addLayer({ ...base, id: 'ml-shade', paint: { 'circle-radius': size(LOOK.halo, 7, 9, 12, 15), 'circle-color': '#08101f', 'circle-blur': 1, 'circle-opacity': 0 } });
@@ -215,7 +218,13 @@ function createAtlasRenderer(m: any) {
       pick(f.properties.id);
     }
   }
-  return { initialize, update, paintMap, tapAt };
+  // Christmas: upcoming shows glow red, past ones green (the same split as blue and white).
+  function setFestive(on: boolean) {
+    if (!whiteExpr) return;
+    const c = on ? ['case', whiteExpr, '#7be39a', '#ff5a64'] : colorExpr;
+    for (const id of ['ml-glow', 'ml-mid']) { try { m.setPaintProperty(id, 'circle-color', c); } catch { /* layer not ready */ } }
+  }
+  return { initialize, update, paintMap, tapAt, setFestive };
 }
 
 export function Atlas({ lighting }: { lighting: ModeName }) {
@@ -328,6 +337,7 @@ function Globe({
   const current = useRef({ venues, pick });
   current.current = { venues, pick };
   const redraw = useRef<() => void>(null);
+  const festive = useFestive();
   useEffect(() => {
     let dead = false;
     (async () => {
@@ -434,6 +444,7 @@ function Globe({
       redraw.current = undefined;
     };
   }, []);
+  useEffect(() => { if (ready) renderer.current?.setFestive(festive); }, [ready, festive]);
   useEffect(() => {
     const r = renderer.current;
     if (!ready || !r) return;
@@ -468,6 +479,7 @@ function Globe({
   return (
     <>
       <div className="atlas-map" ref={box} aria-label="World map of concert venues" />
+      <XmasSnow />
       <MapControls ready={ready} map={map} filter={filter} onFilter={onFilter} />
       <AtlasCredits />
       {error && <p className="map-error">Map unavailable. <a href="/i-was-there?tab=browse">Browse shows</a> instead.</p>}
@@ -495,6 +507,7 @@ function MapControls({ ready, map, filter, onFilter }: {
   filter: VenueFilter;
   onFilter: (filter: VenueFilter) => void;
 }) {
+  const festive = useFestive();
   const [open, setOpen] = useState(false);
   const [locating, setLocating] = useState(false);
   const [message, setMessage] = useState('');
@@ -563,7 +576,7 @@ function MapControls({ ready, map, filter, onFilter }: {
       <button type="button" className="atlas-map-control" aria-label={locating ? 'Finding your area' : 'Go to your area'} title="Go to your area" disabled={!ready || locating} aria-busy={locating} onClick={locate}><LocateIcon /></button>
       <button type="button" className="atlas-map-control" aria-label="Zoom in" title="Zoom in" disabled={!ready} onClick={() => map.current?.zoomIn({ duration: duration() })}>+</button>
       <button type="button" className="atlas-map-control" aria-label="Zoom out" title="Zoom out" disabled={!ready} onClick={() => map.current?.zoomOut({ duration: duration() })}>−</button>
-      <div className="atlas-filter-wrap" ref={filterBox}>
+      <div className={'atlas-filter-wrap' + (festive ? ' xmas' : '')} ref={filterBox}>
         <button type="button" className="atlas-map-control atlas-filter-control" ref={filterButton}
           aria-label={`Filter concert venues (${filter})`} title={`Filter concert venues (${filter})`}
           aria-expanded={open} aria-controls={open ? 'atlas-filter-options' : undefined}

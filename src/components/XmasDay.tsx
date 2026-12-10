@@ -6,7 +6,7 @@ import { track } from '../lib/analytics';
 import { xmasPhase } from '../lib/christmas';
 import { LS, isMobileWidth, reducedMotion } from '../lib/util';
 
-const useFestive = (key: 'festive' | 'snowy' = 'festive') => {
+export const useFestive = (key: 'festive' | 'snowy' = 'festive') => {
   const [on, setOn] = useState(false);   // false on the server and on the first client render, so hydration matches
   useEffect(() => { setOn(xmasPhase()[key]); const t = setInterval(() => setOn(xmasPhase()[key]), 5 * 60 * 1000); return () => clearInterval(t); }, [key]);
   return on;
