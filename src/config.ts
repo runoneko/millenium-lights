@@ -44,7 +44,7 @@ export const PIANO = { enabled: env.VITE_PIANO !== 'off', minZoom: 9.5, size: 1,
 
 // "What's new" button (top left). A small blue dot shows until this device opens the latest news.
 // Change the id when there's a new batch to announce, so the dot comes back for everyone.
-export const NEWS = { enabled: env.VITE_NEWS !== 'off', id: '2026-12-christmas' };
+export const NEWS = { enabled: env.VITE_NEWS !== 'off', id: '2026-12-beta' };
 
 export const SANTA = {
   enabled: env.VITE_SANTA !== 'off',
@@ -64,7 +64,8 @@ export const SANTA = {
  *   mailroomOpens     Christmas Mail button + Santa's Backstreet Mailroom (send a wish)
  *   mailbagOpens      the Backstreet Christmas Mailbag can be read (bsbarmy.com/christmas/2026)
  *   submissionsClose  last day to send a wish (inclusive)
- *   festive           Christmas Day experiences (from mailbagOpens to submissionsClose)
+ *   festive           Christmas touches: welcome card, Santa jokes, piano garland, wrapped lightsticks (from mailroomOpens until Jan 6)
+ *   snowy             snow + Santa's North Pole village (from mailroomOpens until Jan 6)
  * Kill switches (Vercel environment variables, then redeploy):
  *   VITE_XMAS=off           whole event off in the site (the archive page stays readable)
  *   VITE_XMAS_MAILROOM=off  hides the Christmas Mail button and the form (or, without redeploying, run in Supabase:
@@ -86,5 +87,5 @@ export const XMAS = {
   submissionsClose: '2026-12-25',
   maxMessage: 500,
   /** Santa's North Pole HQ (Christmas Day only): where it hides on the Arctic ice, and how far in you must zoom to see it. */
-  northPole: { at: [0, 84.5] as [number, number], minZoom: 4.2 },
+  northPole: { at: [-17.73, 81.65] as [number, number], minZoom: 4 },
 };

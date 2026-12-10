@@ -8,7 +8,11 @@ import { useEffect, useRef, useState } from 'react';
 import { BLUE, SANTA } from '../config';
 import { track } from '../lib/analytics';
 import type { ModeName } from '../lib/palette';
+import { xmasPhase } from '../lib/christmas';
 import { isMobileWidth, reducedMotion } from '../lib/util';
+
+// Christmas Day only: Santa says something else each tap.
+const XMAS_LINES = ['Still processing 4.2 million ticket requests. Good luck, Santa!', 'The elves say “Larger than life” is not a valid shoe size.', 'Rudolph asked for front row. He got the lights.', 'Ho ho hold on, the stage is not ready.', 'Please remain seated. The reindeer are warming up.', 'Naughty list: anyone who talked through the ballad.'];
 
 type Props = {
   mode: ModeName;
@@ -157,6 +161,7 @@ export function Santa({ mode, busy, project, center, zoom }: Props) {
   const at = useRef<[number, number] | null>(null);          // Santa's screen position, for the message
   const live = useRef({ mode, busy, project, center, zoom }); live.current = { mode, busy, project, center, zoom };
   const [msg, setMsg] = useState<{ x: number; y: number } | null>(null);
+  const [xmasLine, setXmasLine] = useState('');
   const [on, setOn] = useState(false);   // browser only: the pre-rendered pages never include it
 
   useEffect(() => { setOn(!!santaSeason()); }, []);
@@ -277,7 +282,7 @@ export function Santa({ mode, busy, project, center, zoom }: Props) {
   useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(null), 5000); return () => clearTimeout(t); }, [msg]);
 
   if (!on) return null;
-  const tap = () => { const p = at.current || [innerWidth / 2, innerHeight / 2]; setMsg({ x: p[0], y: p[1] }); track('santa_tap'); };
+  const tap = () => { setXmasLine(xmasPhase().festive ? XMAS_LINES[Math.floor(Math.random() * XMAS_LINES.length)] : ''); const p = at.current || [innerWidth / 2, innerHeight / 2]; setMsg({ x: p[0], y: p[1] }); track('santa_tap'); };
   return (
     <>
       <canvas ref={cv} className="santa" aria-hidden="true" />
@@ -285,7 +290,7 @@ export function Santa({ mode, busy, project, center, zoom }: Props) {
       {msg ? (
         <div className="santa-msg" role="status" style={{ left: Math.max(12, Math.min(innerWidth - 252, msg.x - 120)), top: Math.max(12, msg.y - 96) }}>
           <b>Have a very Backstreet Christmas!</b>
-          <span>Larger than life. Brighter together.</span>
+          <span>{xmasLine || 'Larger than life. Brighter together.'}</span>
         </div>
       ) : null}
     </>
