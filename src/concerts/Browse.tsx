@@ -24,7 +24,7 @@ export function Browse({ upcoming }: { upcoming: boolean }) {
 function Heading({ upcoming }: { upcoming: boolean }) {
   return <header className="catalog-heading">
     <h1>Shows</h1>
-    <p>Find the nights you remember. Discover the ones to come.</p>
+    <p>Find the nights to remember.</p>
     <nav className="catalog-mode" aria-label="Show period">
       <a href={sectionPath('browse')} aria-current={!upcoming ? 'page' : undefined}>Past shows</a>
       <a href={sectionPath('upcoming')} aria-current={upcoming ? 'page' : undefined}>Upcoming shows</a>
@@ -74,6 +74,13 @@ function BrowseLocal({ upcoming, rows }: { upcoming: boolean; rows: Show[] }) {
             {f.query && <button className="catalog-clear-search" type="button" aria-label="Clear search" onClick={() => set({ query: '' })}><CatalogIcon name="close" /></button>}
           </span>
         </label>
+        {yearList.length > 1 && <label className="catalog-yearpick">
+          <span>Year</span>
+          <select value={f.year} onChange={e => { set({ year: e.target.value }); track('concert-year-filter'); }}>
+            <option value="">All years ({yearList.length})</option>
+            {yearList.map(y => <option key={y} value={y}>{y} ({years.get(y) || 0})</option>)}
+          </select>
+        </label>}
         <label className="catalog-country">
           <span>Country</span>
           <select value={f.country} onChange={e => set({ country: e.target.value })}>
@@ -95,16 +102,6 @@ function BrowseLocal({ upcoming, rows }: { upcoming: boolean; rows: Show[] }) {
             {tourList.map(t => <button type="button" key={t} aria-pressed={f.tour === t} style={tourStyle(t)}
               onClick={() => { set({ tour: f.tour === t ? '' : t }); track('concert-tour-filter'); }}>
               <i aria-hidden="true" />{t}<small>{tours.get(t) || 0}</small>
-            </button>)}
-          </div>
-        </div>}
-        {yearList.length > 1 && <div className="catalog-facet catalog-yearset" role="group" aria-label="Filter by year">
-          <span className="catalog-facet-title">Year</span>
-          <div>
-            <button type="button" aria-pressed={!f.year} onClick={() => set({ year: '' })}>All years</button>
-            {yearList.map(y => <button type="button" key={y} aria-pressed={f.year === y}
-              onClick={() => { set({ year: f.year === y ? '' : y }); track('concert-year-filter'); }}>
-              {y}<small>{years.get(y) || 0}</small>
             </button>)}
           </div>
         </div>}
