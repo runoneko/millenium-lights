@@ -63,3 +63,34 @@ Table Editor → `christmas_wishes`:
 - Build completo (`vite build` + prerender) y la página `/christmas/2026` y el panel del mapa en Chromium
   (escritorio y móvil, Tallinn y Honolulu), con el envío en modo demo (sin Supabase).
 - **No probado**: la Edge Function `wish` contra tu Supabase real (no tengo acceso). Haz la prueba del paso 4.
+
+---
+
+# Fase 3: Santa's North Pole HQ + BSB Ticket Department
+
+Solo el **25 de diciembre** (hora local del visitante), escondido en el hielo del Ártico (`XMAS.northPole` en
+`src/config.ts`: cerca del Polo Norte, visible desde zoom 4.2). No aparece en menús, búsqueda ni en el pop-up.
+Al tocarlo se abre el HQ con tres departamentos:
+
+- **BSB Ticket Department**: la oficina con el elfo agobiado (mira la pantalla, coge el teléfono, suspira),
+  los indicadores de broma (99 % · Not enough. · Larger Than Life.), y los avisos que rotan de uno en uno.
+  No hay cola, compra ni registro de ningún tipo.
+- **Backstreet Mailroom**: el mismo formulario que el botón Christmas Mail.
+- **Christmas Mailbag**: lleva a /christmas/2026 (el lector llega en la siguiente entrega).
+
+Archivos: `src/components/NorthPole.tsx` (capa del mapa, dibujada en canvas como Santa y el piano),
+`src/panels/NorthPolePanel.tsx`, y pequeños cambios en `App.tsx`, `AppContext.ts`, `panels/index.tsx`,
+`config.ts`, `styles.css`. Sin base de datos ni peticiones de red.
+
+Probarlo antes del 25 (solo en Preview de Vercel con `VITE_XMAS_PREVIEW=on`):
+- `?xmas=2026-12-25&hq=open` abre el HQ directamente.
+- `?xmas=2026-12-25&hq=here` pone el pueblecito donde estés mirando (haz zoom > 4.2).
+En producción esos parámetros no hacen nada. Para quitarlo: `VITE_XMAS_FX=off` y redeploy.
+
+## Fase 3b · Lector del Mailbag (25 dic)
+
+Solo frontend: no hay SQL nuevo ni Edge Function nueva (usa `christmas_stats`, `christmas_wishes_page`, `christmas_wish`, `report_christmas_wish`, ya aplicadas).
+- `/christmas/2026` el día 25 (fecha local del visitante) muestra el lector: contador, filtro por país, "Surprise me", cartas, Compartir, Reportar y enlace `?w=<id>` a una carta concreta. Pasado el 25 sigue como archivo.
+- Antes del 25 no hay ninguna carta ni en el HTML ni en la red: las funciones devuelven `{sealed:true}` con el reloj del servidor.
+- Interruptor: `VITE_XMAS=off` o `christmas_events.enabled=false` (nuevos deseos). Para ocultar una carta: `status='hidden'` en `christmas_wishes`.
+- Las cartas de ejemplo ("Sample · …") solo salen en builds con `VITE_XMAS_PREVIEW=on` o sin Supabase; nunca en producción.
