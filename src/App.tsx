@@ -1,4 +1,4 @@
-import { CONFIG, NEWS } from './config';
+import { CONFIG, NEWS, XMAS } from './config';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppCtx, Ctx, NewDoc, Panel } from './AppContext';
 import { AboutContent } from './components/AboutContent';
@@ -86,6 +86,14 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
   }, []);
   useEffect(() => { if (/^#christmas-mail$/.test(location.hash) && xmasPhase().mailroom) show({ kind: 'mail' }); }, [show]);
   // preview builds only (VITE_XMAS_PREVIEW=on): ?xmas=2026-12-25&hq=open opens Santa's North Pole HQ directly
+  // preview builds only: ?xmas=2026-12-25&hq=pole flies to the real North Pole village (zoom 5)
+  useEffect(() => {
+    if (!previewDay() || new URLSearchParams(location.search).get('hq') !== 'pole') return;
+    let tries = 0; const t = setInterval(() => {
+      if (map.current || ++tries > 20) { clearInterval(t); map.current?.flyTo(XMAS.northPole.at[0], XMAS.northPole.at[1], 5); }
+    }, 500);
+    return () => clearInterval(t);
+  }, []);
   useEffect(() => { if (previewDay() && xmasPhase().festive && new URLSearchParams(location.search).get('hq') === 'open') show({ kind: 'northpole' }); }, [show]);
   // Top Sharers: did this visit start from someone's shared /light/<id> link? (runs before the address bar changes)
   useEffect(() => { captureRef(lightIdFromUrl(), mine.all().length > 0); }, []);
