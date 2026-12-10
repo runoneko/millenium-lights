@@ -26,7 +26,7 @@ import { AUTH_GOOGLE, FAN_IDENTITY } from '../config';
 import { fanId, fanPath } from '../lib/fanPublic';
 import { finishEmailFlow, withBrowserAuthLock, clearEmailFlow, authFlowOwner } from './identity';
 import { GuestStart } from './GuestStart';
-import { FanSettings } from './FanAccount';
+import { FanSettings, LinkLightsCard } from './FanAccount';
 import { FanProfile } from './FanProfile';
 import { MyShows, DiaryWelcome, type DiaryGroup } from './MyShows';
 import { mine, store, isDetail } from '../lib/store';
@@ -162,7 +162,7 @@ function Layout({emailMessage = ''}: {emailMessage?:string}) {
   );
 }
 function Workspace({ actor, restoring, guest }: { actor: string | null; restoring: boolean; guest: boolean }) {
-  const [signIn, setSignIn] = useState(false),
+  const [signIn, setSignIn] = useState(() => !actor && params.get('signin') === '1'),
     [guestStart, setGuestStart] = useState(false),
     [version, bump] = useState(0),
     [busy, setBusy] = useState(false),
@@ -426,7 +426,8 @@ function Workspace({ actor, restoring, guest }: { actor: string | null; restorin
             !signIn && !guestStart && <DiaryWelcome onGoogle={AUTH_GOOGLE ? () => setSignIn(true) : undefined}>{FAN_IDENTITY ? <><button className="diary-primary" onClick={()=>setGuestStart(true)}>Start my diary</button><button onClick={()=>setSignIn(true)}>Sign in with email</button></> : <button className="diary-primary" onClick={() => setSignIn(true)}>Sign in with email</button>}</DiaryWelcome>
           ) : !d ? (
             <Notice error={personal.error} retry={personal.retry} />
-          ) : (
+          ) : (<>
+            {FAN_IDENTITY && <LinkLightsCard actor={actor} hasProfile={!!profile} onOpenAccount={()=>setAccountOpen(true)}/>}
             <MyShows diary={d} group={group} page={page} busy={busy} expanded={expanded} setExpanded={setExpanded}
               onGroup={next=>{if(next===group)return;setGroup(next);setPage(restorePage(readNavigationState('my-page:' + actor + ':' + next, 0)));setExpanded('');}}
               onPage={next=>{setPage(next);setExpanded('');}}
@@ -441,7 +442,7 @@ function Workspace({ actor, restoring, guest }: { actor: string | null; restorin
                   Rename display name
                 </button>
               )}
-              {FAN_IDENTITY && <FanSettings actor={actor} guest={guest} hasProfile={!!profile} onName={()=>setOnboarding(true)}/>}
+              {FAN_IDENTITY && <FanSettings actor={actor} guest={guest} hasProfile={!!profile} shows={d.allCount} onName={()=>setOnboarding(true)}/>}
               {!guest && <button
                 onClick={async () => {
                   stash(null);
@@ -453,7 +454,7 @@ function Workspace({ actor, restoring, guest }: { actor: string | null; restorin
               </button>}
               {guest && <p className="fan-linked-note">Link your email before signing out or clearing browser data. An unlinked guest diary cannot be recovered on another device.</p>}
             </>}/>
-          )}
+          </>)}
         </>
       ) : (
         <Browse upcoming={tab === 'upcoming'} />

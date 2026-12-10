@@ -275,3 +275,7 @@ body:has(#diary) { background: #0b0e1c; }
 #diary .footer-privacy p { font-size: 14px; line-height: 1.6; color: #c9d5ea; }
 #diary .footer-privacy[open] { padding-bottom: 16px; }
 #diary .footer-back { font-size: 14px; }
+
+.fan-link-card{border-color:rgba(122,200,255,.45)}
+.fan-link-card h2{margin-top:0}
+.fan-switch{margin-top:.75rem;padding-top:.75rem;border-top:1px solid rgba(255,255,255,.14)}
