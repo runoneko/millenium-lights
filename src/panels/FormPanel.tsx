@@ -10,6 +10,8 @@ import { Color, DET, mine, store } from '../lib/store';
 import { toast } from '../lib/toast';
 import { LS, rid } from '../lib/util';
 import { loadWorld, placeInCity } from '../lib/world';
+import { wrapLight } from '../lib/design';
+import { xmasPhase } from '../lib/christmas';
 import { CityHit, lookupCity, searchCities } from '../lib/geocode';
 import { clearRef, current as currentRef } from '../lib/ref';
 
@@ -56,6 +58,7 @@ function LightForm() {
   const hp = useRef<HTMLInputElement>(null);
   const refs = { name: useRef<HTMLInputElement>(null), country: useRef<HTMLSelectElement>(null), city: useRef<HTMLInputElement>(null), since: useRef<HTMLInputElement>(null), msg: useRef<HTMLTextAreaElement>(null) };
   const tsBox = useRef<HTMLDivElement>(null);
+  const festive = xmasPhase().festive, [wrap, setWrap] = useState(true);   // Christmas Day only: wrap the new lightstick
   const bot = useRef<{ token: () => string; reset: () => void } | null>(null);
   useEffect(() => { if (turnstileOn()) mountTurnstile(tsBox.current).then((t) => { bot.current = t; }); }, []);
 
@@ -115,6 +118,7 @@ function LightForm() {
     track('lightstick-lit', { color: doc.color, country: doc.country });
     clearRef();   // a referral is used once
     mine.set([...mine.all(), { id, token, at: doc.at }]);
+    if (festive && wrap) { track('xmas-lightstick'); void wrapLight(id, token); }
     if (st === 'published') DET.set(id, { ...doc, status: st });
     LS.set('ml_draft', { ...draft, msg: '' });
     lit({ id, color: doc.color, lon: doc.lon, lat: doc.lat, country: doc.country, at: doc.at, status: st }, shake);
@@ -135,6 +139,7 @@ function LightForm() {
                 </button>
               ))}
             </div>
+            {festive ? <label className="xwrap-opt"><input type="checkbox" checked={wrap} onChange={(e) => setWrap(e.target.checked)} /> Wrap my lightstick for Christmas 🎄</label> : null}
             <label className="lbl" htmlFor="fName">Name or fan nickname</label>
             <input ref={refs.name} className="in" id="fName" maxLength={40} autoComplete="nickname" required placeholder="Your name or fan nickname" value={draft.name} onChange={set('name')} aria-invalid={!!err.name} aria-describedby="eN" />
             <div className="err" id="eN">{err.name}</div>
@@ -164,7 +169,7 @@ function LightForm() {
           <div>
             <div className="prev" aria-live="polite">
               <div className="lbl" style={{ marginTop: 0 }}>Your preview</div>
-              <LightStick color={draft.color} />
+              <LightStick color={draft.color} wrapped={festive && wrap} />
               <q style={{ opacity: draft.msg.trim() ? 1 : .55 }}>{draft.msg.trim() || 'Your message will glow here.'}</q>
               <div className="who">{who}</div>
             </div>

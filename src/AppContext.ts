@@ -1,7 +1,6 @@
 import { createContext, RefObject, useContext } from 'react';
 import type { MapApi } from './components/WorldMap';
 import type { LightDetail, LightPoint } from './lib/store';
-import type { NewsGrowth } from './lib/news';
 
 export type Panel =
   | { kind: 'about'; push?: boolean }
@@ -23,8 +22,9 @@ export type Panel =
   | { kind: 'edit'; id: string }
   | { kind: 'countries'; period?: 'all' | 'day' }
   | { kind: 'sharers' }
-  | { kind: 'news'; growth?: NewsGrowth | null }
+  | { kind: 'news' }
   | { kind: 'mail' }
+  | { kind: 'northpole' }
   | { kind: 'cshare'; period: 'all' | 'day' }
   | { kind: 'mshare'; t: number; light: LightDetail | null; link?: boolean };
 

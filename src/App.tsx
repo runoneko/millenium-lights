@@ -4,7 +4,7 @@ import { AppCtx, Ctx, NewDoc, Panel } from './AppContext';
 import { AboutContent } from './components/AboutContent';
 import { Ceremony, CeremonyDoc } from './components/Ceremony';
 import { InfoIcon, LocateIcon, MailIcon, ShareIcon, RankIcon, SparkleIcon, UsersIcon } from './components/Icons';
-import { xmasPhase } from './lib/christmas';
+import { previewDay, xmasPhase } from './lib/christmas';
 import { LightingMenu } from './components/LightingMenu';
 import { Sheet } from './components/Sheet';
 import { Toast } from './components/Toast';
@@ -12,6 +12,8 @@ import { MapApi, WorldMap } from './components/WorldMap';
 import { MilestoneWave } from './components/MilestoneWave';
 import { Santa } from './components/Santa';
 import { Piano } from './components/Piano';
+import { NorthPole } from './components/NorthPole';
+import { XmasSnow, XmasWelcome } from './components/XmasDay';
 import { achieved, dueCelebration, Due, markSeen, milestoneFor, milestoneFromUrl, refreshMilestones, seen } from './lib/milestones';
 import { fmt, LS, reducedMotion, shownAt } from './lib/util';
 import { Mode, resolveMode } from './lib/palette';
@@ -20,7 +22,6 @@ import { captureRef } from './lib/ref';
 import { DET, LightPoint, mine, pruneDetails, store } from './lib/store';
 import { toast } from './lib/toast';
 import { startAnalytics, track } from './lib/analytics';
-import { NewsBaseline, newsGrowth, validNewsCounts } from './lib/news';
 import { PanelView, panelMeta } from './panels';
 
 // Which sheets count as an event in the visit stats (opening a lightstick counts too, as "light-viewed").
@@ -59,13 +60,7 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
   // the last numbers they saw straight away (updated as soon as the lights arrive); first-time visitors see the line
   // fade in once the real numbers are there. Read after mount so the prerendered HTML hydrates cleanly.
   const [lastSeen, setLastSeen] = useState<{ n: number; c: number } | null>(null);
-  const [newsBase, setNewsBase] = useState<NewsBaseline | null | undefined>(undefined);
-  useEffect(() => {
-    const s = LS.get<unknown>('ml_counts', null);
-    // Capture the previous visit's totals before the existing counter cache is refreshed.
-    if (validNewsCounts(s) && s.n > 0) { setLastSeen(s); setNewsBase({ counts: s, since: 'visit' }); }
-    else setNewsBase(null);
-  }, []);
+  useEffect(() => { const s = LS.get<{ n: number; c: number } | null>('ml_counts', null); if (s && s.n > 0) setLastSeen(s); }, []);
   useEffect(() => { if (loaded && lights.length) LS.set('ml_counts', { n: lights.length, c: countries }); }, [loaded, lights.length, countries]);
   const shown = loaded && lights.length ? { n: lights.length, c: countries } : lastSeen;
 
@@ -75,32 +70,12 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
   }, []);
   useEffect(() => { startAnalytics(); }, []);
 
-  // ---- "What's new": project updates + growth since the last visit, using the existing map totals ----
-  const [newsUnseen, setNewsUnseen] = useState(false);   // browser-only, for clean hydration
-  useEffect(() => { setNewsUnseen(NEWS.enabled && LS.get<string>('ml_news', '') !== NEWS.id); }, []);
-  // Never compare the cached footer with itself during loading, nor an incomplete ceremony count.
-  const newsCurrent = useMemo(() => loaded && hidden.size === 0 && (local || lights.length > 0)
-    ? { n: lights.length, c: countries } : null, [loaded, hidden.size, local, lights.length, countries]);
-  const growth = newsCurrent && newsBase ? newsGrowth(newsBase, newsCurrent) : null;
-  const growthUnseen = !!growth && (growth.lights > 0 || growth.countries > 0);
-  const newsDot = newsUnseen || growthUnseen;
-  // First-time visitors have no historical comparison: start from the first valid map snapshot.
-  useEffect(() => {
-    if (newsBase === null && newsCurrent) setNewsBase({ counts: newsCurrent, since: 'arrival' });
-  }, [newsBase, newsCurrent]);
-  const openNews = useCallback(() => {
-    LS.set('ml_news', NEWS.id); setNewsUnseen(false);
-    const ready = newsCurrent && newsBase !== undefined;
-    show({ kind: 'news', growth: ready ? (newsBase ? newsGrowth(newsBase, newsCurrent) : null) : undefined });
-    // Freeze the displayed comparison; clear the growth dot until a new increase arrives.
-    if (ready) setNewsBase({ counts: newsCurrent, since: 'check' });
-  }, [show, newsBase, newsCurrent]);
-  // If the visitor opens the panel while the map is still loading, fill it once real totals arrive.
-  useEffect(() => {
-    if (!open || panel?.kind !== 'news' || panel.growth !== undefined || !newsCurrent || newsBase === undefined) return;
-    setPanel({ kind: 'news', growth: newsBase ? newsGrowth(newsBase, newsCurrent) : null });
-    setNewsBase({ counts: newsCurrent, since: 'check' });
-  }, [open, panel, newsCurrent, newsBase]);
+  // ---- "What's new": a button, never a popup (the map is the welcome). A small dot until this device has seen the latest news ----
+  const [newsUnseen, setNewsUnseen] = useState(false);   // decided in the browser only, so the pre-rendered HTML hydrates cleanly
+  // the news dot comes back once more when the Mailbag opens (the visitor's own Dec 25)
+  const newsId = () => NEWS.id + (xmasPhase().sealed ? '' : '-open');
+  useEffect(() => { setNewsUnseen(NEWS.enabled && LS.get<string>('ml_news', '') !== newsId()); }, []);
+  const openNews = useCallback(() => { LS.set('ml_news', newsId()); setNewsUnseen(false); show({ kind: 'news' }); }, [show]);
   // ---- A Very Backstreet Christmas: the Christmas Mail button shows while the Mailroom is open (visitor's own Dec 5–25) ----
   // decided in the browser only (dates depend on the visitor's time zone), re-checked every few minutes so it
   // appears/disappears at local midnight without a reload. No network requests.
@@ -110,6 +85,8 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
     check(); const t = setInterval(check, 5 * 60_000); return () => clearInterval(t);
   }, []);
   useEffect(() => { if (/^#christmas-mail$/.test(location.hash) && xmasPhase().mailroom) show({ kind: 'mail' }); }, [show]);
+  // preview builds only (VITE_XMAS_PREVIEW=on): ?xmas=2026-12-25&hq=open opens Santa's North Pole HQ directly
+  useEffect(() => { if (previewDay() && xmasPhase().festive && new URLSearchParams(location.search).get('hq') === 'open') show({ kind: 'northpole' }); }, [show]);
   // Top Sharers: did this visit start from someone's shared /light/<id> link? (runs before the address bar changes)
   useEffect(() => { captureRef(lightIdFromUrl(), mine.all().length > 0); }, []);
   const close = useCallback(() => {
@@ -272,6 +249,12 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
       {/* Christmas Easter egg (Dec 1-25 only; settings and kill switch: SANTA in src/config.ts) */}
       <Santa mode={resolveMode(mode)} busy={!!wave} project={(lon, lat) => map.current?.project(lon, lat) || null}
         center={() => map.current?.center() || null} zoom={() => map.current?.zoom() || 0} />
+      {/* Christmas Day only (visitor's own Dec 25): Santa's North Pole HQ, hidden on the Arctic ice (settings: XMAS in src/config.ts) */}
+      <NorthPole project={(lon, lat) => map.current?.project(lon, lat) || null} center={() => map.current?.center() || null}
+        zoom={() => map.current?.zoom() || 0} onOpen={() => show({ kind: 'northpole' })} />
+      {/* Christmas Day only: light snowfall and a one-time welcome card (kill switch VITE_XMAS_FX=off) */}
+      <XmasSnow />
+      <XmasWelcome onWave={() => setWave((w) => w + 1)} />
       {/* Hidden all year: a little white grand piano somewhere in the world (settings: PIANO in src/config.ts) */}
       <Piano mode={resolveMode(mode)} project={(lon, lat) => map.current?.project(lon, lat) || null}
         center={() => map.current?.center() || null} zoom={() => map.current?.zoom() || 0} />
@@ -305,7 +288,7 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
             onClick={() => shown && show({ kind: 'stats' })}>
             <b>{fmt(shown?.n || 0)}</b> lightsticks lit · <b>{fmt(shown?.c || 0)}</b> countries represented
           </button>
-          <p className="foot">A worldwide fan celebration of the Backstreet Boys.</p>
+          <p className="foot">An independent, unofficial Backstreet Boys fan project.<br />Not affiliated with the band or its management.</p>
           {CONFIG.MAP_PROVIDER === 'maplibre' ? (<>
             {/* Map credits (OpenStreetMap licence): full line in the corner on wide screens, behind an "i" button on smaller ones */}
             <p className="credits">Map <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> · <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> · Data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></p>
@@ -325,8 +308,8 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
           <UsersIcon /><span>Top sharers</span>
         </button>
         {NEWS.enabled ? (
-          <button className="rankbtn" aria-label={newsDot ? "What's new (new updates)" : "What's new"} onClick={openNews}>
-            <i className="ic"><SparkleIcon />{newsDot ? <b className="dot" aria-hidden="true" /> : null}</i><span>What’s new</span>
+          <button className="rankbtn" aria-label={newsUnseen ? "What's new (new updates)" : "What's new"} onClick={openNews}>
+            <i className="ic"><SparkleIcon />{newsUnseen ? <b className="dot" aria-hidden="true" /> : null}</i><span>What’s new</span>
           </button>
         ) : null}
       </nav>
