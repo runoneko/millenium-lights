@@ -63,3 +63,68 @@ Table Editor → `christmas_wishes`:
 - Build completo (`vite build` + prerender) y la página `/christmas/2026` y el panel del mapa en Chromium
   (escritorio y móvil, Tallinn y Honolulu), con el envío en modo demo (sin Supabase).
 - **No probado**: la Edge Function `wish` contra tu Supabase real (no tengo acceso). Haz la prueba del paso 4.
+
+---
+
+# Fase 3: Santa's North Pole HQ + BSB Ticket Department
+
+Solo el **25 de diciembre** (hora local del visitante), escondido en el hielo del Ártico (`XMAS.northPole` en
+`src/config.ts`: cerca del Polo Norte, visible desde zoom 4.2). No aparece en menús, búsqueda ni en el pop-up.
+Al tocarlo se abre el HQ con tres departamentos:
+
+- **BSB Ticket Department**: la oficina con el elfo agobiado (mira la pantalla, coge el teléfono, suspira),
+  los indicadores de broma (99 % · Not enough. · Larger Than Life.), y los avisos que rotan de uno en uno.
+  No hay cola, compra ni registro de ningún tipo.
+- **Backstreet Mailroom**: el mismo formulario que el botón Christmas Mail.
+- **Christmas Mailbag**: lleva a /christmas/2026 (el lector llega en la siguiente entrega).
+
+Archivos: `src/components/NorthPole.tsx` (capa del mapa, dibujada en canvas como Santa y el piano),
+`src/panels/NorthPolePanel.tsx`, y pequeños cambios en `App.tsx`, `AppContext.ts`, `panels/index.tsx`,
+`config.ts`, `styles.css`. Sin base de datos ni peticiones de red.
+
+Probarlo antes del 25 (solo en Preview de Vercel con `VITE_XMAS_PREVIEW=on`):
+- `?xmas=2026-12-25&hq=open` abre el HQ directamente.
+- `?xmas=2026-12-25&hq=here` pone el pueblecito donde estés mirando (haz zoom > 4.2).
+En producción esos parámetros no hacen nada. Para quitarlo: `VITE_XMAS_FX=off` y redeploy.
+
+## Fase 3b · Lector del Mailbag (25 dic)
+
+Solo frontend: no hay SQL nuevo ni Edge Function nueva (usa `christmas_stats`, `christmas_wishes_page`, `christmas_wish`, `report_christmas_wish`, ya aplicadas).
+- `/christmas/2026` el día 25 (fecha local del visitante) muestra el lector: contador, filtro por país, "Surprise me", cartas, Compartir, Reportar y enlace `?w=<id>` a una carta concreta. Pasado el 25 sigue como archivo.
+- Antes del 25 no hay ninguna carta ni en el HTML ni en la red: las funciones devuelven `{sealed:true}` con el reloj del servidor.
+- Interruptor: `VITE_XMAS=off` o `christmas_events.enabled=false` (nuevos deseos). Para ocultar una carta: `status='hidden'` en `christmas_wishes`.
+- Las cartas de ejemplo ("Sample · …") solo salen en builds con `VITE_XMAS_PREVIEW=on` o sin Supabase; nunca en producción.
+
+## Fase 3c · Toques del 25 de diciembre
+
+Todo se muestra solo el día 25 local del visitante (y se apaga con `VITE_XMAS_FX=off`). Sin SQL salvo el lightstick.
+- **Tarjeta de bienvenida** (una vez por dispositivo, a los 3,5 s, no bloquea el mapa): enlace al Mailbag y "Light up the world", que lanza la ola de luz que ya existe.
+- **Nieve** ligera (34 copos en móvil, 70 en escritorio), pausada con la pestaña oculta y desactivada con `prefers-reduced-motion`.
+- **Piano de Kevin** con guirnalda y lazo; **Santa** cuenta un chiste distinto en cada toque.
+- **Lightstick navideño** (migración `2026-12-11_christmas_lightstick.sql`, aditiva, con rollback): casilla "Wrap my lightstick for Christmas" en el formulario; lazo, cinta y nieve en el lightstick del formulario, de la ceremonia y del panel de la luz. No cambia el color, el punto del mapa, los contadores ni `light_stick`.
+  - Tabla nueva `light_designs` (RLS sin políticas) y dos funciones: `set_light_design` (exige la clave privada, como `remove_light`, y solo funciona mientras sea 25 de diciembre en algún lugar del mundo según el reloj del servidor) y `light_designs_by_id`.
+  - Orden: aplicar la migración (SQL Editor) y luego desplegar el frontend. Si la migración no está aplicada, el lightstick sigue funcionando: el envoltorio solo se ve en ese dispositivo.
+
+- **Tarjetas personalizadas** (Mailbag): botón "Save as card" en cada carta; genera en el navegador una imagen 1080x1350 con el mensaje, nombre, ciudad y país, y la comparte (Web Share) o la descarga. No se sube nada.
+
+## Aviso de Novedades (What's new)
+- Antes del 25: "A Very Backstreet Christmas is now live" (buzón abierto, mensajes sellados).
+- Desde el 25 hasta el 6 de enero: "The Backstreet Christmas Mailbag is open!" con enlace a /christmas/2026. El punto de "nuevo" reaparece una vez (id `…-open`).
+- Desde el 26: texto de archivo. Después del 6 de enero el aviso desaparece.
+- Probado en preview con ?xmas=2026-12-24 / 25 / 26 y 2027-01-10 (solo con VITE_XMAS_PREVIEW=on, nunca en Production).
+
+## Probar la casa del Polo Norte (solo Preview)
+- `/?hq=pole` vuela a la casa (también en producción mientras haya nieve; en Preview, `/?xmas=2026-12-25&hq=pole`), en la isla pequeña de Groenlandia junto a Station Nord (81,65° N, 17,73° O, zoom 5).
+- `/?xmas=2026-12-25&hq=here` pone la casa donde estés mirando; `&hq=open` abre su panel.
+- Verificado en MapLibre con estilo en blanco (escritorio y móvil): la casa se dibuja en esa isla de Groenlandia desde zoom 4. Sin zoom suficiente no sale, es a propósito.
+
+## Nieve y casa del Polo Norte desde el 5 de diciembre
+- Fase nueva `snowy`: nieve y casa del Polo Norte desde que abre el buzón (5 dic) hasta el 6 de enero. Se apaga con `VITE_XMAS_FX=off`.
+- Siguen solo el 25: tarjeta de bienvenida, guirnalda del piano, bromas de Santa y el envoltorio de la lightstick.
+- El Mailbag sigue sellado hasta el 25 (lo comprueba la base de datos, no el navegador).
+- Probado en MapLibre con estilo en blanco: 4 dic nada; 10 dic nieve y casa (sin tarjeta de bienvenida); 25 dic todo; 7 ene nada.
+
+## Toques navideños desde el 5 de diciembre
+Tarjeta de bienvenida (antes del 25: "escribe tu deseo"; el 25 vuelve a salir con "abre el Mailbag"), chistes de Santa, guirnalda del piano y lightstick envuelto
+están activos del 5 de diciembre al 6 de enero. Lo único que sigue cerrado hasta el 25 es la lectura del Mailbag (lo decide la base de datos).
+La migración `2026-12-11_christmas_lightstick.sql` ahora acepta envolver desde la apertura del Mailroom. Si ya la aplicaste antes, vuelve a ejecutar solo el bloque `create or replace function public.set_light_design`.
