@@ -115,7 +115,7 @@ export function NorthPole({ project, center, zoom, onOpen }: Props) {
   const [on, setOn] = useState(false);   // browser only, decided by the visitor's own date
 
   useEffect(() => {
-    const check = () => setOn(xmasPhase().festive);
+    const check = () => setOn(xmasPhase().snowy);
     check(); const t = setInterval(check, 5 * 60_000); return () => clearInterval(t);
   }, []);
   useEffect(() => {

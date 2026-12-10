@@ -58,6 +58,7 @@ export const SANTA = {
  *   mailbagOpens      the Backstreet Christmas Mailbag can be read (bsbarmy.com/christmas/2026)
  *   submissionsClose  last day to send a wish (inclusive)
  *   festive           Christmas Day experiences (from mailbagOpens to submissionsClose)
+ *   snowy             snow + Santa's North Pole village (from mailroomOpens until Jan 6)
  * Kill switches (Vercel environment variables, then redeploy):
  *   VITE_XMAS=off           whole event off in the site (the archive page stays readable)
  *   VITE_XMAS_MAILROOM=off  hides the Christmas Mail button and the form (or, without redeploying, run in Supabase:

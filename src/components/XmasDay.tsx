@@ -6,15 +6,15 @@ import { track } from '../lib/analytics';
 import { xmasPhase } from '../lib/christmas';
 import { isBrowser, LS, isMobileWidth, reducedMotion } from '../lib/util';
 
-const useFestive = () => {
-  const [on, setOn] = useState(() => isBrowser && xmasPhase().festive);
-  useEffect(() => { const t = setInterval(() => setOn(xmasPhase().festive), 5 * 60 * 1000); return () => clearInterval(t); }, []);
+const useFestive = (key: 'festive' | 'snowy' = 'festive') => {
+  const [on, setOn] = useState(() => isBrowser && xmasPhase()[key]);
+  useEffect(() => { const t = setInterval(() => setOn(xmasPhase()[key]), 5 * 60 * 1000); return () => clearInterval(t); }, [key]);
   return on;
 };
 
 /** Soft snow above the map, under every panel. Skipped for prefers-reduced-motion; fewer flakes on phones; paused when the tab is hidden. */
 export function XmasSnow() {
-  const on = useFestive(), cv = useRef<HTMLCanvasElement>(null);
+  const on = useFestive('snowy'), cv = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     if (!on || reducedMotion()) return;
     const c = cv.current!, g = c.getContext('2d')!;

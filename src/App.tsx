@@ -94,7 +94,7 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
     }, 500);
     return () => clearInterval(t);
   }, []);
-  useEffect(() => { if (previewDay() && xmasPhase().festive && new URLSearchParams(location.search).get('hq') === 'open') show({ kind: 'northpole' }); }, [show]);
+  useEffect(() => { if (previewDay() && xmasPhase().snowy && new URLSearchParams(location.search).get('hq') === 'open') show({ kind: 'northpole' }); }, [show]);
   // Top Sharers: did this visit start from someone's shared /light/<id> link? (runs before the address bar changes)
   useEffect(() => { captureRef(lightIdFromUrl(), mine.all().length > 0); }, []);
   const close = useCallback(() => {

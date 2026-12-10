@@ -117,3 +117,9 @@ Todo se muestra solo el día 25 local del visitante (y se apaga con `VITE_XMAS_F
 - `/?xmas=2026-12-25&hq=pole` vuela al Polo Norte real (0°, 84,5° N, zoom 5). Solo funciona con `VITE_XMAS_PREVIEW=on`.
 - `/?xmas=2026-12-25&hq=here` pone la casa donde estés mirando; `&hq=open` abre su panel.
 - Verificado en MapLibre con estilo en blanco (escritorio 1440x900 y móvil 390x780): la casa se dibuja en el polo desde zoom 4,2. Sin zoom suficiente no sale, es a propósito.
+
+## Nieve y casa del Polo Norte desde el 5 de diciembre
+- Fase nueva `snowy`: nieve y casa del Polo Norte desde que abre el buzón (5 dic) hasta el 6 de enero. Se apaga con `VITE_XMAS_FX=off`.
+- Siguen solo el 25: tarjeta de bienvenida, guirnalda del piano, bromas de Santa y el envoltorio de la lightstick.
+- El Mailbag sigue sellado hasta el 25 (lo comprueba la base de datos, no el navegador).
+- Probado en MapLibre con estilo en blanco: 4 dic nada; 10 dic nieve y casa (sin tarjeta de bienvenida); 25 dic todo; 7 ene nada.
