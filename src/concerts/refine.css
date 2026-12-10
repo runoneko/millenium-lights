@@ -1,0 +1,250 @@
+/* Pasada 26 — visual refinement of I Was There.
+   One layer, loaded last, that pulls the diary onto the vocabulary of the lights page:
+   midnight navy, Manrope in light weights, wide-spaced eyebrows, icy pill buttons, blue light that glows.
+   Each tour gets one accent colour (--tour, set from the tour name in tours.ts). Nothing here changes data. */
+
+#diary {
+  --blue: #62bcff; --btn: #d5e3f8; --btnInk: #14223d; --ink: #f0f3fa; --ink2: #92a9cf;
+  --line: rgba(146,169,207,.22); --tour: #99d7ff; --tour-soft: rgba(98,188,255,.16);
+  --safeB: env(safe-area-inset-bottom, 0px);
+}
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Atmosphere: the arena at midnight, with a little stage light from above. Static, no images. */
+body:has(#diary) { background: #0b0e1c; }
+#diary { background: radial-gradient(ellipse 90% 380px at 50% -60px, rgba(98,188,255,.13), transparent 70%), radial-gradient(ellipse 60% 300px at 100% 420px, rgba(98,188,255,.05), transparent 70%), #0b0e1c; }
+
+/* Quiet entrance for each screen. */
+@keyframes ml-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+#diary .world-sheet > * { animation: ml-rise .42s cubic-bezier(.2,.7,.2,1) both; }
+
+/* Buttons: same pill language as the home page (.ghost and .primary). */
+#diary button, #diary .diary-tabs a { border: 1px solid var(--line); background: rgba(11,14,28,.4); color: var(--ink); border-radius: 999px; font-weight: 400; transition: border-color .2s, background .2s, transform .15s; }
+#diary button:hover:not(:disabled) { border-color: rgba(146,169,207,.5); background: rgba(146,169,207,.09); }
+#diary button:active:not(:disabled) { transform: scale(.98); }
+#diary .diary-primary, #diary .my-diary-primary { background: var(--btn); color: var(--btnInk); border-color: transparent; font-weight: 500; }
+#diary .diary-primary:hover:not(:disabled) { background: #e2ecfb; border-color: transparent; }
+#diary h1, #diary .view-title { font-weight: 300; letter-spacing: .02em; }
+#diary .view-title { font-size: clamp(30px,7vw,48px); margin: 20px 0 8px; }
+#diary .diary-box, #diary .my-diary-welcome { border-radius: 22px; }
+
+/* Loading: shapes of the thing that is coming, not a line of text. */
+@keyframes ml-shimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+#diary .diary-loading { display: grid; gap: 10px; margin: 18px 0; }
+#diary .diary-loading i { display: block; height: 96px; border-radius: 18px; border: 1px solid var(--line); background: linear-gradient(100deg, rgba(146,169,207,.04) 30%, rgba(146,169,207,.12) 50%, rgba(146,169,207,.04) 70%) 120% 0 / 220% 100%; animation: ml-shimmer 1.6s linear infinite; }
+#diary .diary-loading i:nth-of-type(2) { opacity: .7; } #diary .diary-loading i:nth-of-type(3) { opacity: .4; }
+#diary .atlas-loading { display: block; }
+
+/* ===== Shows catalogue ===== */
+#diary .catalog-heading h1 { font-size: clamp(34px,8vw,56px); }
+#diary .catalog-heading::before { content: 'THE ARCHIVE'; display: block; font-size: 11px; letter-spacing: .42em; color: var(--ink2); margin-bottom: 8px; }
+#diary .catalog-filters label.catalog-year { display: none; }   /* year buttons below replace the select */
+#diary .catalog-filters { grid-template-columns: minmax(0,1fr); }
+@media (min-width: 600px) { #diary .catalog-filters { grid-template-columns: minmax(0,1.8fr) minmax(130px,1fr); } }
+/* filter chips: always all visible, wrapping (no hidden horizontal scroll) */
+#diary .catalog-years, #diary .catalog-facet > div { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 0; padding: 2px 0 4px; }
+#diary .catalog-facet { grid-column: 1 / -1; display: grid; gap: 6px; }
+#diary .catalog-facet-title { font-size: 11px; letter-spacing: .32em; text-transform: uppercase; color: var(--ink2); }
+#diary .catalog-years button, #diary .catalog-facet button { flex: none; min-height: 40px; padding: 4px 14px; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ink2); display: inline-flex; align-items: center; gap: 7px; }
+#diary .catalog-facet button small { font-size: 11px; opacity: .7; }
+#diary .catalog-tours button i { width: 8px; height: 8px; border-radius: 50%; background: var(--tour, var(--btn)); box-shadow: 0 0 8px var(--tour, transparent); }
+#diary .catalog-years button[aria-pressed='true'], #diary .catalog-facet button[aria-pressed='true'] { background: var(--btn); color: var(--btnInk); border-color: transparent; font-weight: 500; }
+#diary .catalog-pagination button small { opacity: .7; margin-left: 4px; }
+#diary .catalog-pagination:has(> button:only-child) { justify-content: center; }
+#diary .catalog-mode { border-radius: 999px; padding: 4px; }
+#diary .catalog-mode a { border-radius: 999px; }
+#diary h2.catalog-period { display: flex; align-items: center; gap: 14px; margin: 26px 0 12px; font-size: 13px; font-weight: 400; letter-spacing: .32em; text-transform: uppercase; color: var(--ink2); }
+#diary h2.catalog-period::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--line), transparent); }
+#diary .catalog-ticket { position: relative; border-radius: 20px; background: linear-gradient(90deg, var(--tour-soft), rgba(11,14,28,.28) 38%); transition: border-color .2s, transform .2s; }
+#diary .catalog-ticket::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 0 3px 3px 0; background: var(--tour); box-shadow: 0 0 12px var(--tour); opacity: .85; }
+#diary .catalog-ticket:hover { border-color: rgba(146,169,207,.42); }
+#diary .catalog-ticket-date b { font-weight: 200; }
+#diary .catalog-ticket-copy .catalog-tour { display: flex; align-items: center; gap: 7px; color: var(--ink); }
+#diary .catalog-tour i, #diary .my-diary-tour i, #diary .venue-tours i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--tour); box-shadow: 0 0 8px var(--tour); }
+#diary .catalog-when { display: inline-block; margin-top: 6px; padding: 2px 10px; border-radius: 999px; border: 1px solid rgba(98,188,255,.4); font-size: 11px; color: #bde4ff; }
+#diary .catalog-when + .catalog-status { margin-left: 8px; }
+#diary .catalog-results { letter-spacing: .02em; }
+#diary .catalog-empty { border-style: dashed; }
+
+/* ===== Concert page: the ticket is the page ===== */
+#diary .diary-show.concert-ticket { position: relative; border-radius: 26px; border-color: rgba(146,169,207,.38); background: radial-gradient(ellipse 80% 70% at 90% -10%, var(--tour-soft), transparent 65%), radial-gradient(ellipse 60% 60% at 0% 100%, rgba(98,188,255,.06), transparent 70%), #111b30; box-shadow: 0 24px 60px rgba(4,7,18,.5), 0 0 0 1px rgba(255,255,255,.02) inset; }
+#diary .concert-ticket.is-upcoming::before { content: ''; position: absolute; inset: 0 0 auto; height: 2px; background: linear-gradient(90deg, transparent, var(--tour), transparent); box-shadow: 0 0 24px var(--tour); }
+#diary .concert-ticket.is-past { background: radial-gradient(ellipse 80% 70% at 90% -10%, rgba(255,255,255,.07), transparent 65%), #101a2e; }
+#diary .ticket-brand { font-size: 11px; letter-spacing: .42em; padding-left: 0; }
+#diary .ticket-date { position: relative; }
+#diary .ticket-date b { font-weight: 200; color: #fff; text-shadow: 0 0 40px var(--tour-soft); }
+#diary .ticket-when { margin-top: 10px; padding: 3px 12px; border: 1px solid var(--line); border-radius: 999px; font-size: 11px; letter-spacing: .04em; color: #bde4ff; white-space: nowrap; }
+#diary .concert-ticket.is-upcoming .ticket-when { border-color: rgba(98,188,255,.45); }
+#diary .concert-ticket h1 { font-weight: 300; }
+#diary .ticket-copy::before { content: ''; display: block; width: 36px; height: 3px; border-radius: 3px; background: var(--tour); box-shadow: 0 0 14px var(--tour); margin-bottom: 16px; }
+#diary .ticket-stub { border-top: 2px dashed rgba(146,169,207,.38); overflow: visible; }
+#diary .ticket-stub::before, #diary .ticket-stub::after { width: 20px; height: 20px; top: -11px; background: #0b0e1c; border-color: rgba(146,169,207,.38); }
+#diary .ticket-stub::before { left: -11px; } #diary .ticket-stub::after { right: -11px; }
+#diary .ticket-bars { height: 26px; margin: 4px 24px 12px; background: repeating-linear-gradient(90deg, rgba(181,201,222,.32) 0 2px, transparent 2px 5px, rgba(181,201,222,.32) 5px 6px, transparent 6px 10px, rgba(181,201,222,.32) 10px 13px, transparent 13px 15px); -webkit-mask-image: linear-gradient(90deg, #000, rgba(0,0,0,.35)); mask-image: linear-gradient(90deg, #000, rgba(0,0,0,.35)); }
+#diary .ticket-disclaimer { letter-spacing: .08em; }
+/* "I was there. This is part of my story." */
+@keyframes ml-stamp { 0% { opacity: 0; transform: rotate(-9deg) scale(1.7); } 55% { opacity: 1; transform: rotate(-9deg) scale(.94); } 100% { opacity: .95; transform: rotate(-9deg) scale(1); } }
+#diary .ticket-stamp { position: absolute; right: 20px; top: -34px; z-index: 2; padding: 6px 14px 7px; border: 2px solid var(--tour); border-radius: 10px; color: var(--tour); text-align: center; transform: rotate(-9deg); background: rgba(11,14,28,.78); box-shadow: 0 0 24px var(--tour-soft); animation: ml-stamp .6s cubic-bezier(.3,1.4,.5,1) both; }
+#diary .ticket-stamp b { display: block; font-size: 15px; letter-spacing: .26em; text-transform: uppercase; font-weight: 600; }
+#diary .ticket-stamp span { display: block; font-size: 10px; letter-spacing: .1em; margin-top: 2px; }
+#diary .is-stamped .ticket-saved svg { animation: ml-pop .5s ease both; }
+@keyframes ml-pop { 0% { transform: scale(.2); } 70% { transform: scale(1.3); } 100% { transform: scale(1); } }
+#diary .concert-own, #diary .concert-community > section { border-radius: 20px; }
+
+/* ===== Venue ===== */
+#diary .venue-page-heading { margin: 8px 0 18px; }
+#diary .venue-kicker { font-size: 11px; letter-spacing: .38em; text-transform: uppercase; color: var(--ink2); margin: 0 0 10px; }
+#diary .venue-page-heading h1 { font-size: clamp(30px,7vw,54px); line-height: 1.1; font-weight: 300; margin: 0 0 8px; overflow-wrap: anywhere; text-wrap: balance; }
+#diary .venue-sub { color: var(--ink2); margin: 0; font-size: 14px; }
+#diary .venue-page-stats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1px; margin: 18px 0; border: 1px solid var(--line); border-radius: 20px; overflow: hidden; background: var(--line); }
+#diary .venue-page-stats > div { background: #0f172b; padding: 16px 12px; text-align: center; }
+#diary .venue-page-stats dd { margin: 0; font-size: clamp(26px,6vw,36px); font-weight: 200; font-variant-numeric: tabular-nums; color: #fff; }
+#diary .venue-page-stats dt { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink2); margin-top: 2px; }
+#diary .venue-tours { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0 0 18px; }
+#diary .venue-tours li { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; background: linear-gradient(90deg, var(--tour-soft), transparent); }
+#diary .venue-locator { margin: 0 0 18px; border: 1px solid var(--line); border-radius: 20px; overflow: hidden; background: #0d1527; }
+#diary .venue-locator svg { display: block; width: 100%; height: 120px; }
+#diary .venue-locator path { stroke: rgba(146,169,207,.14); stroke-width: .2; fill: none; }
+#diary .venue-locator circle { fill: #fff; filter: drop-shadow(0 0 2px var(--blue)); }
+#diary .venue-locator .halo { fill: none; stroke: var(--blue); stroke-width: .3; opacity: .7; }
+#diary .venue-locator figcaption { padding: 8px 14px; font-size: 12px; color: var(--ink2); border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+#diary .venue-pending { margin: 0 0 18px; padding: 14px 16px; border: 1px dashed var(--line); border-radius: 16px; color: var(--ink2); font-size: 13px; }
+#diary .venue-page-next { border-radius: 20px; background: linear-gradient(90deg, var(--tour-soft), transparent); }
+
+/* ===== My Shows: a diary, not a list ===== */
+#diary .my-diary-eyebrow { margin: 0 0 14px; font-size: 11px; letter-spacing: .42em; text-transform: uppercase; color: var(--ink2); }
+#diary .my-diary-symbol { box-shadow: 0 0 28px rgba(98,188,255,.25); }
+#diary .my-diary-total strong { font-weight: 200; font-size: 56px; color: #fff; text-shadow: 0 0 30px rgba(98,188,255,.35); }
+#diary .my-diary-journey { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1px; list-style: none; margin: 18px 0 0; padding: 0; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: var(--line); }
+#diary .my-diary-journey li { background: #0f172b; padding: 12px 8px; }
+#diary .my-diary-journey b { display: block; font-size: clamp(15px, 4.4vw, 20px); overflow-wrap: anywhere; font-weight: 300; color: #fff; font-variant-numeric: tabular-nums; }
+#diary .my-diary-journey span { font-size: 10px; letter-spacing: .06em; color: var(--ink2); }
+#diary .my-diary-favorite { border-radius: 22px; background: radial-gradient(ellipse 70% 120% at 100% 0, var(--tour-soft, rgba(98,188,255,.14)), transparent 70%), rgba(11,14,28,.3); border-color: rgba(153,215,255,.35); }
+#diary .my-diary-entry { position: relative; padding-left: 22px; }
+#diary .my-diary-entry::before { content: ''; position: absolute; left: 5px; top: 0; bottom: -10px; width: 1px; background: linear-gradient(var(--line), var(--line)); }
+#diary .my-diary-year { position: relative; margin: 26px 0 10px; font-size: 26px; font-weight: 200; letter-spacing: .04em; color: #fff; }
+#diary .my-diary-year::before { content: ''; position: absolute; left: -22px; top: 50%; width: 11px; height: 11px; margin-top: -5px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 14px var(--blue); }
+#diary .my-diary-card { position: relative; border-radius: 20px; background: linear-gradient(90deg, var(--tour-soft), rgba(11,14,28,.3) 45%); }
+#diary .my-diary-card::before { content: ''; position: absolute; left: -22px; top: 30px; width: 11px; height: 11px; border-radius: 50%; background: #0b0e1c; border: 2px solid var(--tour); box-shadow: 0 0 10px var(--tour-soft); }
+#diary .my-diary-card time { color: var(--tour); border-right-style: dashed; }
+#diary .my-diary-card time b { font-weight: 200; font-size: 30px; }
+#diary .my-diary-tour { display: flex; align-items: center; gap: 7px; color: var(--ink) !important; }
+#diary .my-diary-quote { margin: 12px 0 4px; padding: 2px 0 2px 14px; border-left: 2px solid var(--tour); font-style: italic; font-size: 14px; line-height: 1.55; color: #d5e3f8; overflow-wrap: anywhere; }
+#diary .my-diary-when { display: inline-block; margin: 6px 0 0 !important; padding: 2px 10px; border: 1px solid rgba(98,188,255,.4); border-radius: 999px; font-size: 12px !important; color: #bde4ff !important; }
+#diary .my-diary-filters button { min-height: 44px; }
+#diary .my-diary-welcome { padding: 40px 20px; background: radial-gradient(ellipse 80% 90% at 50% 0, rgba(98,188,255,.12), transparent 70%); border: 1px solid var(--line); }
+#diary .my-diary-welcome h2 { font-weight: 300; font-size: clamp(26px,6vw,38px); }
+#diary .my-diary-empty { border-style: dashed; }
+
+/* ===== Fan profile ===== */
+#diary .fan-public-head { text-align: center; }
+#diary .fan-eyebrow { margin: 6px 0 0; font-size: 11px; letter-spacing: .42em; text-transform: uppercase; color: var(--ink2); }
+#diary .fan-avatar { display: inline-grid; place-items: center; width: 76px; height: 76px; border-radius: 50%; font-size: 30px; font-weight: 300; color: #fff; border: 1.5px solid rgba(153,215,255,.6); background: radial-gradient(circle, rgba(98,188,255,.28), rgba(98,188,255,.04) 70%); box-shadow: 0 0 36px rgba(98,188,255,.35); }
+#diary .fan-public-head h1 { margin: 14px 0 0; font-size: clamp(30px,7vw,46px); }
+#diary .fan-stats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1px; overflow: hidden; background: var(--line); border-radius: 20px; }
+#diary .fan-stats > div { background: #0f172b; padding: 16px 8px; text-align: center; }
+#diary .fan-stats b { display: block; font-size: 34px; font-weight: 200; color: #fff; font-variant-numeric: tabular-nums; }
+#diary .fan-stats span { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink2); }
+#diary .diary-favorite { margin: 18px 0; padding: 16px 18px; border: 1px solid rgba(153,215,255,.3); border-radius: 20px; background: radial-gradient(ellipse 70% 120% at 100% 0, rgba(98,188,255,.12), transparent 70%); }
+#diary .diary-favorite h2 { margin: 0 0 6px; font-size: 12px; letter-spacing: .3em; text-transform: uppercase; font-weight: 400; color: var(--ink2); }
+#diary .fan-light-card svg { filter: drop-shadow(0 0 6px rgba(98,188,255,.6)); }
+#diary .fan-public .fan-light-card { border-radius: 20px; background: linear-gradient(90deg, rgba(98,188,255,.1), transparent); }
+
+/* ===== Access: Google (prepared, off), email, guest ===== */
+#diary .auth-soon { display: grid; justify-items: center; gap: 6px; margin: 14px auto 6px; max-width: 360px; }
+#diary .auth-google { width: 100%; min-height: 48px; justify-content: center; border-style: dashed; color: var(--ink2); }
+#diary .auth-soon p { margin: 0; font-size: 12px; color: var(--ink2); }
+#diary .my-diary-welcome .my-diary-actions { flex-direction: column; align-items: stretch; max-width: 360px; margin-inline: auto; }
+#diary .my-diary-welcome .my-diary-actions button { min-height: 50px; justify-content: center; }
+#diary .fan-account, #diary .diary-box { border: 1px solid var(--line); background: rgba(11,14,28,.3); padding: 20px; }
+#diary .diary-box h2 { font-weight: 400; font-size: 22px; }
+#diary .diary-box form { display: grid; gap: 8px; }
+#diary .diary-box form button[type='button'] { background: transparent; }
+
+/* ===== Mobile ===== */
+@media (max-width: 759px) {
+  #diary .world-sheet { padding-bottom: calc(96px + var(--safeB)); }
+  #diary .ticket-stamp { right: 12px; top: -30px; }
+  #diary .ticket-bars { height: 26px; margin: 4px 24px 12px; background: repeating-linear-gradient(90deg, rgba(181,201,222,.32) 0 2px, transparent 2px 5px, rgba(181,201,222,.32) 5px 6px, transparent 6px 10px, rgba(181,201,222,.32) 10px 13px, transparent 13px 15px); -webkit-mask-image: linear-gradient(90deg, #000, rgba(0,0,0,.35)); mask-image: linear-gradient(90deg, #000, rgba(0,0,0,.35)); }
+  #diary .my-diary-entry { padding-left: 18px; }
+  #diary .my-diary-year::before, #diary .my-diary-card::before { left: -18px; }
+  #diary .my-diary-total strong { font-size: 48px; }
+}
+@media (max-width: 350px) { #diary .ticket-stamp b { letter-spacing: .12em; font-size: 13px; } #diary .my-diary-journey b { font-size: 17px; } }
+
+/* ===== Print: a keepsake ticket on paper ===== */
+@media print {
+  body:has(#diary), #diary { background: #fff !important; color: #111 !important; }
+  #diary .diary-head, #diary .diary-tabs, #diary .concert-back, #diary .concert-community, #diary .concert-own, #diary .ticket-action, #diary .diary-footer, .diary-footer, #diary .concert-correction, #diary .concert-diary-link, #diary .ticket-details { display: none !important; }
+  #diary .diary-show.concert-ticket { background: #fff !important; color: #111 !important; border: 2px solid #111; box-shadow: none; break-inside: avoid; }
+  #diary .concert-ticket * { color: #111 !important; text-shadow: none !important; }
+  #diary .ticket-stub::before, #diary .ticket-stub::after { background: #fff; border-color: #111; }
+  #diary .ticket-bars { height: 26px; margin: 4px 24px 12px; background: repeating-linear-gradient(90deg, rgba(181,201,222,.32) 0 2px, transparent 2px 5px, rgba(181,201,222,.32) 5px 6px, transparent 6px 10px, rgba(181,201,222,.32) 10px 13px, transparent 13px 15px); -webkit-mask-image: linear-gradient(90deg, #000, rgba(0,0,0,.35)); mask-image: linear-gradient(90deg, #000, rgba(0,0,0,.35)); }
+}
+
+/* ===== Reduced motion ===== */
+@media (prefers-reduced-motion: reduce) {
+  #diary .world-sheet > *, #diary .ticket-stamp, #diary .is-stamped .ticket-saved svg, #diary .diary-loading i { animation: none !important; }
+  #diary .ticket-stamp { opacity: .95; }
+  #diary button, #diary .catalog-ticket { transition: none; }
+}
+
+/* fixes after review */
+#diary .fan-public .fan-stats { padding: 0; margin: 18px 0; }
+#diary .diary-favorite a { display: block; font-size: 17px; line-height: 1.4; text-decoration: none; color: #fff; }
+#diary .my-diary-welcome { margin-top: 18px; }
+#diary .ticket-stamp { position: relative; right: auto; top: auto; align-self: flex-start; flex: none; margin: 0 0 2px; transform: rotate(-4deg); }
+@keyframes ml-stamp { 0% { opacity: 0; transform: rotate(-4deg) scale(1.7); } 55% { opacity: 1; transform: rotate(-4deg) scale(.94); } 100% { opacity: .95; transform: rotate(-4deg) scale(1); } }
+#diary .ticket-when { white-space: normal; text-align: center; max-width: 100%; }
+@media (max-width: 350px) { #diary .ticket-when { padding: 2px 6px; font-size: 10px; letter-spacing: 0; } }
+@media (max-width: 759px) { #diary .ticket-stamp { right: auto; top: auto; } }
+
+/* long tour names wrap instead of widening the page */
+#diary .catalog-facet button { max-width: 100%; text-align: left; white-space: normal; line-height: 1.25; }
+#diary .catalog-facet button small { flex: none; }
+#diary .catalog-facet > div { min-width: 0; }
+
+@media (min-width: 600px) { #diary .catalog-filters { grid-template-columns: minmax(0,1fr) minmax(0,1fr); } #diary .catalog-search-label { grid-column: 1 / -1; } }
+
+/* ===== Venue page (v27) ===== */
+#diary .venue-page-stats { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0,1fr)); }
+@media (min-width: 560px) { #diary .venue-page-stats { grid-auto-flow: column; grid-template-columns: none; } }
+#diary .venue-page-stats dt { white-space: nowrap; }
+#diary .venue-sub { line-height: 1.5; max-width: 52ch; }
+#diary .venue-locator { margin-top: 18px; }
+#diary .venue-locator figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; }
+#diary .venue-locator .venue-links { display: inline-flex; gap: 14px; }
+#diary .venue-locator .venue-links a { color: var(--ink); text-underline-offset: 3px; }
+#diary .venue-tours-box { margin: 0 0 20px; }
+#diary .venue-tours-box h2 { margin: 0 0 10px; font-size: 13px; font-weight: 400; letter-spacing: .32em; text-transform: uppercase; color: var(--ink2); }
+#diary .venue-tours { margin: 0; }
+#diary .venue-tours li small { color: var(--ink2); font-size: 11px; }
+
+/* ===== Sign-in (v27): a centred card, one clear primary action, quiet secondary ones ===== */
+#diary .auth-box { max-width: 460px; margin: 18px auto; padding: 26px 22px 22px; text-align: center; }
+#diary .auth-box .auth-icon { display: inline-grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--line); background: radial-gradient(circle at 50% 30%, rgba(98,188,255,.22), transparent 70%); margin-bottom: 10px; }
+#diary .auth-box .auth-icon svg { width: 24px; height: 24px; fill: none; stroke: #bfe3ff; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+#diary .auth-box h2 { margin: 0 0 8px; }
+#diary .auth-box > p, #diary .auth-box form > p { color: var(--ink2); font-size: 14px; line-height: 1.55; margin: 0 0 16px; }
+#diary .auth-box b { color: var(--ink); font-weight: 500; overflow-wrap: anywhere; }
+#diary .auth-box form { text-align: left; gap: 10px; }
+#diary .auth-box label { display: grid; gap: 6px; font-size: 13px; color: var(--ink2); }
+#diary .auth-box input { min-height: 46px; padding: 0 14px; font-size: 16px; border-radius: 14px; }
+#diary .auth-box button { justify-content: center; text-align: center; min-height: 46px; border-radius: 999px; }
+#diary .auth-box .diary-primary { background: var(--btn); color: var(--btnInk); border-color: transparent; font-weight: 500; }
+#diary .auth-box .diary-link { background: transparent; border-color: transparent; color: var(--ink2); min-height: 40px; }
+#diary .auth-box .diary-link:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+#diary .auth-error { margin: 2px 0 0; padding: 10px 12px; border: 1px solid rgba(255,138,138,.4); border-radius: 12px; background: rgba(255,90,90,.08); color: #ffc9c9; font-size: 13px; text-align: left; }
+/* welcome buttons */
+#diary .my-diary-actions button { justify-content: center; }
+#diary .auth-soon { margin: 10px auto 4px; }
+#diary .auth-soon .auth-google { display: inline-flex; align-items: center; justify-content: center; gap: 10px; opacity: .6; cursor: not-allowed; }
+#diary .auth-soon .auth-google span { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink2); }
+
+#diary .venue-sub { margin-bottom: 14px; }
+/* sign-in with Google and the "or" line (see docs/AUTH-METHODS.md) */
+#diary .auth-google { width: 100%; min-height: 46px; margin: 0 0 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: #1f1f1f; font-weight: 500; cursor: pointer; }
+#diary .auth-google:hover:not(:disabled) { background: #f1f4f9; }
+#diary .auth-google:disabled { opacity: .6; cursor: default; }
+#diary .auth-or { margin: 4px 0 12px; color: var(--ink2); font-size: 13px; text-align: center; }
+#diary .auth-soon .auth-google:not(:disabled) { opacity: 1; background: #fff; color: #1f1f1f; }

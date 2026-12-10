@@ -2,6 +2,13 @@
 //   VITE_SANTA (off = no Christmas sleigh), VITE_PIANO (off = no hidden piano), VITE_MAP_PROVIDER (mapbox | maplibre), VITE_MAPBOX_TOKEN (Mapbox only), VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, VITE_TURNSTILE_SITE_KEY (optional), VITE_UMAMI_WEBSITE_ID (optional)
 const env: Record<string, string | undefined> = ((import.meta as any).env || {}) as any;
 
+export const DIARY = env.VITE_CONCERTS_DIARY === 'on';
+export const FAN_IDENTITY = DIARY && env.VITE_FAN_IDENTITY === 'on';
+// Sign-in methods (each needs its own Supabase setting, see docs/AUTH-METHODS.md). Google and password are opt-in;
+// the email link stays on unless VITE_AUTH_MAGIC_LINK=off (turn it off while the email provider is not ready).
+export const AUTH_GOOGLE = FAN_IDENTITY && env.VITE_AUTH_GOOGLE === 'on';
+export const AUTH_PASSWORD = FAN_IDENTITY && env.VITE_AUTH_PASSWORD === 'on';
+export const AUTH_MAGIC_LINK = !FAN_IDENTITY || env.VITE_AUTH_MAGIC_LINK !== 'off';
 export const CONFIG = {
   MAPBOX_TOKEN: env.VITE_MAPBOX_TOKEN || '',            // public token (pk.…), restricted to your domains in Mapbox
   SUPABASE_URL: env.VITE_SUPABASE_URL || '',            // empty = this-device preview mode
@@ -57,8 +64,7 @@ export const SANTA = {
  *   mailroomOpens     Christmas Mail button + Santa's Backstreet Mailroom (send a wish)
  *   mailbagOpens      the Backstreet Christmas Mailbag can be read (bsbarmy.com/christmas/2026)
  *   submissionsClose  last day to send a wish (inclusive)
- *   festive           Christmas touches: welcome card, Santa jokes, piano garland, wrapped lightsticks (from mailroomOpens until Jan 6)
- *   snowy             snow + Santa's North Pole village (from mailroomOpens until Jan 6)
+ *   festive           Christmas Day experiences (from mailbagOpens to submissionsClose)
  * Kill switches (Vercel environment variables, then redeploy):
  *   VITE_XMAS=off           whole event off in the site (the archive page stays readable)
  *   VITE_XMAS_MAILROOM=off  hides the Christmas Mail button and the form (or, without redeploying, run in Supabase:
@@ -80,5 +86,5 @@ export const XMAS = {
   submissionsClose: '2026-12-25',
   maxMessage: 500,
   /** Santa's North Pole HQ (Christmas Day only): where it hides on the Arctic ice, and how far in you must zoom to see it. */
-  northPole: { at: [-17.73, 81.65] as [number, number], minZoom: 4 },
+  northPole: { at: [0, 84.5] as [number, number], minZoom: 4.2 },
 };
