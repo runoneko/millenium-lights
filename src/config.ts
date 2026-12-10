@@ -4,6 +4,11 @@ const env: Record<string, string | undefined> = ((import.meta as any).env || {})
 
 export const DIARY = env.VITE_CONCERTS_DIARY === 'on';
 export const FAN_IDENTITY = DIARY && env.VITE_FAN_IDENTITY === 'on';
+// Sign-in methods (each needs its own Supabase setting, see docs/AUTH-METHODS.md). Google and password are opt-in;
+// the email link stays on unless VITE_AUTH_MAGIC_LINK=off (turn it off while the email provider is not ready).
+export const AUTH_GOOGLE = FAN_IDENTITY && env.VITE_AUTH_GOOGLE === 'on';
+export const AUTH_PASSWORD = FAN_IDENTITY && env.VITE_AUTH_PASSWORD === 'on';
+export const AUTH_MAGIC_LINK = !FAN_IDENTITY || env.VITE_AUTH_MAGIC_LINK !== 'off';
 export const CONFIG = {
   MAPBOX_TOKEN: env.VITE_MAPBOX_TOKEN || '',            // public token (pk.…), restricted to your domains in Mapbox
   SUPABASE_URL: env.VITE_SUPABASE_URL || '',            // empty = this-device preview mode

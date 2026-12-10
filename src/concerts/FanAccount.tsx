@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { AUTH_GOOGLE, AUTH_MAGIC_LINK, AUTH_PASSWORD } from '../config';
 import { sessionClient } from './api';
 import { authFlowOwner, assertEmailFlowOwner, beginEmailFlow, clearEmailFlow, identityChange, identityStatus, withBrowserAuthLock } from './identity';
 import { fanId, fanPath } from '../lib/fanPublic';
@@ -7,7 +8,7 @@ import { useLoad } from './useLoad';
 import { Notice } from './Views';
 
 export function EmailLink({actor}:{actor:string}) {
-  const [email,setEmail]=useState(''),[code,setCode]=useState(''),[sent,setSent]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
+  const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[code,setCode]=useState(''),[sent,setSent]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
   const lock=useRef(false), flowOwner=useRef(authFlowOwner());
   async function submit(e: React.FormEvent) {
     e.preventDefault(); if(lock.current) return; lock.current=true;setBusy(true);setError('');
@@ -23,14 +24,30 @@ export function EmailLink({actor}:{actor:string}) {
         clearEmailFlow(flowOwner.current);location.replace('/i-was-there?tab=my-shows');return;
       }
       const redirect=beginEmailFlow('link',actor,'/i-was-there?tab=my-shows',flowOwner.current);
-      const {error}=await c.auth.updateUser({email:email.trim()},{emailRedirectTo:redirect});
+      const {data:upd,error}=await c.auth.updateUser(password?{email:email.trim(),password}:{email:email.trim()},{emailRedirectTo:redirect});
       if(error) { clearEmailFlow(flowOwner.current); throw Error('Could not link this email. If it already belongs to a diary, keep this browser signed in and contact us. We will not replace your existing history.'); }
+      // Without email confirmation (project setting) the address is applied at once: the same diary is now a normal account.
+      if(upd.user && upd.user.id===actor && !upd.user.is_anonymous && !upd.user.new_email) {clearEmailFlow(flowOwner.current);location.replace('/i-was-there?tab=my-shows');return;}
+      if(!AUTH_MAGIC_LINK) { clearEmailFlow(flowOwner.current); throw Error('Email confirmation is required but email sending is not ready yet. Try again later or use Google.'); }
       setSent(true);
       });
     } catch(e) {setError(e instanceof Error?e.message:'Could not link email.');}
     finally {lock.current=false;setBusy(false);}
   }
-  return <section className="diary-box fan-account"><h2>Keep your memories safe</h2><p>Your diary is accessible from this browser. Link an email to recover it and access your shows on another device. No password needed.</p><form onSubmit={submit}><label>Email address<input type="email" autoComplete="email" maxLength={254} required value={email} readOnly={sent} onChange={e=>setEmail(e.target.value)}/></label>{sent?<><p>Open the confirmation link in this browser, or enter the code if your email contains one.</p><label>Confirmation code<input required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,10}" value={code} onChange={e=>setCode(e.target.value)}/></label></>:null}<button disabled={busy} className="diary-primary">{sent?'Verify code':'Link my email'}</button><button type="button" disabled={busy} onClick={()=>void withBrowserAuthLock(async()=>{setSent(false);setCode('');clearEmailFlow(flowOwner.current);setError('');})}>Reset email request</button><p role="alert">{error}</p></form></section>;
+  async function google() {
+    if(lock.current) return; lock.current=true;setBusy(true);setError('');
+    try {
+      await withBrowserAuthLock(async()=>{
+        const c=sessionClient(); const {data:prior}=await c.auth.getSession();
+        if(prior.session?.user.id!==actor || !prior.session.user.is_anonymous) throw Error('Your session changed. Refresh this page.');
+        const redirectTo=beginEmailFlow('link',actor,'/i-was-there?tab=my-shows',flowOwner.current);
+        const {error}=await c.auth.linkIdentity({provider:'google',options:{redirectTo}});
+        if(error){clearEmailFlow(flowOwner.current);throw Error('Could not link Google. If that Google account already has a diary, keep this browser signed in and contact us.');}
+      });
+    } catch(e) {setError(e instanceof Error?e.message:'Could not link Google.');lock.current=false;setBusy(false);}
+  }
+  const showForm=AUTH_PASSWORD||AUTH_MAGIC_LINK;
+  return <section className="diary-box fan-account"><h2>Keep your memories safe</h2><p>Your diary is accessible from this browser. Link an account to recover it and access your shows on another device.</p>{AUTH_GOOGLE&&!sent?<button type="button" className="auth-google" disabled={busy} onClick={()=>void google()}>Link my Google account</button>:null}{showForm?<form onSubmit={submit}><label>Email address<input type="email" autoComplete="email" maxLength={254} required value={email} readOnly={sent} onChange={e=>setEmail(e.target.value)}/></label>{AUTH_PASSWORD&&!sent?<label>Password (at least 10 characters)<input type="password" autoComplete="new-password" minLength={10} maxLength={72} required={!AUTH_MAGIC_LINK} value={password} onChange={e=>setPassword(e.target.value)}/></label>:null}{sent?<><p>Open the confirmation link in this browser, or enter the code if your email contains one.</p><label>Confirmation code<input required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,10}" value={code} onChange={e=>setCode(e.target.value)}/></label></>:null}<button disabled={busy} className="diary-primary">{sent?'Verify code':password?'Link email and password':'Link my email'}</button><button type="button" disabled={busy} onClick={()=>void withBrowserAuthLock(async()=>{setSent(false);setCode('');clearEmailFlow(flowOwner.current);setError('');})}>Reset email request</button><p role="alert">{error}</p></form>:<p role="alert">{error}</p>}</section>;
 }
 export function FanSettings({actor,guest,hasProfile,onName}:{actor:string;guest:boolean;hasProfile:boolean;onName:()=>void}) {
   const [version,bump]=useState(0),[busy,setBusy]=useState(false),[error,setError]=useState(''),[local,setLocal]=useState<{id:string;name:string}[]>([]);

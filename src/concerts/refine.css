@@ -242,3 +242,9 @@ body:has(#diary) { background: #0b0e1c; }
 #diary .auth-soon .auth-google span { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink2); }
 
 #diary .venue-sub { margin-bottom: 14px; }
+/* sign-in with Google and the "or" line (see docs/AUTH-METHODS.md) */
+#diary .auth-google { width: 100%; min-height: 46px; margin: 0 0 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: #1f1f1f; font-weight: 500; cursor: pointer; }
+#diary .auth-google:hover:not(:disabled) { background: #f1f4f9; }
+#diary .auth-google:disabled { opacity: .6; cursor: default; }
+#diary .auth-or { margin: 4px 0 12px; color: var(--ink2); font-size: 13px; text-align: center; }
+#diary .auth-soon .auth-google:not(:disabled) { opacity: 1; background: #fff; color: #1f1f1f; }

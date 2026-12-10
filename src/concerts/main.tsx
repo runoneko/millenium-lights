@@ -22,7 +22,7 @@ import { readVenue, venuePath } from './venue';
 import { ConcertHeader } from './ConcertHeader';
 import { MPAL, resolveMode, MODES, type Mode } from '../lib/palette';
 import { LS } from '../lib/util';
-import { FAN_IDENTITY } from '../config';
+import { AUTH_GOOGLE, FAN_IDENTITY } from '../config';
 import { fanId, fanPath } from '../lib/fanPublic';
 import { finishEmailFlow, withBrowserAuthLock, clearEmailFlow, authFlowOwner } from './identity';
 import { GuestStart } from './GuestStart';
@@ -410,7 +410,7 @@ function Workspace({ actor, restoring, guest }: { actor: string | null; restorin
           {restoring ? (
             <Notice />
           ) : !actor ? (
-            !signIn && !guestStart && <DiaryWelcome>{FAN_IDENTITY ? <><button className="diary-primary" onClick={()=>setGuestStart(true)}>Start my diary</button><button onClick={()=>setSignIn(true)}>Sign in with email</button></> : <button className="diary-primary" onClick={() => setSignIn(true)}>Sign in with email</button>}</DiaryWelcome>
+            !signIn && !guestStart && <DiaryWelcome onGoogle={AUTH_GOOGLE ? () => setSignIn(true) : undefined}>{FAN_IDENTITY ? <><button className="diary-primary" onClick={()=>setGuestStart(true)}>Start my diary</button><button onClick={()=>setSignIn(true)}>Sign in with email</button></> : <button className="diary-primary" onClick={() => setSignIn(true)}>Sign in with email</button>}</DiaryWelcome>
           ) : !d ? (
             <Notice error={personal.error} retry={personal.retry} />
           ) : (
