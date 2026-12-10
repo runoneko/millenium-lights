@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { renderToString } from 'react-dom/server';
 import App from '../src/App';
 import { ABOUT_JSONLD, ABOUT_SEO } from './seo';
+import { concertsPage } from './concerts';
 import { ChristmasPage } from '../src/components/ChristmasPage';
 import { XMAS } from '../src/config';
 
@@ -18,6 +19,8 @@ const about = tpl
   .replace(/<!--JSONLD:START-->[\s\S]*?<!--JSONLD:END-->/, () => '<!--JSONLD:START-->\n' + ABOUT_JSONLD + '\n<!--JSONLD:END-->')
   .replace('<!--app-html-->', render('/about'));
 writeFileSync(DIST + '/about.html', about);
+// /concerts-and-events: static fan guide to the current concert dates (no app, no map), from scripts/tour.ts
+writeFileSync(DIST + '/concerts-and-events.html', concertsPage());
 // /christmas/2026: the sealed Mailbag as static HTML (never any fan's wish), then the small Christmas script takes over.
 if (existsSync(DIST + '/christmas.html')) {
   const xt = readFileSync(DIST + '/christmas.html', 'utf8');
@@ -25,14 +28,5 @@ if (existsSync(DIST + '/christmas.html')) {
   mkdirSync(DIST + '/christmas', { recursive: true });
   writeFileSync(DIST + '/christmas/' + XMAS.year + '.html', xt.replace('<!--xmas-html-->', renderToString(<ChristmasPage phase={sealed} />)));
   rmSync(DIST + '/christmas.html');
-}
-// A reviewer may opt in this release's known, rights-cleared public IDs after publication.
-if (process.env.VITE_CONCERTS_DIARY === 'on' && process.env.CONCERTS_INDEX === 'on') {
-  const { schedule } = await import('./catalog/records');
-  const history = JSON.parse(readFileSync('scripts/catalog/reviewed-history.json','utf8')).records;
-  const ids = [...schedule(), ...history].filter(r => r.published && r.verified).map(r=>r.publicId);
-  if (new Set(ids).size !== ids.length || ids.some(id => !/^ml-show-[0-9]+$/.test(id))) throw Error('Invalid public sitemap manifest');
-  const sitemap = readFileSync(DIST + '/sitemap.xml','utf8');
-  writeFileSync(DIST + '/sitemap.xml',sitemap.replace('</urlset>',ids.map(id=>'<url><loc>https://bsbarmy.com/concerts-and-events/show/'+id+'</loc></url>').join('\n')+'\n</urlset>'));
 }
 console.log('prerendered ' + DIST + '/index.html, ' + DIST + '/about.html and ' + DIST + '/concerts-and-events.html');
