@@ -253,7 +253,7 @@ export function Manage({
         {intent && (
           <>
             <h3>
-              {name} {intent === 'going' ? 'is going' : 'was there'} 🩵
+              {name} {intent === 'going' ? 'is going' : 'was there'}
             </h3>
             <p role="status">Added to My Shows</p>
             {show.replacementId && <a href={showLink(show.replacementId, origin === 'venue' ? 'map' : origin)}>View replacement show</a>}
@@ -280,13 +280,16 @@ export function Manage({
                 ? 'Only public entries count toward the list.'
                 : 'Your name needs review before it can appear publicly.'}
             </p>
+            <div className="diary-actions">
             {show.eligible === 'attended' && intent === 'attended' && (
-              <button onClick={() => mutate({ p_op: 'favorite', p_id: item.favorite ? undefined : id })}>
+              <button type="button" className="diary-chip" onClick={() => mutate({ p_op: 'favorite', p_id: item.favorite ? undefined : id })}>
                 {item.favorite ? 'Clear Favorite Show' : 'Set as Favorite Show'}
               </button>
             )}
             {show.eligible === intent && (
               <button
+                type="button"
+                className="diary-chip"
                 onClick={() => {
                   setShare(!share);
                   if (!share) track('concert-share-preview');
@@ -296,6 +299,8 @@ export function Manage({
               </button>
             )}
             <button
+              type="button"
+              className="diary-chip danger"
               onClick={() => {
                 if (
                   confirm(
@@ -307,6 +312,7 @@ export function Manage({
             >
               Remove from My Shows
             </button>
+            </div>
             {share && show.eligible === intent && <Share record={item} name={name} />}
           </>
         )}
@@ -322,11 +328,11 @@ export function Manage({
                 }}
               >
                 <label>
-                  Memory (up to 500 characters)
+                  Memory (up to 1000 characters)
                   <textarea
                     value={body}
                     required
-                    maxLength={500}
+                    maxLength={1000}
                     onChange={(e) => setBody(e.target.value)}
                   />
                 </label>
@@ -349,7 +355,7 @@ export function Manage({
                   Private draft
                   <textarea
                     required
-                    maxLength={500}
+                    maxLength={1000}
                     value={body}
                     onChange={(e) => setBody(e.target.value)}
                   />
