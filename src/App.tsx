@@ -86,9 +86,9 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
   }, []);
   useEffect(() => { if (/^#christmas-mail$/.test(location.hash) && xmasPhase().mailroom) show({ kind: 'mail' }); }, [show]);
   // preview builds only (VITE_XMAS_PREVIEW=on): ?xmas=2026-12-25&hq=open opens Santa's North Pole HQ directly
-  // preview builds only: ?xmas=2026-12-25&hq=pole flies to the real North Pole village (zoom 5)
+  // ?hq=pole flies to Santa's village (zoom 5) while the snow is on, in production too, so nobody has to hunt for it
   useEffect(() => {
-    if (!previewDay() || new URLSearchParams(location.search).get('hq') !== 'pole') return;
+    if (!xmasPhase().snowy || new URLSearchParams(location.search).get('hq') !== 'pole') return;
     let tries = 0; const t = setInterval(() => {
       if (map.current || ++tries > 20) { clearInterval(t); map.current?.flyTo(XMAS.northPole.at[0], XMAS.northPole.at[1], 5); }
     }, 500);
