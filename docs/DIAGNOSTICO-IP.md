@@ -72,7 +72,16 @@ Regla aplicada en la base de datos: `cf-connecting-ip` debe ser una IPv4/IPv6 v�
 con su último valor. Si no, **no hay IP de confianza**: los reportes se ignoran y las lecturas anónimas de
 I Was There se rechazan (`CLIENT_IP_REQUIRED`). No hay vuelta a `xff:1` ni un cubo común «unknown».
 
-Pendiente: repetir el diagnóstico para las **Edge Functions** y para **Vercel** (apartados 2 y 3).
+## Resultado del diagnóstico de Edge Functions (10-12-2026)
+- Normal: XFF = IP real, IP real, proxy (13.248.x.x). `cf-connecting-ip` = IP real.
+- XFF manipulado: llega idéntico (la pasarela descarta el valor falso).
+- `cf-connecting-ip` manipulado: Cloudflare lo rechaza (error 1000).
+
+**Regla Edge, distinta de la de la base de datos:** `cf-connecting-ip` válida y presente en XFF cuando XFF existe.
+Exigir que fuese el **último** valor (la regla de la base de datos) rechazaría todas las peticiones legítimas,
+porque aquí el último es el proxy. Se activa con el secret `IP_SOURCE=cloudflare`.
+
+Pendiente: diagnóstico de **Vercel** (apartado 3).
 
 ## Parte B: aplicar HMAC con Vault (primero en Experimental)
 
@@ -82,8 +91,7 @@ Pendiente: repetir el diagnóstico para las **Edge Functions** y para **Vercel**
                               'HMAC key for anonymous connection hashes (reports, rate limits)');
    ```
 2. Ejecutar `supabase/migrations/2026-12-10_client_ip_hmac.sql`. Va en una transacción: si falta la clave, no aplica nada.
-3. **Edge Functions**, solo después de su diagnóstico: secret `IP_SOURCE=cloudflare` (o `xff:-1` si eso es lo que
-   demuestra el diagnóstico) y volver a desplegar `light`, `wish` y `contact`. Mientras `IP_SOURCE` no exista,
+3. **Edge Functions**: secret `IP_SOURCE=cloudflare` y volver a desplegar `light`, `wish` y `contact`. Mientras `IP_SOURCE` no exista,
    siguen como hasta ahora.
 4. Tests de regresión (base de datos local desechable, nunca producción): `npm run test:security`.
 

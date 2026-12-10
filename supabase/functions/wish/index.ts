@@ -36,7 +36,9 @@ async function sha256(s: string) {
 }
 
 // The visitor's IP. Secret IP_SOURCE, set after the Edge diagnostic (docs/DIAGNOSTICO-IP.md):
-//   'cloudflare'  cf-connecting-ip, valid IPv4/IPv6 and equal to the last x-forwarded-for value (same rule as the database)
+//   'cloudflare'  cf-connecting-ip, valid IPv4/IPv6, and present in x-forwarded-for when that header exists.
+//                 Edge rule, different from the database one: here the gateway rewrites XFF as
+//                 "client, client, proxy" (forged values disappear), so cf must appear in it, not be its last value.
 //   'xff:-1'      last x-forwarded-for value (only if the diagnostic proves it)
 // With IP_SOURCE set, a request without a trusted IP is refused (no shared "unknown" bucket).
 // Without IP_SOURCE: previous behaviour (first x-forwarded-for value) until the diagnostic is done.
@@ -51,7 +53,7 @@ function clientIp(req: Request): string | null {
   const xff = (req.headers.get('x-forwarded-for') ?? '').split(',').map((s) => s.trim()).filter(Boolean);
   if (src === 'cloudflare') {
     const cf = validIp(req.headers.get('cf-connecting-ip'));
-    return cf && (xff.length === 0 || validIp(xff[xff.length - 1]) === cf) ? cf : null;
+    return cf && (xff.length === 0 || xff.some((p) => validIp(p) === cf)) ? cf : null;
   }
   if (src === 'xff:-1') return validIp(xff[xff.length - 1]);
   return xff[0] || 'unknown';   // legacy, until IP_SOURCE is set

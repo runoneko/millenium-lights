@@ -12,7 +12,10 @@ select pg_temp.eq(public._valid_ip('example.com'), null::text, 'hostname rejecte
 select pg_temp.eq(public._valid_ip('1.2.3.4 '), null::text, 'whitespace rejected');
 select pg_temp.eq(public._valid_ip(''), null::text, 'empty rejected');
 
--- Trust rule (diagnostic of 2026-12-10)
+-- Trust rule — real RPC diagnostic of 2026-12-10 (database rule; the Edge rule is different, see edge-ip.test.mjs)
+-- normal: XFF has one value (real), CF real · forged XFF: pos 1 fake, pos 2 real, CF real · forged X-Real-IP: dropped
+select pg_temp.hdr('{"cf-connecting-ip":"85.253.10.20","x-forwarded-for":"85.253.10.20","x-real-ip":"203.0.113.7"}');
+select pg_temp.eq(public._client_ip(), '85.253.10.20', 'diagnostic: forged X-Real-IP has no effect');
 select pg_temp.hdr('{"cf-connecting-ip":"85.253.10.20","x-forwarded-for":"85.253.10.20"}');
 select pg_temp.eq(public._client_ip(), '85.253.10.20', 'normal request → real IP');
 select pg_temp.hdr('{"cf-connecting-ip":"85.253.10.20","x-forwarded-for":"203.0.113.7, 85.253.10.20"}');
