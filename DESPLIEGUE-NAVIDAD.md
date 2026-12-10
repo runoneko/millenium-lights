@@ -114,9 +114,9 @@ Todo se muestra solo el día 25 local del visitante (y se apaga con `VITE_XMAS_F
 - Probado en preview con ?xmas=2026-12-24 / 25 / 26 y 2027-01-10 (solo con VITE_XMAS_PREVIEW=on, nunca en Production).
 
 ## Probar la casa del Polo Norte (solo Preview)
-- `/?xmas=2026-12-25&hq=pole` vuela al Polo Norte real (0°, 84,5° N, zoom 5). Solo funciona con `VITE_XMAS_PREVIEW=on`.
+- `/?xmas=2026-12-25&hq=pole` vuela a la casa, en la isla pequeña de Groenlandia junto a Station Nord (81,65° N, 17,73° O, zoom 5). Solo funciona con `VITE_XMAS_PREVIEW=on`.
 - `/?xmas=2026-12-25&hq=here` pone la casa donde estés mirando; `&hq=open` abre su panel.
-- Verificado en MapLibre con estilo en blanco (escritorio 1440x900 y móvil 390x780): la casa se dibuja en el polo desde zoom 4,2. Sin zoom suficiente no sale, es a propósito.
+- Verificado en MapLibre con estilo en blanco (escritorio y móvil): la casa se dibuja en esa isla de Groenlandia desde zoom 4. Sin zoom suficiente no sale, es a propósito.
 
 ## Nieve y casa del Polo Norte desde el 5 de diciembre
 - Fase nueva `snowy`: nieve y casa del Polo Norte desde que abre el buzón (5 dic) hasta el 6 de enero. Se apaga con `VITE_XMAS_FX=off`.
