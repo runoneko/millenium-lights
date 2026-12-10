@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { dateText, type Diary, type Own } from './domain';
 import { showLink } from './navigation';
 import { countryName } from './venue';
+import { tourStyle, whenText } from './tours';
 
 export type DiaryGroup = 'attended' | 'upcoming' | 'unresolved';
 const WORLD = '/i-was-there';
@@ -18,7 +19,7 @@ function Chevron({ down = false }: { down?: boolean }) {
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d={down ? 'm6 9 6 6 6-6' : 'm9 6 6 6-6 6'}/></svg>;
 }
 export function DiaryWelcome({ children }: { children: ReactNode }) {
-  return <section className="my-diary-welcome"><span className="my-diary-symbol"><TicketIcon/></span><h2>Every night has a story.</h2><p>Keep the concerts you have been to and the ones you are looking forward to, all in one place.</p><div className="my-diary-actions">{children}</div><a className="my-diary-text-link" href={browse}>Explore shows <Chevron/></a></section>;
+  return <section className="my-diary-welcome"><span className="my-diary-symbol"><TicketIcon/></span><h2>Every night has a story.</h2><p>Keep the concerts you have been to and the ones you are looking forward to, all in one place.</p><div className="my-diary-actions">{children}</div><div className="auth-soon"><button type="button" className="auth-google" disabled aria-describedby="auth-soon-note">Continue with Google</button><p id="auth-soon-note">Google sign-in is coming soon.</p></div><a className="my-diary-text-link" href={browse}>Explore shows <Chevron/></a></section>;
 }
 export function MyShows({ diary, group, page, busy, expanded, setExpanded, onGroup, onPage, renderTools, account, accountOpen, onAccountOpen }: {
   diary: Diary;
@@ -36,8 +37,15 @@ export function MyShows({ diary, group, page, busy, expanded, setExpanded, onGro
 }) {
   const { profile, total, favorite, allCount, groupCount, items } = diary;
   const pages = Math.ceil(groupCount / 25);
+  // Only when every attended show is on this page, so the numbers are never partial.
+  const complete = group === 'attended' && items.length > 0 && groupCount === items.length;
+  const att = items.map(i => i.show);
+  const journey: [string | number, string][] | null = complete ? ([
+    [att[0].localDate.slice(0, 4) + (att.length > 1 ? '–' + att[att.length - 1].localDate.slice(0, 4) : ''), 'years of nights'],
+    [new Set(att.map(s => s.country)).size, 'countries'], [new Set(att.map(s => s.city)).size, 'cities'], [new Set(att.map(s => s.tour).filter(Boolean)).size, 'tours'],
+  ] as [string | number, string][]).filter(r => r[0] !== 0) : null;
   return <div className="my-diary">
-    <header className="my-diary-head"><span className="my-diary-symbol"><TicketIcon/></span><h2>{profile ? `${profile.name}'s concert diary` : 'Your concert diary'}</h2><div className="my-diary-total"><strong>{total.toLocaleString('en')}</strong>{' '}<span>{total === 1 ? 'attended show' : 'attended shows'}</span></div><p className="my-diary-private">Your diary is private unless you choose to share.</p></header>
+    <header className="my-diary-head"><p className="my-diary-eyebrow">Your story</p><span className="my-diary-symbol"><TicketIcon/></span><h2>{profile ? `${profile.name}'s concert diary` : 'Your concert diary'}</h2><div className="my-diary-total"><strong>{total.toLocaleString('en')}</strong>{' '}<span>{total === 1 ? 'attended show' : 'attended shows'}</span></div><p className="my-diary-private">Your diary is private unless you choose to share.</p>{journey && <ul className="my-diary-journey" aria-label="Your journey">{journey.map(([n,l])=><li key={l}><b>{n}</b><span>{l}</span></li>)}</ul>}</header>
     {favorite && <section className="my-diary-favorite"><div className="my-diary-kicker"><HeartIcon/> Favorite show</div><a href={showLink(favorite.publicId, 'my-shows')}><div><h3>{favorite.venue}</h3><p>{favorite.city} · {countryName(favorite.country)}</p><p>{dateText(favorite.localDate)}</p>{favorite.tour && <p className="my-diary-tour">{favorite.tour}</p>}</div><Chevron/></a></section>}
     <div className="my-diary-section-head"><h2>Your shows</h2><a href={browse} className="my-diary-text-link">Find a show <Chevron/></a></div>
     <div className="my-diary-filters" aria-label="Your concert history">
@@ -54,10 +62,10 @@ export function MyShows({ diary, group, page, busy, expanded, setExpanded, onGro
       const review = item.intent === 'going' && s.eligible === 'attended' && s.available;
       return <div key={id} className="my-diary-entry">
         {year !== previousYear && <h3 className="my-diary-year">{year}</h3>}
-        <article className="my-diary-card">
+        <article className="my-diary-card" style={tourStyle(s.tour)}>
           <div className="my-diary-card-top">
             <time dateTime={s.localDate}><b>{dateText(s.localDate, {day:'2-digit'})}</b><span>{dateText(s.localDate, {month:'short'})}</span></time>
-            <div className="my-diary-card-body"><h3>{s.venue}</h3><p>{s.city} · {countryName(s.country)}</p>{s.tour && <p className="my-diary-tour">{s.tour}</p>}{(s.label || s.localTime) && <p>{[s.label,s.localTime].filter(Boolean).join(' · ')}</p>}<div className="my-diary-card-meta">{item.favorite && <span className="my-diary-favorite-label"><HeartIcon/> Favorite</span>}<span>{item.intent ? item.visible ? 'Public visibility on' : (item.intent === 'going' ? 'Private plan' : 'Private attendance') : 'No saved attendance'}</span>{item.memory && <span>Memory · {item.memory.status}</span>}{group === 'unresolved' && <span>Show · {s.status}</span>}{!s.available && <span>No longer listed</span>}</div></div>
+            <div className="my-diary-card-body"><h3>{s.venue}</h3><p>{s.city} · {countryName(s.country)}</p>{s.tour && <p className="my-diary-tour"><i aria-hidden="true"/>{s.tour}</p>}{(s.label || s.localTime) && <p>{[s.label,s.localTime].filter(Boolean).join(' · ')}</p>}{item.memory?.status === 'approved' && item.memory.body && <blockquote className="my-diary-quote">{item.memory.body}</blockquote>}{item.intent === 'going' && s.status === 'scheduled' && <p className="my-diary-when">{whenText(s.localDate)}</p>}<div className="my-diary-card-meta">{item.favorite && <span className="my-diary-favorite-label"><HeartIcon/> Favorite</span>}<span>{item.intent ? item.visible ? 'Public visibility on' : (item.intent === 'going' ? 'Private plan' : 'Private attendance') : 'No saved attendance'}</span>{item.memory && <span>Memory · {item.memory.status}</span>}{group === 'unresolved' && <span>Show · {s.status}</span>}{!s.available && <span>No longer listed</span>}</div></div>
           </div>
           <div className="my-diary-card-actions">{s.available && <a className="my-diary-text-link" href={href}>{review ? 'Confirm attendance' : 'View show'} <Chevron/></a>}<button type="button" className="my-diary-manage" aria-expanded={open} aria-controls={'manage-' + id} disabled={busy} onClick={() => setExpanded(open ? '' : id)}>{open ? 'Close details' : 'Manage'}<Chevron down={!open}/></button></div>
           <div id={'manage-' + id} hidden={!open} className="my-diary-management">{open && renderTools(item)}</div>

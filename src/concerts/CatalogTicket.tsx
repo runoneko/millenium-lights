@@ -1,6 +1,7 @@
 import { dateText, safeSource, type Show } from './domain';
 import { showLink, type Origin } from './navigation';
 import { countryName } from './venue';
+import { tourStyle, whenText } from './tours';
 
 const statusLabel: Record<Show['status'], string> = {
   scheduled: 'Upcoming', completed: 'Past show', cancelled: 'Cancelled',
@@ -31,13 +32,14 @@ export function CatalogTicket({ show, origin }: { show: Show; origin: Origin }) 
     <div className="catalog-ticket-copy">
       <h3>{show.venue}</h3>
       <p className="catalog-location">{show.city}, {countryName(show.country)}</p>
-      <p className="catalog-tour">{show.tour || show.artist}</p>
+      <p className="catalog-tour"><i aria-hidden="true"/>{show.tour || show.artist}</p>
       {(show.label || show.localTime) && <p className="catalog-time">{[show.label, show.localTime].filter(Boolean).join(' · ')}</p>}
+      {origin === 'upcoming' && show.status === 'scheduled' && <span className="catalog-when">{whenText(show.localDate)}</span>}
       {(special || !show.available) && <span className="catalog-status">{!show.available ? 'No longer listed' : statusLabel[show.status]}</span>}
     </div>
     {show.available && <span className="catalog-ticket-arrow"><CatalogIcon name="arrow"/></span>}
   </>;
-  return <article className={'catalog-ticket' + (special ? ' catalog-ticket-update' : '')}>
+  return <article style={tourStyle(show.tour)} className={'catalog-ticket' + (special ? ' catalog-ticket-update' : '')}>
     {show.available ? <a className="catalog-ticket-main" href={showLink(show.publicId, origin)}>{content}</a> : <div className="catalog-ticket-main">{content}</div>}
     {origin === 'upcoming' && show.available && <div className="catalog-ticket-stub">
       {safeSource(show.sourceUrl) && <a className="catalog-source" href={show.sourceUrl} target="_blank" rel="noopener noreferrer">Source</a>}

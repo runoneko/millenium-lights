@@ -3,6 +3,9 @@ import { dateText } from './domain';
 import { showLink } from './navigation';
 import { useLoad } from './useLoad';
 import { Notice } from './Views';
+import { tourStyle } from './tours';
+import points from './venue-points.json';
+import { safeSource } from './domain';
 import { catalog, compareShows, countryName, nextPerformance, type Performance, type VenueIdentity } from './venue';
 
 function ShowGroup({ title, shows, empty }: { title: string; shows: Performance[]; empty: string }) {
@@ -29,20 +32,42 @@ function ShowGroup({ title, shows, empty }: { title: string; shows: Performance[
   </section>;
 }
 
+function Locator({ venue }: { venue: VenueIdentity }) {
+  const p = (points as Record<string, { city: string; point: number[]; source: string }>)[venue.name];
+  if (!p || p.city !== venue.city) return <p className="venue-pending">Verified coordinates and photos for this venue are still to come.</p>;
+  const [lon, lat] = p.point, x = (lon + 180) / 360 * 100, y = (90 - lat) / 180 * 50;
+  return <figure className="venue-locator">
+    <svg viewBox="0 0 100 50" role="img" aria-label={`${venue.name} is at ${lat.toFixed(2)}°, ${lon.toFixed(2)}°`} preserveAspectRatio="xMidYMid slice">
+      {[10,20,30,40].map(v => <path key={'h'+v} d={`M0 ${v}H100`}/>)}{[20,40,60,80].map(v => <path key={'v'+v} d={`M${v} 0V50`}/>)}
+      <circle className="halo" cx={x} cy={y} r="5"/><circle cx={x} cy={y} r="1.2"/>
+    </svg>
+    <figcaption>{lat.toFixed(3)}°, {lon.toFixed(3)}°{safeSource(p.source) && <> · <a href={p.source} target="_blank" rel="noopener noreferrer">Source</a></>}</figcaption>
+  </figure>;
+}
+
 export function VenuePage({ venue }: { venue: VenueIdentity }) {
   const result = useLoad('venue:' + JSON.stringify(venue), signal => catalog(signal, venue));
   const upcoming = (result.value || []).filter(s => s.status !== 'completed').sort(compareShows);
   const historical = (result.value || []).filter(s => s.status === 'completed').sort((a,b) => b.localDate.localeCompare(a.localDate) || compareShows(a,b));
   const next = nextPerformance(upcoming);
-  return <div className="venue-page">
+  const all = [...historical, ...upcoming].sort(compareShows), first = all[0], last = all[all.length - 1];
+  const tours = [...new Set(all.map(s => s.tour).filter((t): t is string => !!t))];
+  return <div className="venue-page" style={tourStyle(next?.tour || last?.tour)}>
     <a className="venue-back" href="/i-was-there"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6 6-6-6 6-6"/></svg> Back to map</a>
     <header className="venue-page-heading">
       <p className="venue-kicker">{venue.city} · {countryName(venue.country)}</p>
       <h1>{venue.name}</h1>
-      <p>Backstreet Boys concert history</p>
+      <p className="venue-sub">Backstreet Boys concert history</p>
+      <Locator venue={venue}/>
     </header>
     {!result.value ? <Notice error={result.error} retry={result.retry}/> : !result.value.length ? <p>No documented shows found for this venue.</p> : <>
-      <div className="venue-page-stats"><span><b>{historical.length}</b> Historical</span><span><b>{upcoming.length}</b> Upcoming listings</span></div>
+      <dl className="venue-page-stats">
+        <div><dd>{historical.length + upcoming.length}</dd><dt>{historical.length + upcoming.length === 1 ? 'Performance' : 'Performances'}</dt></div>
+        {first && <div><dd>{first.localDate.slice(0, 4)}</dd><dt>First listed</dt></div>}
+        {last && last !== first && <div><dd>{last.localDate.slice(0, 4)}</dd><dt>Latest listed</dt></div>}
+        {!!upcoming.length && <div><dd>{upcoming.length}</dd><dt>Coming up</dt></div>}
+      </dl>
+      {!!tours.length && <ul className="venue-tours" aria-label="Tours that played here">{tours.map(t => <li key={t} style={tourStyle(t)}><i aria-hidden="true"/>{t}</li>)}</ul>}
       {next && <a className="venue-page-next" href={showLink(next.publicId, 'venue')}>
         <div><p className="venue-kicker">Next show</p><strong>{dateText(next.localDate)}</strong>{next.tour && <span>{next.tour}</span>}</div>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>

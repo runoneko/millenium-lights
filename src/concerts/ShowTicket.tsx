@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { dateText, safeSource, type Show, type Intent } from './domain';
 import { countryName, venuePath } from './venue';
 import { showLink, type Origin } from './navigation';
+import { tourStyle, whenText } from './tours';
 
 const statusLabels: Record<Show['status'], string> = {
   scheduled: 'Upcoming show', completed: 'Historical show', postponed: 'Postponed',
@@ -23,7 +24,7 @@ export function ShowTicket({ show, origin, savedIntent, favorite, children }: {
 }) {
   const saved = !!savedIntent && savedIntent === show.eligible;
   const venueHref = venuePath({ name: show.venue, city: show.city, country: show.country });
-  return <article className="diary-show concert-ticket" aria-labelledby="concert-ticket-title">
+  return <article style={tourStyle(show.tour)} className={'diary-show concert-ticket ' + (show.status === 'scheduled' ? 'is-upcoming' : 'is-past') + (saved && savedIntent === 'attended' ? ' is-stamped' : '')} aria-labelledby="concert-ticket-title">
     <header className="ticket-topline">
       <span className="ticket-brand">I WAS THERE</span>
       <span className={'ticket-status ticket-status-' + show.status}><i aria-hidden="true"/>{statusLabels[show.status]}</span>
@@ -34,6 +35,7 @@ export function ShowTicket({ show, origin, savedIntent, favorite, children }: {
         <b>{dateText(show.localDate, { day: '2-digit' })}</b>
         <span className="ticket-month">{dateText(show.localDate, { month: 'long' })}</span>
         <span className="ticket-year">{dateText(show.localDate, { year: 'numeric' })}</span>
+        {(show.status === 'scheduled' || show.status === 'completed') && <span className="ticket-when">{whenText(show.localDate)}</span>}
       </time>
       <div className="ticket-copy">
         {show.tour && show.tour !== show.artist && <p className="ticket-artist">{show.artist}</p>}
@@ -52,6 +54,7 @@ export function ShowTicket({ show, origin, savedIntent, favorite, children }: {
       {show.replacementId && <a href={showLink(show.replacementId, origin === 'venue' ? 'map' : origin)}>View the replacement performance <TicketIcon name="arrow"/></a>}
     </div>}
     <div className="ticket-stub">
+      {saved && savedIntent === 'attended' && <div className="ticket-stamp" aria-hidden="true"><b>I was there</b><span>This is part of my story</span></div>}
       <div className="ticket-stub-copy">
         <span className="ticket-stub-label">Your concert diary</span>
         {saved ? <span className="ticket-saved"><TicketIcon name="check"/>{savedIntent === 'going' ? 'Saved to your plans' : 'Saved to your concert history'}</span> : <span className="ticket-stub-note">{show.eligible === 'going' ? 'Make a note of your next show.' : show.eligible === 'attended' ? 'Keep a memory of the night.' : 'Explore this performance.'}</span>}
@@ -59,6 +62,7 @@ export function ShowTicket({ show, origin, savedIntent, favorite, children }: {
       </div>
       {children && <div className="ticket-action">{children}</div>}
     </div>
+    <div className="ticket-bars" aria-hidden="true"/>
     <p className="ticket-disclaimer">Millennium Lights · Fan diary · Not valid for admission</p>
   </article>;
 }

@@ -18,9 +18,7 @@ export function Notice({ error, retry }: { error?: string; retry?: () => void })
       {retry && <button onClick={retry}>Retry</button>}
     </div>
   ) : (
-    <p className="diary-loading" role="status">
-      Loading shows…
-    </p>
+    <div className="diary-loading" role="status"><span className="sr-only">Loading shows…</span><i aria-hidden="true"/><i aria-hidden="true"/><i aria-hidden="true"/></div>
   );
 }
 export function BackLink({ href, label }: { href: string; label: string }) {
@@ -129,6 +127,10 @@ export function Browse({ upcoming }: { upcoming: boolean }) {
           </select>
         </label>
         <label className="catalog-country"><span>Country</span><select value={country} onChange={e=>{setCountry(e.target.value);setCursors([null]);}}><option value="">All countries</option>{COUNTRIES.map(c=><option key={c.c} value={c.c}>{c.n}</option>)}</select></label>
+        {!!options.value?.length && <div className="catalog-years" role="group" aria-label="Jump to year">
+          <button type="button" aria-pressed={!year} onClick={() => { setYear(''); setCursors([null]); }}>All</button>
+          {options.value.map(y => <button type="button" key={y} aria-pressed={year === String(y)} onClick={() => { setYear(String(y)); setCursors([null]); track('concert-year-filter'); }}>{y}</button>)}
+        </div>}
         {filtered && <button type="button" className="catalog-reset" onClick={clearFilters}>Clear filters</button>}
         {options.error && <div className="catalog-filter-error" role="status">Years unavailable. <button onClick={options.retry}>Retry</button></div>}
       </div>
@@ -147,7 +149,7 @@ export function Browse({ upcoming }: { upcoming: boolean }) {
         </div>
       ) : (
         <>
-          <p className="catalog-results" role="status">{page.value.items.length} {page.value.items.length === 1 ? 'show' : 'shows'} on this page</p>
+          <p className="catalog-results" role="status">{page.value.items.length} {page.value.items.length === 1 ? 'show' : 'shows'} on this page{year ? <> · {year}</> : null}</p>
           <div className="catalog-list">
             {page.value.items.map((show, i) => <div className="catalog-item" key={show.publicId}>
               {(!i || catalogGroup(page.value.items[i - 1].localDate, upcoming) !== catalogGroup(show.localDate, upcoming)) && <h2 className="catalog-period">{catalogGroupTitle(show.localDate, upcoming)}</h2>}

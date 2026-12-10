@@ -7,6 +7,7 @@ import { dateText, showId, validDate } from './domain';
 import { showLink, readNavigationState, writeNavigationState, restorePage, type Origin } from './navigation';
 import { CatalogTicket } from './CatalogTicket';
 import { countryName } from './venue';
+import { shareJourney } from './Journey';
 const lightId = /^[a-z0-9]{6,16}$/i;
 function validProfile(p: Profile | null): boolean {
   const validShow = s => s && typeof s.publicId==='string' && showId.test(s.publicId) && validDate(s.localDate) && typeof s.venue==='string' && typeof s.city==='string' && typeof s.country==='string';
@@ -29,11 +30,14 @@ export function FanProfile({id}:{id:string}) {
     try{if(navigator.share){await navigator.share({title:'Concert diary | Millennium Lights',url:shareUrl()});return;}await navigator.clipboard.writeText(shareUrl());setMessage('Profile link copied.');}
     catch(e){if(e?.name!=='AbortError')setMessage('Could not share. Copy the address from your browser.');}
   }
+  async function journey(){
+    try{setMessage(await shareJourney(p!));}catch(e){if((e as Error)?.name!=='AbortError')setMessage('Could not create the image.');}
+  }
   function go(next:number){setPage(next);document.getElementById('fan-history')?.scrollIntoView({block:'start'});}
   return <section className="fan-public">
     <BackLink href="/i-was-there" label="Back to concert map"/>
     {p===undefined?<Notice error={loaded.error} retry={loaded.retry}/>:p===null?<><h1>Fan profile unavailable</h1><p>This profile is private or no longer available.</p></>:<>
-    <header className="fan-public-head"><div className="fan-avatar" aria-hidden="true">{Array.from(p.name)[0]?.toUpperCase()}</div><h1>{p.name}</h1><p>Concert diary · I Was There</p><div className="fan-profile-actions"><button onClick={share}>Share profile</button><a className="concert-back" href="/i-was-there?tab=my-shows">My own diary</a></div><p role="status">{message}</p></header>
+    <header className="fan-public-head"><div className="fan-avatar" aria-hidden="true">{Array.from(p.name)[0]?.toUpperCase()}</div><h1>{p.name}</h1><p className="fan-eyebrow">My Backstreet Boys Journey</p><div className="fan-profile-actions"><button className="diary-primary" onClick={journey}>Share my journey</button><button onClick={share}>Copy profile link</button><a className="concert-back" href="/i-was-there?tab=my-shows">My own diary</a></div><p role="status">{message}</p></header>
     <div className="fan-stats">{[[p.total,'Shared shows'],[p.countries,'Countries'],[p.tours,'Tours']].map(([n,l])=><div key={l}><b>{n}</b><span>{l}</span></div>)}</div>
     {p.favorite&&<section className="diary-favorite"><h2>Favorite show</h2><a href={showLink(p.favorite.publicId,origin)}>{p.favorite.venue} · {p.favorite.city}, {countryName(p.favorite.country)} · {dateText(p.favorite.localDate)}</a></section>}
     {p.lights.length>0&&<section className="fan-section-title"><h2>Millennium Lights</h2><p className="fan-linked-note">Discover the lightsticks this fan has linked to their diary.</p>{p.lights.map(l=><a className="fan-light-card" key={l.id} href={'/light/'+encodeURIComponent(l.id)}><svg viewBox="0 0 24 32" aria-hidden="true"><rect x="7" y="2" width="10" height="18" rx="5"/><path d="M12 20v9m-4-4h8"/></svg><span>{l.name||'Millennium lightstick'}<small>View lightstick on the world map</small></span><b aria-hidden="true">›</b></a>)}</section>}
