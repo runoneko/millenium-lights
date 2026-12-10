@@ -1,3 +1,4 @@
+import type { NewsGrowth } from './lib/news';
 import { createContext, RefObject, useContext } from 'react';
 import type { MapApi } from './components/WorldMap';
 import type { LightDetail, LightPoint } from './lib/store';
@@ -22,7 +23,7 @@ export type Panel =
   | { kind: 'edit'; id: string }
   | { kind: 'countries'; period?: 'all' | 'day' }
   | { kind: 'sharers' }
-  | { kind: 'news' }
+  | { kind: 'news'; growth?: NewsGrowth | null }
   | { kind: 'mail' }
   | { kind: 'northpole' }
   | { kind: 'cshare'; period: 'all' | 'day' }

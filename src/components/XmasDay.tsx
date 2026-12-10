@@ -43,13 +43,13 @@ export function XmasSnow() {
 
 const seenKey = () => `ml_xmas_welcome_${XMAS.year}` + (xmasPhase().sealed ? '' : '_open');   // the card comes back once when the Mailbag opens
 /** One small card per device on Christmas Day. Not a modal: the map stays usable. */
-export function XmasWelcome({ onWave, onWrite }: { onWave(): void; onWrite(): void }) {
+export function XmasWelcome({ onWave, onWrite, hold }: { onWave(): void; onWrite(): void; hold?: boolean }) {
   const on = useFestive(), [open, setOpen] = useState(false);
   useEffect(() => {
-    if (!on || LS.get<boolean>(seenKey(), false)) return;
+    if (!on || hold || LS.get<boolean>(seenKey(), false)) return;   // waits while another one-time card (the concerts nudge) is on screen
     const t = setTimeout(() => { setOpen(true); track('xmas-welcome-shown'); }, 3500);
     return () => clearTimeout(t);
-  }, [on]);
+  }, [on, hold]);
   const close = () => { LS.set(seenKey(), true); setOpen(false); };
   if (!on || !open) return null;
   return (
