@@ -11,8 +11,8 @@
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* Atmosphere: the arena at midnight, with a little stage light from above. Static, no images. */
-body:has(#diary) { background: #0b0e1c; }
-#diary { background: radial-gradient(ellipse 90% 380px at 50% -60px, rgba(98,188,255,.13), transparent 70%), radial-gradient(ellipse 60% 300px at 100% 420px, rgba(98,188,255,.05), transparent 70%), #0b0e1c; }
+body:has(#diary) { background: var(--concert-space, #0b0e1c); transition: background .6s; }
+#diary { background: radial-gradient(ellipse 90% 380px at 50% -60px, color-mix(in srgb, var(--concert-fog, #62bcff) 30%, transparent), transparent 70%), radial-gradient(ellipse 60% 300px at 100% 420px, color-mix(in srgb, var(--concert-fog, #62bcff) 12%, transparent), transparent 70%), var(--concert-space, #0b0e1c); transition: background .6s; }
 
 /* Quiet entrance for each screen. */
 @keyframes ml-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
@@ -293,3 +293,5 @@ body:has(#diary) { background: #0b0e1c; }
 #diary .memory-submit:disabled { opacity: .55; cursor: not-allowed; transform: none; }
 #diary .fan-paused { font-size: 13px; opacity: .8; margin: 4px 0 0; }
 #diary .fan-check input:disabled + *, #diary .fan-check:has(input:disabled) { opacity: .65; }
+
+#diary .memory-submit:hover:not(:disabled) { background: linear-gradient(180deg,#eef5ff,#d6e5fa); color: #14223d; border-color: transparent; transform: translateY(-1px); box-shadow: 0 4px 20px rgba(120,180,255,.45); }

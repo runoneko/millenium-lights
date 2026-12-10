@@ -78,7 +78,10 @@ function Layout({emailMessage = ''}: {emailMessage?:string}) {
   const lighting = resolveMode(mode);
   useEffect(() => {
     const root = document.getElementById('diary');
-    if (root) root.style.setProperty('--concert-space', MPAL[lighting].space);
+    for (const el of [root, document.documentElement]) if (el) {
+      el.style.setProperty('--concert-space', MPAL[lighting].space);
+      el.style.setProperty('--concert-fog', MPAL[lighting].fog);
+    }
   }, [lighting, clock]);
   function changeMode(next: Mode) {
     LS.set('ml_mode', next);
