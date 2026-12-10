@@ -10,7 +10,8 @@ import {
   type Intent,
   type Pending,
 } from './domain';
-import { Browse, Manage, Notice, PublicList, Tabs, BackLink } from './Views';
+import { Manage, Notice, PublicList, Tabs, BackLink } from './Views';
+import { Browse } from './Browse';
 import { SignIn } from './Auth';
 import { Suggestion } from './Suggestion';
 import { useLoad } from './useLoad';
@@ -362,8 +363,8 @@ function Workspace({ actor, restoring, guest }: { actor: string | null; restorin
           </button>
         </div>
       )}
-      {guestStart && !actor && <GuestStart onVerified={verified} onCancel={()=>{stash(null);setGuestStart(false);}} onSignIn={()=>{setGuestStart(false);setSignIn(true);}}/>}
-      {signIn && !actor && login}
+      {tab !== 'my-shows' && guestStart && !actor && <GuestStart onVerified={verified} onCancel={()=>{stash(null);setGuestStart(false);}} onSignIn={()=>{setGuestStart(false);setSignIn(true);}}/>}
+      {tab !== 'my-shows' && signIn && !actor && login}
       {(renaming || onboarding) && actor && nameForm}
       {id ? (
         !show.value ? (
@@ -404,10 +405,12 @@ function Workspace({ actor, restoring, guest }: { actor: string | null; restorin
       ) : tab === 'my-shows' ? (
         <>
           <h1 className="view-title">My Shows</h1>
+          {guestStart && !actor && <GuestStart onVerified={verified} onCancel={()=>{stash(null);setGuestStart(false);}} onSignIn={()=>{setGuestStart(false);setSignIn(true);}}/>}
+          {signIn && !actor && login}
           {restoring ? (
             <Notice />
           ) : !actor ? (
-            !signIn && !guestStart && <DiaryWelcome>{FAN_IDENTITY ? <><button className="diary-primary" onClick={()=>setGuestStart(true)}>Start my diary</button><button onClick={()=>setSignIn(true)}>Already linked an email? Sign in</button></> : <button onClick={() => setSignIn(true)}>Sign in to My Shows</button>}</DiaryWelcome>
+            !signIn && !guestStart && <DiaryWelcome>{FAN_IDENTITY ? <><button className="diary-primary" onClick={()=>setGuestStart(true)}>Start my diary</button><button onClick={()=>setSignIn(true)}>Sign in with email</button></> : <button className="diary-primary" onClick={() => setSignIn(true)}>Sign in with email</button>}</DiaryWelcome>
           ) : !d ? (
             <Notice error={personal.error} retry={personal.retry} />
           ) : (

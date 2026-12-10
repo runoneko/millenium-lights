@@ -48,7 +48,7 @@ try:
   errors=[];p=ctx.new_page();p.on('pageerror',lambda e:errors.append(str(e)));p.set_default_timeout(12000)
   p.goto(SITE+'/i-was-there?tab=browse');expect(p.get_by_role('heading',name='Shows',exact=True)).to_be_visible();expect(p.locator('.diary-tabs a')).to_have_count(3);expect(p.get_by_role('heading',name='The O2')).to_be_visible()
   assert not any('Atlas.tsx' in r for r in p.evaluate("performance.getEntriesByType('resource').map(e=>e.name)"))
-  p.locator('.catalog-country select').select_option('DE');expect(p.get_by_text('No matching shows')).to_be_visible();p.locator('button.catalog-reset').click();expect(p.get_by_role('heading',name='The O2')).to_be_visible()
+  expect(p.locator('.catalog-country select option[value=DE]')).to_have_count(0);expect(p.locator('.catalog-country select option[value=GB]')).to_have_count(1);p.locator('.catalog-search-field input').fill('zzzz');expect(p.get_by_text('No matching shows')).to_be_visible();p.locator('button.catalog-reset').click();expect(p.get_by_role('heading',name='The O2')).to_be_visible()
   p.get_by_role('searchbox').fill('London');expect(p.get_by_role('heading',name='The O2')).to_be_visible();p.get_by_role('link',name='Upcoming shows',exact=True).click();expect(p.get_by_role('heading',name='Test Arena')).to_be_visible();expect(p.locator('.diary-tabs a[aria-current]')).to_have_text('Shows')
   p.get_by_role('link',name='Past shows',exact=True).click();expect(p.get_by_role('searchbox')).to_have_value('London');expect(p.get_by_role('heading',name='The O2')).to_be_visible();p.locator('.catalog-ticket-main').first.click();expect(p.locator('.concert-ticket')).to_be_visible();p.get_by_role('link',name='Back to past shows').click();expect(p.get_by_role('searchbox')).to_have_value('London')
   for w in [320,390,1280]:
@@ -60,7 +60,7 @@ try:
   for w in [320,390,1280]:
    p.set_viewport_size({'width':w,'height':844});assert p.evaluate('document.documentElement.scrollWidth <= innerWidth'),f'diary overflow {w}'
   assert not errors,errors
-  assert any(name=='concert_search' and body.get('p_country')=='DE' for name,body in REQ)
+  assert any(name=='concert_search' and body.get('p_limit')==50 for name,body in REQ)  # the catalogue is read whole and filtered locally
   print('PASS: responsive catalog, filters, return paths, public/private profiles, light links, private diary, account panel; no uncaught browser errors. Synthetic RPCs and stored session only.')
   browser.close()
 finally:

@@ -1,4 +1,5 @@
 import { configured, search } from './api';
+import type { Show } from './domain';
 import { schedule } from '../../scripts/catalog/records';
 import history from '../../scripts/catalog/reviewed-history.json';
 
@@ -27,10 +28,7 @@ export function readVenue(params: URLSearchParams): VenueIdentity | null {
   if (/[\p{Cc}]/u.test(name + city)) return null;
   return { name, city, country: country! };
 }
-export function countryName(code: string) {
-  try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(code) || code; }
-  catch { return code; }
-}
+export { countryName } from './region';
 export function compareShows(a: Performance, b: Performance) {
   return a.localDate.localeCompare(b.localDate) || (a.localTime || '24:00').localeCompare(b.localTime || '24:00') || a.publicId.localeCompare(b.publicId);
 }
@@ -69,4 +67,31 @@ export async function catalog(signal: AbortSignal, venue?: VenueIdentity): Promi
     rows = pages.flat();
   }
   return venue ? venueShows(rows, venue) : [...new Map(rows.map(s => [s.publicId, s])).values()];
+}
+
+// The whole catalogue of one mode ("browse" = past, "upcoming"), read once per page load and shared by every view
+// that filters locally. It is small (documented performances only); a hard cap keeps a surprise from freezing a phone,
+// and `complete: false` makes the caller fall back to server paging, so a filter never shows a partial answer.
+const MAX_PAGES = 24;
+const loaded = new Map<string, Promise<{ rows: Show[]; complete: boolean }>>();
+export function loadMode(mode: 'browse' | 'upcoming', signal?: AbortSignal) {
+  let p = loaded.get(mode);
+  if (!p) {
+    p = (async () => {
+      const rows: Show[] = [], seen = new Set<string>();
+      let cursor: unknown = null;
+      for (let i = 0; i < MAX_PAGES; i++) {
+        const page = await search(mode, '', null, cursor, new AbortController().signal, null, 50);
+        rows.push(...page.items);
+        if (!page.next) return { rows: [...new Map(rows.map(s => [s.publicId, s])).values()], complete: true };
+        const key = JSON.stringify(page.next);
+        if (seen.has(key)) throw Error('Concert catalog pagination interrupted. Please retry.');
+        seen.add(key); cursor = page.next;
+      }
+      return { rows, complete: false };
+    })();
+    p.catch(() => { if (loaded.get(mode) === p) loaded.delete(mode); });
+    loaded.set(mode, p);
+  }
+  return signal ? new Promise<{ rows: Show[]; complete: boolean }>((res, rej) => { p!.then(res, rej); signal.addEventListener('abort', () => rej(Error('Request interrupted.')), { once: true }); }) : p;
 }

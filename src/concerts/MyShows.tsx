@@ -19,7 +19,7 @@ function Chevron({ down = false }: { down?: boolean }) {
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d={down ? 'm6 9 6 6 6-6' : 'm9 6 6 6-6 6'}/></svg>;
 }
 export function DiaryWelcome({ children }: { children: ReactNode }) {
-  return <section className="my-diary-welcome"><span className="my-diary-symbol"><TicketIcon/></span><h2>Every night has a story.</h2><p>Keep the concerts you have been to and the ones you are looking forward to, all in one place.</p><div className="my-diary-actions">{children}</div><div className="auth-soon"><button type="button" className="auth-google" disabled aria-describedby="auth-soon-note">Continue with Google</button><p id="auth-soon-note">Google sign-in is coming soon.</p></div><a className="my-diary-text-link" href={browse}>Explore shows <Chevron/></a></section>;
+  return <section className="my-diary-welcome"><span className="my-diary-symbol"><TicketIcon/></span><h2>Every night has a story.</h2><p>Keep the concerts you have been to and the ones you are looking forward to, all in one place.</p><div className="my-diary-actions">{children}</div><div className="auth-soon"><button type="button" className="auth-google" disabled aria-disabled="true">Continue with Google <span>Soon</span></button></div><a className="my-diary-text-link" href={browse}>Explore shows <Chevron/></a></section>;
 }
 export function MyShows({ diary, group, page, busy, expanded, setExpanded, onGroup, onPage, renderTools, account, accountOpen, onAccountOpen }: {
   diary: Diary;

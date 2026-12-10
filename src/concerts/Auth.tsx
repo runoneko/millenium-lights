@@ -76,9 +76,12 @@ export function SignIn({
     }
   }
   return (
-    <section className="diary-box">
-      <h2>Sign in to My Shows</h2>
-      {FAN_IDENTITY && <p>Use the email you have already linked to your diary. Open the link in this browser.</p>}
+    <section className="diary-box auth-box" aria-labelledby="signin-title">
+      <span className="auth-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg></span>
+      <h2 id="signin-title">{sent ? 'Check your inbox' : 'Sign in to My Shows'}</h2>
+      {sent
+        ? <p role="status">{FAN_IDENTITY ? <>We sent a sign-in link to <b>{email.trim()}</b>. Open it in this browser. It can take a minute, so check your spam folder too.</> : <>We sent a code to <b>{email.trim()}</b>. It can take a minute, so check your spam folder too.</>}</p>
+        : <p>{FAN_IDENTITY ? 'Enter the email linked to your diary and we will send you a sign-in link. Open it in this browser.' : 'Enter your email and we will send you a sign-in code.'}</p>}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -90,6 +93,7 @@ export function SignIn({
           <input
             type="email"
             autoComplete="email"
+            placeholder="you@example.com"
             required
             readOnly={sent}
             value={email}
@@ -99,7 +103,7 @@ export function SignIn({
         {FAN_IDENTITY && <div ref={captcha.widget}/>}
         {sent && (
           <label>
-            {FAN_IDENTITY ? 'Or enter the code if your email includes one' : 'Code from your email'}
+            {FAN_IDENTITY ? 'Or enter the code, if your email includes one' : 'Code from your email'}
             <input
               autoFocus
               autoComplete="one-time-code"
@@ -111,16 +115,16 @@ export function SignIn({
             />
           </label>
         )}
-        <button disabled={busy}>{sent ? 'Verify code' : FAN_IDENTITY ? 'Send magic link' : 'Send sign-in code'}</button>
+        <button className="diary-primary" disabled={busy}>{sent ? 'Verify code' : busy ? 'Sending…' : FAN_IDENTITY ? 'Send sign-in link' : 'Send sign-in code'}</button>
         {sent && (
           <button type="button" disabled={busy || seconds > 0} onClick={send}>
             {FAN_IDENTITY?'Resend email':'Resend code'} {seconds > 0 ? '(' + seconds + 's)' : ''}
           </button>
         )}
-        <button type="button" disabled={busy} onClick={()=>void withBrowserAuthLock(async()=>{if(FAN_IDENTITY)clearEmailFlow(flowOwner.current);onCancel();})}>
+        <button type="button" className="diary-link" disabled={busy} onClick={()=>void withBrowserAuthLock(async()=>{if(FAN_IDENTITY)clearEmailFlow(flowOwner.current);onCancel();})}>
           Cancel
         </button>
-        <p role="alert">{error}</p>
+        {error && <p role="alert" className="auth-error">{error}</p>}
       </form>
     </section>
   );
