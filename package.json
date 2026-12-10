@@ -16,7 +16,8 @@
     "concerts:operator": "tsx scripts/concerts-operator.ts",
     "test:concert-db": "tsx tests/concerts/database.ts",
     "typecheck:frontend": "tsc --noEmit -p tsconfig.frontend.json",
-    "catalog:check": "tsx scripts/catalog-check.ts"
+    "catalog:check": "tsx scripts/catalog-check.ts",
+    "test:security": "node --test tests/security/edge-ip.test.mjs && bash tests/security/run.sh"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",

@@ -35,6 +35,28 @@ async function sha256(s: string) {
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+// The visitor's IP. Secret IP_SOURCE, set after the Edge diagnostic (docs/DIAGNOSTICO-IP.md):
+//   'cloudflare'  cf-connecting-ip, valid IPv4/IPv6 and equal to the last x-forwarded-for value (same rule as the database)
+//   'xff:-1'      last x-forwarded-for value (only if the diagnostic proves it)
+// With IP_SOURCE set, a request without a trusted IP is refused (no shared "unknown" bucket).
+// Without IP_SOURCE: previous behaviour (first x-forwarded-for value) until the diagnostic is done.
+function validIp(v: string | null | undefined): string | null {
+  const s = (v ?? '').trim();
+  if (!s || s.length > 45 || /[\s/]/.test(s)) return null;
+  if (/^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/.test(s)) return s;
+  return /^[0-9a-f:.]+$/i.test(s) && s.includes(':') && (s.match(/::/g) ?? []).length <= 1 ? s.toLowerCase() : null;
+}
+function clientIp(req: Request): string | null {
+  const src = Deno.env.get('IP_SOURCE') ?? '';
+  const xff = (req.headers.get('x-forwarded-for') ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+  if (src === 'cloudflare') {
+    const cf = validIp(req.headers.get('cf-connecting-ip'));
+    return cf && (xff.length === 0 || validIp(xff[xff.length - 1]) === cf) ? cf : null;
+  }
+  if (src === 'xff:-1') return validIp(xff[xff.length - 1]);
+  return xff[0] || 'unknown';   // legacy, until IP_SOURCE is set
+}
+
 Deno.serve(async (req) => {
   const origin = req.headers.get('origin');
   const h = corsHeaders(origin);
@@ -54,7 +76,8 @@ Deno.serve(async (req) => {
     return reply({ ok: false, error: 'invalid' }, 400, h);
   }
 
-  const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || 'unknown';
+  const ip = clientIp(req);
+  if (!ip) return reply({ ok: false, error: 'ip' }, 400, h);
   if (env('TURNSTILE_SECRET')) {
     const form = new FormData();
     form.append('secret', env('TURNSTILE_SECRET'));
