@@ -37,8 +37,7 @@ body:has(#diary) { background: #0b0e1c; }
 
 /* ===== Shows catalogue ===== */
 #diary .catalog-heading h1 { font-size: clamp(34px,8vw,56px); }
-#diary .catalog-heading::before { content: 'THE ARCHIVE'; display: block; font-size: 11px; letter-spacing: .42em; color: var(--ink2); margin-bottom: 8px; }
-#diary .catalog-filters label.catalog-year { display: none; }   /* year buttons below replace the select */
+#diary .catalog-years { display: none; }   /* year buttons below replace the select */
 #diary .catalog-filters { grid-template-columns: minmax(0,1fr); }
 @media (min-width: 600px) { #diary .catalog-filters { grid-template-columns: minmax(0,1.8fr) minmax(130px,1fr); } }
 /* filter chips: always all visible, wrapping (no hidden horizontal scroll) */
@@ -279,3 +278,18 @@ body:has(#diary) { background: #0b0e1c; }
 .fan-link-card{border-color:rgba(122,200,255,.45)}
 .fan-link-card h2{margin-top:0}
 .fan-switch{margin-top:.75rem;padding-top:.75rem;border-top:1px solid rgba(255,255,255,.14)}
+
+/* Past / Upcoming switch: centered labels, clearer active state */
+#diary .catalog-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; max-width: 460px; padding: 5px; border-radius: 999px; background: rgba(11,14,28,.5); }
+#diary .catalog-mode a { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 46px; padding: 0 14px; border-radius: 999px; font-size: 15px; letter-spacing: .01em; transition: background .18s, color .18s, box-shadow .18s; }
+#diary .catalog-mode a:hover:not([aria-current]) { background: rgba(213,227,248,.12); color: #fff; }
+#diary .catalog-mode a[aria-current] { background: linear-gradient(180deg,#e3eefc,#c7dbf6); color: #14223d; font-weight: 600; box-shadow: 0 2px 14px rgba(120,180,255,.35); }
+
+/* "I was there" eyebrow above page titles removed */
+#diary .view-title:before { content: none; display: none; }
+/* Submit-for-review button */
+#diary .memory-submit { display: flex; align-items: center; justify-content: center; text-align: center; width: 100%; min-height: 50px; padding: 0 22px; border: 0; border-radius: 999px; font-size: 15px; font-weight: 600; letter-spacing: .01em; color: #14223d; background: linear-gradient(180deg,#e3eefc,#c7dbf6); box-shadow: 0 2px 14px rgba(120,180,255,.3); cursor: pointer; transition: transform .15s, box-shadow .15s; }
+#diary .memory-submit:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(120,180,255,.45); }
+#diary .memory-submit:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+#diary .fan-paused { font-size: 13px; opacity: .8; margin: 4px 0 0; }
+#diary .fan-check input:disabled + *, #diary .fan-check:has(input:disabled) { opacity: .65; }

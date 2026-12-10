@@ -96,7 +96,7 @@ export function Browse({ upcoming }: { upcoming: boolean }) {
     <section className="concert-catalog">
       <header className="catalog-heading">
         <h1>Shows</h1>
-        <p>Find the nights you remember. Discover the ones to come.</p>
+        <p>Find the nights to remember.</p>
         <nav className="catalog-mode" aria-label="Show period">
           <a href={sectionPath('browse')} aria-current={!upcoming ? 'page' : undefined}>Past shows</a>
           <a href={sectionPath('upcoming')} aria-current={upcoming ? 'page' : undefined}>Upcoming shows</a>
@@ -340,7 +340,7 @@ export function Manage({
                   Your text and approved display name can appear publicly after review, including when your
                   attendance is private.
                 </p>
-                <button>Submit memory for review</button>
+                <button className="memory-submit">Submit for review</button>
                 {memory?.status==='draft' && <button type="button" onClick={()=>mutate({p_op:'draft',p_id:id,p_text:body,p_revision:memory.revision})}>Save existing private draft</button>}
               </form>
             )}

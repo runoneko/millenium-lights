@@ -110,6 +110,7 @@ export function FanSettings({actor,guest,hasProfile,onName,shows}:{actor:string;
     <section className="diary-box fan-account"><h2>Fan profile</h2><p>Private by default. Share only the past concerts you have individually marked as public. Upcoming plans, private memories and your email are never included.</p>
       {!hasProfile?<button onClick={onName}>Choose a display name</button>:!state?<Notice error={owned.error} retry={owned.retry}/>:<>
       <label className="fan-check"><input type="checkbox" checked={state.visible} disabled={busy||(!state.ready&&!state.visible)} onChange={e=>void update({p_op:'visibility',p_visible:e.target.checked})}/> Make my fan profile public</label>
+      {!state.ready&&!state.visible&&<p className="fan-paused">Public profiles are not open yet. This option will unlock when they are.</p>}
       {state.visible&&!state.approved&&<p>Your name is awaiting moderation. Your public profile will become available when it is approved.</p>}
       {state.visible&&state.approved&&state.publicId&&fanId.test(state.publicId)&&<a href={fanPath(state.publicId)}>View my public profile ↗</a>}
       <h3>My lightsticks</h3><p>Link a lightstick to this diary. When your profile is public, linked published lightsticks will show a View fan profile button. Unlink at any time without removing your light.</p>
