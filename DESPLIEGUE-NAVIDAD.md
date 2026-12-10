@@ -106,3 +106,9 @@ Todo se muestra solo el día 25 local del visitante (y se apaga con `VITE_XMAS_F
   - Orden: aplicar la migración (SQL Editor) y luego desplegar el frontend. Si la migración no está aplicada, el lightstick sigue funcionando: el envoltorio solo se ve en ese dispositivo.
 
 - **Tarjetas personalizadas** (Mailbag): botón "Save as card" en cada carta; genera en el navegador una imagen 1080x1350 con el mensaje, nombre, ciudad y país, y la comparte (Web Share) o la descarga. No se sube nada.
+
+## Aviso de Novedades (What's new)
+- Antes del 25: "A Very Backstreet Christmas is now live" (buzón abierto, mensajes sellados).
+- Desde el 25 hasta el 6 de enero: "The Backstreet Christmas Mailbag is open!" con enlace a /christmas/2026. El punto de "nuevo" reaparece una vez (id `…-open`).
+- Desde el 26: texto de archivo. Después del 6 de enero el aviso desaparece.
+- Probado en preview con ?xmas=2026-12-24 / 25 / 26 y 2027-01-10 (solo con VITE_XMAS_PREVIEW=on, nunca en Production).
