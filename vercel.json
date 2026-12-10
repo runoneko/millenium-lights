@@ -7,42 +7,6 @@
   "trailingSlash": false,
   "redirects": [
     {
-      "source": "/concerts-and-events",
-      "has": [
-        {
-          "type": "query",
-          "key": "tab",
-          "value": "upcoming"
-        }
-      ],
-      "destination": "/i-was-there?tab=upcoming",
-      "permanent": false
-    },
-    {
-      "source": "/concerts-and-events",
-      "has": [
-        {
-          "type": "query",
-          "key": "tab",
-          "value": "my-shows"
-        }
-      ],
-      "destination": "/i-was-there?tab=my-shows",
-      "permanent": false
-    },
-    {
-      "source": "/concerts-and-events",
-      "has": [
-        {
-          "type": "query",
-          "key": "tab",
-          "value": "browse"
-        }
-      ],
-      "destination": "/i-was-there?tab=browse",
-      "permanent": false
-    },
-    {
       "source": "/:path(.*)",
       "has": [
         {
@@ -111,10 +75,6 @@
   ],
   "rewrites": [
     {
-      "source": "/i-was-there",
-      "destination": "/i-was-there.html"
-    },
-    {
       "source": "/light/:id",
       "destination": "/api/light?id=:id"
     },
@@ -129,10 +89,6 @@
     {
       "source": "/og/milestone/:t",
       "destination": "/api/og?m=:t"
-    },
-    {
-      "source": "/concerts-and-events/show/:id",
-      "destination": "/api/concert-show?id=:id"
     }
   ],
   "headers": [
@@ -202,51 +158,6 @@
           "value": "public, max-age=3600"
         }
       ]
-    },
-    {
-      "source": "/concerts-and-events",
-      "has": [
-        {
-          "type": "query",
-          "key": "tab"
-        }
-      ],
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex, follow"
-        }
-      ]
-    },
-    {
-      "source": "/concerts-and-events",
-      "has": [
-        {
-          "type": "query",
-          "key": "q"
-        }
-      ],
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex, follow"
-        }
-      ]
-    },
-    {
-      "source": "/concerts-and-events",
-      "has": [
-        {
-          "type": "query",
-          "key": "year"
-        }
-      ],
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex, follow"
-        }
-      ]
     }
   ],
   "functions": {
@@ -256,10 +167,6 @@
     },
     "api/milestone.js": {
       "includeFiles": "dist/index.html",
-      "maxDuration": 10
-    },
-    "api/concert-show.js": {
-      "includeFiles": "dist/i-was-there.html",
       "maxDuration": 10
     }
   }
