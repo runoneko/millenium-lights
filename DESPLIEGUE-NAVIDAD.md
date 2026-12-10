@@ -94,3 +94,15 @@ Solo frontend: no hay SQL nuevo ni Edge Function nueva (usa `christmas_stats`, `
 - Antes del 25 no hay ninguna carta ni en el HTML ni en la red: las funciones devuelven `{sealed:true}` con el reloj del servidor.
 - Interruptor: `VITE_XMAS=off` o `christmas_events.enabled=false` (nuevos deseos). Para ocultar una carta: `status='hidden'` en `christmas_wishes`.
 - Las cartas de ejemplo ("Sample · …") solo salen en builds con `VITE_XMAS_PREVIEW=on` o sin Supabase; nunca en producción.
+
+## Fase 3c · Toques del 25 de diciembre
+
+Todo se muestra solo el día 25 local del visitante (y se apaga con `VITE_XMAS_FX=off`). Sin SQL salvo el lightstick.
+- **Tarjeta de bienvenida** (una vez por dispositivo, a los 3,5 s, no bloquea el mapa): enlace al Mailbag y "Light up the world", que lanza la ola de luz que ya existe.
+- **Nieve** ligera (34 copos en móvil, 70 en escritorio), pausada con la pestaña oculta y desactivada con `prefers-reduced-motion`.
+- **Piano de Kevin** con guirnalda y lazo; **Santa** cuenta un chiste distinto en cada toque.
+- **Lightstick navideño** (migración `2026-12-11_christmas_lightstick.sql`, aditiva, con rollback): casilla "Wrap my lightstick for Christmas" en el formulario; lazo, cinta y nieve en el lightstick del formulario, de la ceremonia y del panel de la luz. No cambia el color, el punto del mapa, los contadores ni `light_stick`.
+  - Tabla nueva `light_designs` (RLS sin políticas) y dos funciones: `set_light_design` (exige la clave privada, como `remove_light`, y solo funciona mientras sea 25 de diciembre en algún lugar del mundo según el reloj del servidor) y `light_designs_by_id`.
+  - Orden: aplicar la migración (SQL Editor) y luego desplegar el frontend. Si la migración no está aplicada, el lightstick sigue funcionando: el envoltorio solo se ve en ese dispositivo.
+
+- **Tarjetas personalizadas** (Mailbag): botón "Save as card" en cada carta; genera en el navegador una imagen 1080x1350 con el mensaje, nombre, ciudad y país, y la comparte (Web Share) o la descarga. No se sube nada.

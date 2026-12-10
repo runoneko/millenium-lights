@@ -5,6 +5,7 @@ import { XMAS } from '../config';
 import { track } from '../lib/analytics';
 import { xmasDemo } from '../lib/christmas';
 import { cname } from '../lib/countries';
+import { shareCard } from '../lib/xmasCard';
 import { Card, flag, getPage, getStats, getWish, reportWish, Stats, wishLink } from '../lib/mailbag';
 
 function Postcard({ c, featured }: { c: Card; featured?: boolean }) {
@@ -14,6 +15,10 @@ function Postcard({ c, featured }: { c: Card; featured?: boolean }) {
     track('xmail-share');
     try { if (navigator.share) { await navigator.share({ title: 'A Very Backstreet Christmas', text, url }); return; } } catch (e) { if ((e as Error)?.name === 'AbortError') return; }
     try { await navigator.clipboard.writeText(url); setNote('Link copied.'); } catch { setNote(url); }
+  }
+  async function saveCard() {
+    track('xmail-card');
+    try { setNote(await shareCard(c)); } catch (e) { if ((e as Error)?.name !== 'AbortError') setNote('Could not create the card.'); }
   }
   async function report() {
     if (!confirm('Report this wish to the elves for review?')) return;
@@ -28,7 +33,8 @@ function Postcard({ c, featured }: { c: Card; featured?: boolean }) {
         <span>{c.c}{c.c && c.cc ? ', ' : ''}{cname(c.cc)}{c.s ? ` · BSB fan since ${c.s}` : ''}</span>
       </footer>
       <div className="xr-actions">
-        <button type="button" onClick={share}>Share</button>
+        <button type="button" onClick={share}>Share link</button>
+        <button type="button" onClick={saveCard}>Save as card</button>
         <button type="button" className="xr-quiet" onClick={report}>Report</button>
         {note ? <span role="status">{note}</span> : null}
       </div>
