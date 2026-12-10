@@ -10,6 +10,7 @@ import { LightClusters, pickLevel } from '../lib/cluster';
 import { isMobileWidth, reducedMotion } from '../lib/util';
 import { CENT, guessCountry } from '../lib/countries';
 import points from './venue-points.json';
+import { venuePoints } from './api';
 import { catalog, countryName, nextPerformance, venuePath, type Performance } from './venue';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
@@ -224,14 +225,17 @@ export function Atlas({ lighting }: { lighting: ModeName }) {
     return FILTERS.includes(saved) ? saved : 'All';
   }),
     [selected, select] = useState<string>(() => restore().selected || '');
+  const dbPoints = useLoad('atlas-points', venuePoints);   // a failure here only means fewer venues on the map
+  const pointMap = useMemo(() => new Map((dbPoints.value || []).map((v) => [v.venue + '\u0000' + v.city, v.point] as [string, [number, number]])), [dbPoints.value]);
   const venues = useMemo(() => {
     const groups = new Map<string, Venue>();
     for (const s of loaded.value || []) {
-      const pos = points[s.venue];
-      if (!pos || pos.city !== s.city) continue;
+      const curated = points[s.venue];
+      const point = curated && curated.city === s.city ? curated.point : pointMap.get(s.venue + '\u0000' + s.city);   // curated file first, then approved Wikidata points from the database
+      if (!point) continue;
       const key = s.venue + ' · ' + s.city;
       if (!groups.has(key))
-        groups.set(key, { name: s.venue, city: s.city, country: s.country, point: pos.point, shows: [] });
+        groups.set(key, { name: s.venue, city: s.city, country: s.country, point, shows: [] });
       groups.get(key).shows.push(s);
     }
     return [...groups.values()].filter(
@@ -239,7 +243,7 @@ export function Atlas({ lighting }: { lighting: ModeName }) {
         (filter === 'All' ||
           (filter === 'Upcoming' ? hasUpcoming(v) : v.shows.some((s) => s.status === 'completed'))),
     );
-  }, [loaded.value, filter]);
+  }, [loaded.value, filter, pointMap]);
   const active = venues.find((v) => v.name === selected);
   const next = active ? nextPerformance(active.shows) : undefined;
   const sheet = useRef<HTMLElement>(null);

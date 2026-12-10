@@ -53,6 +53,8 @@ function validResponse(name: string, data: any) {
       return data === null || (typeof data?.publicId === 'string' && validDate(data.localDate));
     case 'concert_owner':
       return Array.isArray(data?.items) && Number.isInteger(data.total) && Number.isInteger(data.groupCount);
+    case 'concert_venue_points':
+      return Array.isArray(data) && data.every((v) => typeof v?.venue === 'string' && typeof v.city === 'string' && Array.isArray(v.point) && v.point.length === 2 && v.point.every((n: unknown) => typeof n === 'number' && Number.isFinite(n)));
     case 'concert_change':
       return data?.ok === true && typeof data.changed === 'boolean';
     default:
@@ -126,6 +128,8 @@ export const search = (
   limit = 25
 ) =>
   rpc<Page<Show>>('concert_search', { p_mode: mode, p_query: query, p_year: year, p_country: country, p_cursor: cursor, p_limit: limit }, signal);
+export interface VenuePoint { venue: string; city: string; country: string; point: [number, number] }
+export const venuePoints = (signal: AbortSignal) => rpc<VenuePoint[]>('concert_venue_points', {}, signal);
 export const years = (mode: string, signal: AbortSignal) =>
   rpc<number[]>('concert_years', { p_mode: mode }, signal);
 export const detail = (id: string, signal: AbortSignal) =>
