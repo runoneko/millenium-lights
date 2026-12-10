@@ -88,23 +88,13 @@ function BrowseLocal({ upcoming, rows }: { upcoming: boolean; rows: Show[] }) {
             {countryList.map(c => <option key={c} value={c}>{countryName(c)} ({countries.get(c) || 0})</option>)}
           </select>
         </label>
-        {tourList.length > 6 && <label className="catalog-country catalog-tour-select">
+        {tourList.length > 1 && <label className="catalog-country catalog-tour-select">
           <span>Tour</span>
           <select value={f.tour} onChange={e => { set({ tour: e.target.value }); track('concert-tour-filter'); }}>
             <option value="">All tours ({tourList.length})</option>
             {tourList.map(t => <option key={t} value={t}>{t} ({tours.get(t) || 0})</option>)}
           </select>
         </label>}
-        {tourList.length > 1 && tourList.length <= 6 && <div className="catalog-facet catalog-tours" role="group" aria-label="Filter by tour">
-          <span className="catalog-facet-title">Tour</span>
-          <div>
-            <button type="button" aria-pressed={!f.tour} onClick={() => set({ tour: '' })}>All tours</button>
-            {tourList.map(t => <button type="button" key={t} aria-pressed={f.tour === t} style={tourStyle(t)}
-              onClick={() => { set({ tour: f.tour === t ? '' : t }); track('concert-tour-filter'); }}>
-              <i aria-hidden="true" />{t}<small>{tours.get(t) || 0}</small>
-            </button>)}
-          </div>
-        </div>}
         {filtered && <button type="button" className="catalog-reset" onClick={clear}>Clear filters</button>}
       </div>
       {!list.length ? (

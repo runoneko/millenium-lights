@@ -241,7 +241,6 @@ export function Atlas({ lighting }: { lighting: ModeName }) {
     );
   }, [loaded.value, filter]);
   const active = venues.find((v) => v.name === selected);
-  const unmapped = new Set((loaded.value || []).filter(s => !points[s.venue] || points[s.venue].city !== s.city).map(s => s.venue + ' · ' + s.city)).size;
   const next = active ? nextPerformance(active.shows) : undefined;
   const sheet = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -272,8 +271,7 @@ export function Atlas({ lighting }: { lighting: ModeName }) {
     <>
       <Globe venues={venues} pick={pick} selected={active} lighting={lighting} filter={filter}
         onFilter={(next) => { setFilter(next); select(''); }} />
-      {!loaded.value && <div className="atlas-catalog-status"><Notice error={loaded.error} retry={loaded.retry} /></div>}
-      {loaded.value && unmapped > 0 && !active && <div className="atlas-catalog-status atlas-coverage" role="status">{unmapped} venues awaiting map coordinates. <a href="/i-was-there?tab=browse">Browse all shows</a>.</div>}
+      {!loaded.value && loaded.error && <div className="atlas-catalog-status"><Notice error={loaded.error} retry={loaded.retry} /></div>}
       {active && (
         <section ref={sheet} className="venue-sheet venue-summary" aria-label={active.name}>
           <button type="button" className="close" aria-label="Close venue" onClick={() => pick('')}>
