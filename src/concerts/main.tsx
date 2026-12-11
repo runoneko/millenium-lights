@@ -130,6 +130,7 @@ function Layout({emailMessage = ''}: {emailMessage?:string}) {
       <footer className="diary-footer">
         <details id="concert-privacy" className="footer-privacy">
           <summary>Privacy, your data and account deletion</summary>
+          <p>The full texts are in our <a href="/privacy">Privacy Policy</a> and <a href="/terms">Terms of Use</a>. In short:</p>
           <h4>Your diary</h4>
           <p>
             {FAN_IDENTITY
@@ -156,6 +157,7 @@ function Layout({emailMessage = ''}: {emailMessage?:string}) {
             Anonymous lightsticks have their own separate removal keys.
           </p>
         </details>
+        <p className="footer-legal"><a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Use</a></p>
         <a className="footer-back" href="/">Back to Millennium Lights</a>
       </footer>
     </>

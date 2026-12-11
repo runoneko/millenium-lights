@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { LegalText } from './LegalText';
 import { FAN_IDENTITY } from '../config';
 import { InfoIcon, ShareIcon, CloseIcon } from '../components/Icons';
 import { LightingMenu } from '../components/LightingMenu';
@@ -60,6 +61,7 @@ export function ConcertHeader({ mode, onChange, sharePath, isAtlas }: { mode: Mo
         <p className="concert-fine">Millennium Lights is an independent, unofficial fan project, not affiliated with the Backstreet Boys or their management.</p>
         <a href="/about">About Millennium Lights</a>
         <a href="#concert-privacy" onClick={() => { dialog.current?.close(); const details = document.getElementById('concert-privacy') as HTMLDetailsElement | null; if (details) details.open = true; }}>Concert diary privacy and account deletion</a>
+        <LegalText/>
       </div> : <div className="concert-dialog-body">
         <p>Explore the venues. Find your night.</p>
         <label>Share link<input readOnly value={link} onFocus={e => e.currentTarget.select()}/></label>

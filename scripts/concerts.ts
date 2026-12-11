@@ -71,9 +71,19 @@ export function concertsPage() {
   const title = 'Backstreet Boys 2027 Tour & Sphere Dates | Millennium Lights';
   const desc = 'Fan guide to Backstreet Boys concerts: Into the Millennium at Sphere Las Vegas and the 2027 Homecoming tour in Toronto, Mexico City, London and Europe.';
   const europe = HOMECOMING.filter((s) => !['toronto', 'mexico-city'].includes(s.id));
+  // One MusicEvent per upcoming date (facts only: no prices, no availability), so search engines can show the tour dates.
+  const events = [SPHERE, ...HOMECOMING].flatMap((st) => st.dates.filter((d) => d >= CHECKED).map((d) => ({
+    '@type': 'MusicEvent', name: `${st.show}: Backstreet Boys at ${st.venue}, ${st.city}`, startDate: d,
+    eventStatus: 'https://schema.org/EventScheduled', eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+    location: { '@type': 'Place', name: st.venue, address: { '@type': 'PostalAddress', addressLocality: st.city, addressCountry: st.country } },
+    performer: { '@type': 'MusicGroup', name: 'Backstreet Boys' }, image: `${SITE}/og-image.jpg`,
+    description: `Backstreet Boys: ${st.show} at ${st.venue}, ${st.city}. Fan guide with dates and official ticket links.`,
+    url: `${URL_}#${st.id}`,
+  })));
   const jsonld = {
     '@context': 'https://schema.org',
     '@graph': [
+      ...events,
       { '@type': 'WebPage', '@id': `${URL_}#webpage`, url: URL_, name: title, description: desc, inLanguage: 'en', dateModified: CHECKED,
         isPartOf: { '@id': `${SITE}/#website` },
         about: [{ '@type': 'MusicGroup', name: 'Backstreet Boys', sameAs: ['https://en.wikipedia.org/wiki/Backstreet_Boys'] },
@@ -178,7 +188,7 @@ footer{margin-top:40px;color:#92A9CF;font-size:13.5px}
   <footer>
     <p>Dates last updated on ${nice(CHECKED)}.</p>
     <p>Independent, unofficial fan project. Not affiliated with the Backstreet Boys or their management.</p>
-    <p><a href="/">Millennium Lights</a> · <a href="/about">About</a></p>
+    <p><a href="/">Millennium Lights</a> · <a href="/about">About</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>
     <nav class="social" aria-label="Millennium Lights on social media">
       ${SOCIAL.map((s) => `<a href="${s.url}" target="_blank" rel="noopener noreferrer me" aria-label="Millennium Lights on ${s.name}"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">${s.svg}</svg></a>`).join('\n      ')}
     </nav>

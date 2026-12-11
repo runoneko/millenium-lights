@@ -340,3 +340,11 @@ body:has(#diary) { background: var(--concert-space, #0b0e1c); transition: backgr
 #diary .my-diary .my-diary-journey li { flex: 1 1 0; min-width: 0; padding: 14px 6px; text-align: center; }
 #diary .my-diary .my-diary-journey b { font-size: clamp(17px, 5vw, 22px); line-height: 1.15; white-space: nowrap; overflow-wrap: normal; }
 #diary .my-diary .my-diary-journey span { display: block; margin-top: 6px; font-size: 11px; line-height: 1.2; letter-spacing: .04em; }
+
+#diary .footer-legal { text-align: center; margin: 14px 0 4px; font-size: 13px; }
+#diary .footer-legal a { color: var(--ink2); text-underline-offset: 3px; }
+
+#diary .concert-legal { margin-top: 10px; border: 1px solid var(--line); border-radius: 14px; padding: 4px 14px; }
+#diary .concert-legal summary { cursor: pointer; padding: 10px 0; color: var(--ink); }
+#diary .concert-legal p { font-size: 13.5px; line-height: 1.55; color: var(--ink2); margin: 0 0 10px; }
+#diary .concert-legal a { color: var(--ink); text-underline-offset: 3px; }
