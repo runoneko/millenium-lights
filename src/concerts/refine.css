@@ -335,3 +335,8 @@ body:has(#diary) { background: var(--concert-space, #0b0e1c); transition: backgr
 #diary .venue-map .maplibregl-ctrl-attrib a { color: var(--ink2); }
 #diary .venue-pin { width: 22px; height: 22px; display: grid; place-items: center; }
 #diary .venue-pin i { width: 12px; height: 12px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 5px rgba(98,188,255,.35), 0 0 16px 4px rgba(98,188,255,.8); }
+
+#diary .my-diary .my-diary-journey { display: flex; gap: 1px; }
+#diary .my-diary .my-diary-journey li { flex: 1 1 0; min-width: 0; padding: 14px 6px; text-align: center; }
+#diary .my-diary .my-diary-journey b { font-size: clamp(17px, 5vw, 22px); line-height: 1.15; white-space: nowrap; overflow-wrap: normal; }
+#diary .my-diary .my-diary-journey span { display: block; margin-top: 6px; font-size: 11px; line-height: 1.2; letter-spacing: .04em; }
