@@ -5,11 +5,11 @@ import { CHECKED, HOMECOMING, OFFICIAL, SPHERE, Stop } from './tour';
 
 const SITE = 'https://bsbarmy.com';
 const URL_ = `${SITE}/concerts-and-events`;
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 /** "June 8, 9 and 11, 2027" (grouped by month), with machine-readable <time> elements. */
-function dateList(dates: string[]) {
+export function dateList(dates: string[]) {
   const groups: { y: string; m: number; days: string[] }[] = [];
   for (const d of dates) {
     const [y, m] = [d.slice(0, 4), +d.slice(5, 7) - 1], day = String(+d.slice(8, 10));
@@ -23,10 +23,10 @@ function dateList(dates: string[]) {
     return `${MONTHS[g.m]} ${and(g.days)}${sameYearNext ? '' : ', ' + g.y}`;
   }).join('; ');
 }
-const shows = (n: number) => `${n} ${n === 1 ? 'show' : 'shows'}`;
-const nice = (iso: string) => `${MONTHS[+iso.slice(5, 7) - 1]} ${+iso.slice(8, 10)}, ${iso.slice(0, 4)}`;
+export const shows = (n: number) => `${n} ${n === 1 ? 'show' : 'shows'}`;
+export const nice = (iso: string) => `${MONTHS[+iso.slice(5, 7) - 1]} ${+iso.slice(8, 10)}, ${iso.slice(0, 4)}`;
 
-function stop(s: Stop, heading: string) {
+export function stop(s: Stop, heading: string, more = true) {
   const name = s.local ? `${s.city} (${s.local})` : s.city;
   return `
     <article class="stop" id="${s.id}">
@@ -36,6 +36,7 @@ function stop(s: Stop, heading: string) {
       ${s.note ? `<p>${esc(s.note)}</p>` : ''}
       ${s.line ? `<p lang="${s.lang}">${esc(s.line)}</p>` : ''}
       ${sales(s)}
+      ${more ? `<p><a href="/concerts-and-events/${s.id}">Dates, tickets and fan guide for ${esc(s.city)} →</a></p>` : ''}
       <p class="army">${esc(s.cheer).replace(/\[\[(.+?)\]\]/, '<a href="/">$1</a>')}</p>
     </article>`;
 }

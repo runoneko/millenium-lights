@@ -6,6 +6,7 @@ import App from '../src/App';
 import { ABOUT_JSONLD, ABOUT_SEO } from './seo';
 import { ChristmasPage } from '../src/components/ChristmasPage';
 import { XMAS } from '../src/config';
+import { cityPages } from './cityPages';
 
 const DIST = process.env.DIST || 'dist';
 const tpl = readFileSync(DIST + '/index.html', 'utf8');
@@ -35,4 +36,7 @@ if (process.env.VITE_CONCERTS_DIARY === 'on' && process.env.CONCERTS_INDEX === '
   const sitemap = readFileSync(DIST + '/sitemap.xml','utf8');
   writeFileSync(DIST + '/sitemap.xml',sitemap.replace('</urlset>',ids.map(id=>'<url><loc>https://bsbarmy.com/concerts-and-events/show/'+id+'</loc></url>').join('\n')+'\n</urlset>'));
 }
+// One page per tour city: /concerts-and-events/<id>, written from scripts/tour.ts.
+mkdirSync(DIST + '/concerts-and-events', { recursive: true });
+for (const c of cityPages()) writeFileSync(DIST + '/concerts-and-events/' + c.id + '.html', c.html);
 console.log('prerendered ' + DIST + '/index.html, ' + DIST + '/about.html and ' + DIST + '/concerts-and-events.html');
