@@ -359,3 +359,8 @@ body:has(#diary) { background: var(--concert-space, #0b0e1c); transition: backgr
 #diary .report-inline { display: inline; min-height: 0; padding: 0; border: 0; background: none; color: var(--ink2); font-size: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 #diary .concert-dialog-body .report-inline { justify-self: start; margin-top: 4px; }
 #diary .venue-report { margin: 0 0 18px; }
+/* "28 years ago": on phones the pill squeezed into a 3-line oval. Plain one-line text instead. */
+@media (max-width: 600px) {
+  #diary .ticket-when { white-space: nowrap; border: 0; padding: 0; margin-top: 8px; font-size: 12px; letter-spacing: .02em; color: #9fc4e6; }
+}
+@media (max-width: 360px) { #diary .ticket-when { font-size: 11px; letter-spacing: 0; } }
