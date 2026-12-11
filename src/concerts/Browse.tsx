@@ -13,6 +13,8 @@ import { PAGE, byMode, count, matches, type Filters } from './facets';
 // Past and upcoming shows. The whole (small) catalogue of the mode is read once and filtered here, so the country,
 // tour and year choices are built from the shows themselves: only places, tours and years that really have a show.
 // If it cannot be read completely, the original server-paged list is used instead (never a partial answer).
+// Read once at load, before the page tidies its address bar.
+const TOUR_FROM_URL = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('tour');
 export function Browse({ upcoming }: { upcoming: boolean }) {
   const mode = upcoming ? 'upcoming' : 'browse';
   const all = useLoad('all:' + mode, s => loadMode(mode, s));
@@ -38,7 +40,9 @@ function BrowseLocal({ upcoming, rows }: { upcoming: boolean; rows: Show[] }) {
   const sorted = useMemo(() => [...rows].sort(byMode(upcoming)), [rows, upcoming]);
   // Saved choices only count if the shows still contain them.
   const [f, setF] = useState<Filters>(() => {
-    const q = saved('query'), y = saved('year'), c = saved('country'), t = saved('tour');
+    // A ?tour= link (from a venue page) wins over the saved choice.
+    const fromUrl = typeof location === 'undefined' ? null : TOUR_FROM_URL;
+    const q = fromUrl ? '' : saved('query'), y = fromUrl ? '' : saved('year'), c = fromUrl ? '' : saved('country'), t = fromUrl || saved('tour');
     return {
       query: q,
       year: rows.some(s => s.localDate.slice(0, 4) === y) ? y : '',

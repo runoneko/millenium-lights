@@ -9,10 +9,9 @@ export default function VenueMap({ lon, lat, label }: { lon: number; lat: number
     import('maplibre-gl').then(gl => {
       if (dead || !box.current) return;
       try {
-        map = new gl.Map({ container: box.current, center: [lon, lat], zoom: 14.2, interactive: false, attributionControl: false, style: CONFIG.MAP_STYLE_URL });
+        map = new gl.Map({ container: box.current, center: [lon, lat], zoom: 12.6, interactive: false, attributionControl: false, style: CONFIG.MAP_STYLE_URL });
         const pin = document.createElement('div'); pin.className = 'venue-pin'; pin.innerHTML = '<i></i>';
         new gl.Marker({ element: pin }).setLngLat([lon, lat]).addTo(map);
-        map.addControl(new gl.AttributionControl({ compact: true }));
       } catch { /* no WebGL: the grid underneath stays */ }
     }).catch(() => {});
     return () => { dead = true; map?.remove(); };

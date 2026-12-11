@@ -348,3 +348,10 @@ body:has(#diary) { background: var(--concert-space, #0b0e1c); transition: backgr
 #diary .concert-legal summary { cursor: pointer; padding: 10px 0; color: var(--ink); }
 #diary .concert-legal p { font-size: 13.5px; line-height: 1.55; color: var(--ink2); margin: 0 0 10px; }
 #diary .concert-legal a { color: var(--ink); text-underline-offset: 3px; }
+
+#diary .venue-tours li > a { display: contents; color: inherit; text-decoration: none; }
+#diary .venue-tours li:has(> a) { cursor: pointer; transition: border-color .2s, background .2s; }
+#diary .venue-tours li:has(> a):hover { border-color: rgba(146,169,207,.5); background: rgba(146,169,207,.09); }
+#diary .venue-locator .venue-address { color: var(--ink); font-variant-numeric: normal; }
+#diary .venue-locator .venue-attrib { flex-basis: 100%; font-size: 10.5px; color: var(--ink2); opacity: .8; }
+#diary .venue-locator .venue-attrib a { color: inherit; }

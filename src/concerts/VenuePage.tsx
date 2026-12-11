@@ -49,8 +49,9 @@ function Locator({ venue }: { venue: VenueIdentity }) {
     </svg>
     <Suspense fallback={null}><VenueMap lon={lon} lat={lat} label={`Map of ${venue.name}`} /></Suspense>
     <figcaption>
-      <span>{lat.toFixed(3)}°, {lon.toFixed(3)}°</span>
+      <span className="venue-address">{venue.name} · {venue.city}, {countryName(venue.country)}</span>
       <span className="venue-links"><a href={osm} target="_blank" rel="noopener noreferrer">Open map</a>{safeSource(p.source) && <a href={p.source} target="_blank" rel="noopener noreferrer">Source</a>}</span>
+      <small className="venue-attrib">Map © <a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> · <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener noreferrer">OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a></small>
     </figcaption>
   </figure>;
 }
@@ -86,7 +87,7 @@ export function VenuePage({ venue }: { venue: VenueIdentity }) {
       </dl>
       {!!tours.length && <section className="venue-tours-box" aria-label="Tours that played here">
         <h2>Tours at this venue</h2>
-        <ul className="venue-tours">{tours.map(([t, n]) => <li key={t} style={tourStyle(t)}><i aria-hidden="true"/>{t}<small>{n} {n === 1 ? 'show' : 'shows'}</small></li>)}</ul>
+        <ul className="venue-tours">{tours.map(([t, n]) => <li key={t} style={tourStyle(t)}><a href={'/i-was-there?' + new URLSearchParams({ tab: upcoming.some(s => s.tour === t) ? 'upcoming' : 'browse', tour: t })}><i aria-hidden="true"/>{t}<small>{n} {n === 1 ? 'show' : 'shows'}</small></a></li>)}</ul>
       </section>}
       {next && <a className="venue-page-next" href={showLink(next.publicId, 'venue')}>
         <div><p className="venue-kicker">Next show</p><strong>{dateText(next.localDate)}</strong>{next.tour && <span>{next.tour}</span>}</div>
