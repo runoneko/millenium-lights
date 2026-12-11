@@ -40,9 +40,9 @@ export const HOMECOMING: Stop[] = [
     note: 'Twelve stadium nights at Rogers Centre, and the band’s only North American stadium dates of 2027.',
     cheer: 'Toronto, let’s see you shine! [[Light your lightstick]] on Millennium Lights.' },
   { id: 'mexico-city', city: 'Mexico City', local: 'Ciudad de México', lang: 'es', country: 'Mexico', venue: 'Estadio GNP Seguros',
-    show: 'Into the Millennium – Homecoming: Live in Mexico City', dates: ['2027-04-17', '2027-04-18', '2027-04-20', '2027-04-21', '2027-04-23', '2027-04-24'],
-    line: '¡CDMX, nos vemos en el Estadio GNP Seguros el 17, 18, 20, 21, 23 y 24 de abril!',
-    note: 'Six nights at Estadio GNP Seguros after new shows were added due to overwhelming demand, and the band’s only Latin American shows of 2027.',
+    show: 'Into the Millennium – Homecoming: Live in Mexico City', dates: ['2027-04-17', '2027-04-18', '2027-04-20', '2027-04-21', '2027-04-23', '2027-04-24', '2027-04-25'],
+    line: '¡CDMX, nos vemos en el Estadio GNP Seguros el 17, 18, 20, 21, 23, 24 y 25 de abril!',
+    note: 'Seven nights at Estadio GNP Seguros after new shows were added due to overwhelming demand, and the band’s only Latin American shows of 2027.',
     cheer: 'Mexico City, [[light up your city]] on Millennium Lights!',
     // From the band's official "Key dates" and fan club presale announcement (December 2026). Times are Mexico City time.
     sales: [

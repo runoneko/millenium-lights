@@ -505,3 +505,8 @@ html.xp body{background:radial-gradient(1200px 600px at 50% -10%,rgba(98,188,255
 .cnudge-x{position:absolute;top:6px;right:8px;width:44px;height:44px;border:0;background:none;color:var(--ink2);font-size:24px;cursor:pointer}
 @keyframes cnudge-in{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
 @media (prefers-reduced-motion:reduce){.cnudge{animation:none}}
+
+/* About: the I Was There links, in the same quiet style as the panel's other links */
+.about-links{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px}
+.about-links a,.about-links a:visited{color:#bcd2f0;text-decoration:none;border-bottom:1px solid rgba(188,210,240,.35)}
+.about-links a:hover,.about-links a:focus-visible{color:var(--ink)}

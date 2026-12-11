@@ -17,7 +17,7 @@ Share: perfil ajeno solo texto y enlace, perfil propio con la imagen estatica de
 
 AÑADIDO (12 dic): paginas /privacy y /terms (public/privacy.html, public/terms.html, estaticas, indexables),
 enlaces en About, pie de I Was There y guia de conciertos, sitemap con las dos URLs, y datos estructurados
-MusicEvent (59 fechas futuras) en /concerts-and-events. No hay SQL nuevo.
+MusicEvent (60 fechas futuras) en /concerts-and-events. No hay SQL nuevo.
 Privacidad y terminos tambien dentro del About de I Was There (desplegables), sin nombre de empresa.
 SEO (12 dic): 10 paginas de ciudad /concerts-and-events/<ciudad> (scripts/cityPages.ts nuevo, concerts.ts, prerender.tsx) y 10 URLs nuevas en public/sitemap.xml.
 SEO I Was There: i-was-there.html (raiz del proyecto) ahora indexable con texto propio; perfiles y pestañas quedan noindex. Sitemap con 17 URLs.
@@ -29,3 +29,6 @@ REPORT AN ISSUE (12 dic) — ver docs/REPORTS.md
   3) Secretos: reutiliza los de contact. Telegram opcional (TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID).
   4) BORRAR del proyecto: src/concerts/Suggestion.tsx (sustituido por el nuevo formulario).
 P0 fix sugerencias (12 dic): fecha/Date unknown excluyentes, ISO, mensajes claros, logs estructurados. Comprobar tras desplegar con el curl de docs/REPORTS.md.
+
+MEXICO 25 ABRIL (12 dic): scripts/tour.ts, scripts/catalog/schedule-ids.json (ml-show-0061), tests/concerts/domain.test.ts (60 fechas).
+  SQL (lo ejecutas tu en el SQL Editor): scripts/catalog/seed-new-dates-2026-12-11b-editor.sql  (idempotente, solo inserta el 25 de abril)
