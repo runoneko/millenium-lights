@@ -190,3 +190,7 @@ while the map shows a big part of the world, and with reduced motion it fades in
 - Settings (dates, rhythm, speed, size, opacity): `SANTA` in `src/config.ts`.
 - Switch it off at once: set `VITE_SANTA=off` in Vercel and redeploy (or `enabled: false` in `SANTA`).
 - See it any day: open `/?santa=now` (appears after ~2 s at the Christmas Eve rhythm).
+
+## I Was There concert diary
+
+The concert diary is disabled by default. Local setup, moderation and rollback are in [Concert operations](docs/concerts-operations.md). See the [150-point acceptance report](docs/concerts-verification.md), [measured test results](docs/concert-test-results.md) and [donor review](docs/concerts-reuse.md).

@@ -1,3 +1,4 @@
+import { DIARY } from '../config';
 // bsbarmy.com/christmas/2026 — A Very Backstreet Christmas: the Backstreet Christmas Mailbag (permanent page).
 // A standalone page: it never loads the world map. Dec 5–24 (visitor's own day) it shows the sealed Mailbag and
 // the same Mailroom form as the map. From Dec 25 the Mailbag reader takes its place (next release); the page
@@ -15,6 +16,7 @@ export function ChristmasPage({ phase }: { phase: XPhase }) {
   return (
     <div className="xpage">
       <header className="xp-head">
+        {DIARY && <a className="link" href="/i-was-there">Concerts</a>}
         <a className="xp-brand" href="/" translate="no">Millennium Lights</a>
         <p className="eyebrow">CHRISTMAS {XMAS.year}</p>
         <h1>A Very Backstreet Christmas {XMAS.year}</h1>

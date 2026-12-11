@@ -82,6 +82,7 @@ async function setup() {
   // Reproduce the broad grant defaults recorded in the supplied public-schema reference.
   await pool.query('alter default privileges in schema public grant all on tables to anon, authenticated; alter default privileges in schema public grant execute on functions to anon, authenticated');
   await pool.query(await readFile('supabase/migrations/2026-12-08_concerts.sql', 'utf8'));
+  await pool.query(await readFile('supabase/migrations/2026-12-09_fan_identity.sql', 'utf8'));
   assert.equal((await pool.query('select count(*) n from public.milestone_thresholds')).rows[0].n, baseline);
   for (const f of fixtures.records)
     await pool.query(
@@ -130,6 +131,72 @@ async function assertions() {
       /permission denied/
     );
     await pool.query('update concert.settings set writes=true');
+  });
+  await check('fan identity: proof, exclusive ownership, opt-in and private attendance', async () => {
+    const first = randomUUID(), second = randomUUID(), secret = randomUUID(), light = 'fanfixture1';
+    await pool.query('insert into auth.users values($1),($2)',[first,second]);
+    try {
+      await pool.query("insert into concert.profiles(id,name,name_status) values($1,'First fan','approved'),($2,'Second fan','approved')",[first,second]);
+      await pool.query("insert into public.lights(id,color,name,country,msg,lon,lat,status,token_hash) values($1,'blue','Fixture fan','EE','Test fan light',24,58,'published',encode(sha256(convert_to($2,'UTF8')),'hex'))",[light,secret]);
+      const status = (actor:string)=>as(actor,'select public.concert_identity_status() v');
+      const change = (actor:string, op:string, id:string|null=null, token:string|null=null, visible:boolean|null=null)=>as(actor,'select public.concert_identity_change($1,$2,$3,$4) v',[op,id,token,visible]);
+      const lookup = ()=>as(null,'select public.concert_light_profile($1) v',[light]);
+      const publicProfile=(id:string)=>as(null,'select public.concert_fan_profile($1) v',[id]);
+      assert.equal(await as(null,'select public.concert_identity_ready() v'),false);
+      await assert.rejects(change(first,'link',light,secret),/FEATURE_DISABLED/);
+      await assert.rejects(as(null,'select public.concert_identity_status() v'),/permission denied/);
+      await pool.query('update concert.identity_settings set enabled=true');
+      assert.equal(await as(null,'select public.concert_identity_ready() v'),true);
+      await assert.rejects(change(first,'link',light,'wrong-key-0000000000'),/LIGHT_PROOF_REQUIRED/);
+      assert.equal(await change(first,'link',light,secret),true);
+      assert.equal(await change(first,'link',light,secret),true);
+      await assert.rejects(change(second,'link',light,secret),/LIGHT_ALREADY_LINKED/);
+      assert.equal(await lookup(),null);
+      assert.equal((await status(first)).lights.length,1);
+      assert.equal((await status(second)).lights.length,0);
+      await change(second,'unlink',light);
+      assert.equal((await status(first)).lights.length,1);
+      await mutate(first,'save',one,'attended');
+      await mutate(first,'save',two,'attended');
+      await mutate(first,'save',future,'going');
+      await mutate(first,'visibility',one,'attended',true);
+      await mutate(first,'visibility',future,'going',true);
+      await mutate(first,'favorite',two);
+      await change(first,'visibility',null,null,true);
+      const publicId=(await status(first)).publicId;
+      assert.notEqual(publicId,first);
+      assert.equal(await lookup(),publicId);
+      const profile=await publicProfile(publicId);
+      assert.equal(profile.total,1);
+      assert.deepEqual(profile.items.map(x=>x.publicId),[one]);
+      assert.equal(profile.favorite,null);
+      assert.equal(profile.lights.length,1);
+      assert(!JSON.stringify(profile).includes(secret));
+      assert(!JSON.stringify(profile).includes(first));
+      await pool.query("update concert.profiles set name_status='pending' where id=$1",[first]);
+      assert.equal(await lookup(),null);
+      assert.equal(await publicProfile(publicId),null);
+      await pool.query("update concert.profiles set name_status='approved' where id=$1",[first]);
+      await pool.query('update concert.settings set writes=false');
+      await change(first,'visibility',null,null,false);
+      assert.equal(await lookup(),null);
+      assert.equal(await publicProfile(publicId),null);
+      await change(first,'unlink',light);
+      assert.equal((await status(first)).lights.length,0);
+      await pool.query('update concert.settings set writes=true');
+      await change(first,'link',light,secret);
+      await change(first,'visibility',null,null,true);
+      await pool.query("update public.lights set status='hidden' where id=$1",[light]);
+      assert.equal(await lookup(),null);
+      assert.equal((await publicProfile(publicId)).lights.length,0);
+      await pool.query('delete from auth.users where id=$1',[first]);
+      assert.equal(await publicProfile(publicId),null);
+      assert.equal((await pool.query('select count(*) n from public.lights where id=$1',[light])).rows[0].n,'1');
+    } finally {
+      await pool.query('update concert.identity_settings set enabled=false;update concert.settings set writes=true');
+      await pool.query('delete from public.lights where id=$1',[light]);
+      await pool.query('delete from auth.users where id in ($1,$2)',[first,second]);
+    }
   });
   await check('legacy anonymous token CRUD, reports, Christmas moderation and milestones', async () => {
     const token = randomUUID();

@@ -10,7 +10,14 @@
     "dev": "vite",
     "build": "vite build && tsx scripts/prerender.tsx",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/concerts/*.test.ts && node --test tests/concerts/*-client.cjs",
+    "concerts:import": "tsx scripts/concerts-import.ts",
+    "concerts:operator": "tsx scripts/concerts-operator.ts",
+    "test:concert-db": "tsx tests/concerts/database.ts",
+    "typecheck:frontend": "tsc --noEmit -p tsconfig.frontend.json",
+    "catalog:check": "tsx scripts/catalog-check.ts",
+    "test:security": "node --test tests/security/edge-ip.test.mjs && bash tests/security/run.sh"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",
@@ -23,9 +30,12 @@
   },
   "devDependencies": {
     "@types/d3-geo": "^3.1.0",
+    "@types/node": "^22.20.7",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^4.3.4",
+    "pg": "^8.23.1",
     "tsx": "^4.19.0",
     "typescript": "^5.6.0",
     "vite": "^6.0.0"

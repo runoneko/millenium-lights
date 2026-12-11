@@ -1,0 +1,44 @@
+/* My Shows: use the same dark palette and ticket geometry as the concert catalog. */
+#diary:has(.my-diary, .my-diary-welcome) > .world-sheet { max-width: 860px; }
+#diary .my-diary, #diary .my-diary-welcome { --diary-border: rgba(146,169,207,.26); --diary-muted: #a7bddb; }
+#diary .my-diary svg, #diary .my-diary-welcome svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+#diary .my-diary-head, #diary .my-diary-welcome, #diary .my-diary-empty { text-align: center; padding: 22px 16px; }
+#diary .my-diary-symbol { display: inline-grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--diary-border); color: #99d7ff; }
+#diary .my-diary-symbol svg { width: 28px; height: 28px; }
+#diary .my-diary h2, #diary .my-diary-welcome h2 { font-size: clamp(20px,4vw,27px); margin: 12px 0; font-weight: 500; }
+#diary .my-diary-total strong { font-size: 34px; font-weight: 400; color: #99d7ff; }
+#diary .my-diary-total span, #diary .my-diary-welcome p, #diary .my-diary-empty p { color: var(--diary-muted); }
+#diary .my-diary-favorite, #diary .my-diary-card, #diary .my-diary-account, #diary .my-diary-empty { border: 1px solid var(--diary-border); border-radius: 18px; background: rgba(11,14,28,.26); }
+#diary .my-diary-favorite { padding: 16px 20px; margin: 12px 0 24px; }
+#diary .my-diary-kicker { display:flex; align-items:center; gap:8px; color:#99d7ff; font-size:13px; }
+#diary .my-diary-favorite > a { display:flex; justify-content:space-between; gap:12px; text-decoration:none; }
+#diary .my-diary :is(h3,p) { margin: 4px 0; }
+#diary .my-diary-favorite h3, #diary .my-diary-card h3 { font-weight: 550; }
+#diary .my-diary-favorite p, #diary .my-diary-card p { color: var(--diary-muted); font-size: 14px; }
+#diary .my-diary-section-head, #diary .my-diary-card-actions, #diary .my-diary-pages { display:flex; justify-content:space-between; gap:8px; align-items:center; flex-wrap:wrap; }
+#diary .my-diary-filters, #diary .my-diary-actions, #diary .my-diary-welcome .my-diary-actions { display:flex; flex-wrap:wrap; gap:8px; margin: 12px 0; }
+#diary .my-diary-actions, #diary .my-diary-welcome .my-diary-actions { justify-content:center; }
+#diary .my-diary-text-link { gap:3px; color:#99d7ff; font-size:14px; text-decoration:none; }
+#diary .my-diary-primary, #diary .my-diary-secondary { padding:8px 14px; border:1px solid var(--diary-border); border-radius:22px; text-decoration:none; }
+#diary .my-diary-primary { background:#9fd3ff; color:#101927; }
+#diary .my-diary-year { color:#99d7ff; font-size:14px; font-weight:500; margin:20px 0 8px; }
+#diary .my-diary-card { margin-bottom:10px; padding:14px; min-width:0; }
+#diary .my-diary-card-top { display:flex; align-items:flex-start; gap:14px; }
+#diary .my-diary-card time { flex:none; width:54px; text-align:center; padding:6px; border-right:1px dashed var(--diary-border); color:#99d7ff; }
+#diary .my-diary-card time b, #diary .my-diary-card time span { display:block; }
+#diary .my-diary-card time b { font-size:25px; line-height:1.2; font-weight:500; }
+#diary .my-diary-card time span { font-size:12px; text-transform:uppercase; }
+#diary .my-diary-card-body { min-width:0; }
+#diary .my-diary-card-meta { display:flex; flex-wrap:wrap; gap:4px 12px; color:var(--diary-muted); font-size:12px; margin:8px 0; }
+#diary .my-diary-card-meta span { display:inline-flex; gap:4px; align-items:center; }
+#diary .my-diary-card-meta svg { width:14px; height:14px; }
+#diary .my-diary-card-meta .my-diary-favorite-label { color:#99d7ff; }
+#diary .my-diary-card-actions { border-top:1px solid var(--diary-border); padding-top:8px; margin-top:10px; }
+#diary .my-diary-manage { gap:4px; font-size:13px; margin-left:auto; }
+#diary .my-diary-management > .diary-box { margin:10px 0 0; }
+#diary .my-diary-account { margin:20px 0; padding: 6px 12px; }
+#diary .my-diary-account-toggle { display:flex; width:100%; align-items:center; justify-content:space-between; background:transparent; border:none; }
+#diary .my-diary-account-toggle > span { display:flex; gap:8px; align-items:center; }
+#diary #my-diary-account-content { padding:0 6px 10px; }
+#diary .my-diary-pages { margin:16px 0; font-size:14px; }
+@media (max-width:390px) { #diary .my-diary-card { padding:10px; } #diary .my-diary-card-top { gap:8px; } #diary .my-diary-filters button { padding:8px 10px; font-size:13px; } }

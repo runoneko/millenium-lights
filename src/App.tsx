@@ -1,11 +1,11 @@
+import { DIARY } from './config';
 import { CONFIG, NEWS, XMAS } from './config';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppCtx, Ctx, NewDoc, Panel } from './AppContext';
 import { AboutContent } from './components/AboutContent';
 import { Ceremony, CeremonyDoc } from './components/Ceremony';
-import { InfoIcon, LocateIcon, MailIcon, ShareIcon, RankIcon, SparkleIcon, UsersIcon } from './components/Icons';
+import { InfoIcon, LocateIcon, MailIcon, ShareIcon, RankIcon, SparkleIcon, UsersIcon, TicketIcon } from './components/Icons';
 import { previewDay, xmasPhase } from './lib/christmas';
-import { NewsBaseline, newsGrowth, validNewsCounts } from './lib/news';
 import { LightingMenu } from './components/LightingMenu';
 import { Sheet } from './components/Sheet';
 import { Toast } from './components/Toast';
@@ -15,6 +15,8 @@ import { Santa } from './components/Santa';
 import { Piano } from './components/Piano';
 import { NorthPole } from './components/NorthPole';
 import { XmasSnow, XmasWelcome } from './components/XmasDay';
+import { NewsBaseline, newsGrowth, validNewsCounts } from './lib/news';
+import { ConcertsNudge } from './components/ConcertsNudge';
 import { achieved, dueCelebration, Due, markSeen, milestoneFor, milestoneFromUrl, refreshMilestones, seen } from './lib/milestones';
 import { fmt, LS, reducedMotion, shownAt } from './lib/util';
 import { Mode, resolveMode } from './lib/palette';
@@ -41,6 +43,13 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [selected, setSelected] = useState<LightPoint | null>(null);
   const [mode, setMode] = useState<Mode>('now');
+  const [nudge, setNudge] = useState(false);
+  const endNudge = (go: boolean) => {
+    LS.set('ml_nudge', '1'); setNudge(false);
+    const saved = LS.get<string>('ml_mode', '');
+    if (go && !saved) LS.set('ml_mode', 'dusk');   // concerts keep the dusk look unless the visitor chose another
+    setMode((saved as Mode) || 'now');
+  };
   const [, setClock] = useState(0);
   const [local, setLocal] = useState(false);
   const [note, setNote] = useState('');
@@ -196,7 +205,9 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
 
   // start-up: preferences, data, country shapes
   useEffect(() => {
-    setMode(LS.get<Mode>('ml_mode', 'now'));
+    const savedMode = LS.get<Mode>('ml_mode', 'now');
+    setMode(savedMode);
+    if (DIARY && !LS.get<string>('ml_nudge', '')) { setNudge(true); setMode('dusk'); }   // once: a dusk sky and a nudge to the concerts section
     let t: any;
     store.init().then((isLocal) => { setLocal(isLocal); refresh(true); if (!isLocal) t = setInterval(() => { if (!document.hidden) refresh(); }, 90000); });
     const c = setInterval(() => setClock((x) => x + 1), 60000);   // "Now" lighting follows the clock
@@ -291,7 +302,8 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
         zoom={() => map.current?.zoom() || 0} onOpen={() => show({ kind: 'northpole' })} />
       {/* Christmas Day only: light snowfall and a one-time welcome card (kill switch VITE_XMAS_FX=off) */}
       <XmasSnow />
-      <XmasWelcome onWave={() => setWave((w) => w + 1)} onWrite={() => show({ kind: 'mail' })} />
+      {nudge && <ConcertsNudge onGo={() => endNudge(true)} onClose={() => endNudge(false)} />}
+      <XmasWelcome hold={nudge} onWave={() => setWave((w) => w + 1)} onWrite={() => show({ kind: 'mail' })} />
       {/* Hidden all year: a little white grand piano somewhere in the world (settings: PIANO in src/config.ts) */}
       <Piano mode={resolveMode(mode)} project={(lon, lat) => map.current?.project(lon, lat) || null}
         center={() => map.current?.center() || null} zoom={() => map.current?.zoom() || 0} />
@@ -337,7 +349,8 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
         </footer>
       </main>
 
-      <nav className="ltools" aria-label="Rankings">
+      <nav className={"ltools" + (DIARY ? " has-concerts" : "")} aria-label="Explore Millennium Lights">
+        {DIARY && <a className="rankbtn concerts-nav" href="/i-was-there" aria-label="Concerts: I Was There" title="Concerts"><TicketIcon /><span>Concerts</span></a>}
         <button className="rankbtn" aria-label="Top countries: where the Millennium Lights shine brightest" onClick={() => show({ kind: 'countries' })}>
           <RankIcon /><span>Top countries</span>
         </button>

@@ -1,7 +1,7 @@
+import type { NewsGrowth } from './lib/news';
 import { createContext, RefObject, useContext } from 'react';
 import type { MapApi } from './components/WorldMap';
 import type { LightDetail, LightPoint } from './lib/store';
-import type { NewsGrowth } from './lib/news';
 
 export type Panel =
   | { kind: 'about'; push?: boolean }
@@ -10,7 +10,7 @@ export type Panel =
   | { kind: 'group'; ids: string[]; n: number }
   | { kind: 'explore' }
   | { kind: 'stats' }
-  | { kind: 'find' }
+  | { kind: 'find'; manage?: boolean }
   | { kind: 'contact' }
   | { kind: 'share'; light: LightDetail | null }
   | { kind: 'area' }

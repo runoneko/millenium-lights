@@ -7,6 +7,8 @@ import { DET, details, isDetail, LightDetail, LightPoint, mine as mineStore, Spa
 import { toast } from '../lib/toast';
 import { dateStr, fmt } from '../lib/util';
 import { milestoneFor, ordinal } from '../lib/milestones';
+import { FAN_IDENTITY } from '../config';
+import { fanPath, profileForLight } from '../lib/fanPublic';
 import { useWrapped } from '../lib/design';
 
 export function LightPanel({ light, mine }: { light: LightPoint; mine?: boolean }) {
@@ -17,6 +19,13 @@ export function LightPanel({ light, mine }: { light: LightPoint; mine?: boolean 
   const [fresh, setFresh] = useState(false);   // true when the details arrived after opening: fade them in
   const [attempt, setAttempt] = useState(0);
   const [reported, setReported] = useState<0 | 1 | 2>(0);
+  const [fan, setFan] = useState<{light:string;profile:string}|null>(null);
+  useEffect(()=>{
+    if(!FAN_IDENTITY || !d || typeof d!=='object' || d.status!=='published') return;
+    const c=new AbortController();
+    profileForLight(d.id,c.signal).then(p=>{if(!c.signal.aborted)setFan(p?{light:d.id,profile:p}:null);}).catch(()=>{});
+    return ()=>c.abort();
+  },[d]);
   useEffect(() => {
     const known = DET.get(light.id);
     if (known) { setD(known); return; }
@@ -28,7 +37,7 @@ export function LightPanel({ light, mine }: { light: LightPoint; mine?: boolean 
     return () => { live = false; };
   }, [light.id, attempt]);
   const wrapped = useWrapped(light.id, d && typeof d === 'object' ? (d as LightDetail).at : undefined);   // Christmas lightstick
-  useEffect(() => { if (d && d !== 'missing') document.title = `${d.name || 'A BSB Army fan'} · ${cname(d.country)} | Millennium Lights`; }, [d]);
+  useEffect(() => { if (d && typeof d === 'object') document.title = `${d.name || 'A BSB Army fan'} · ${cname(d.country)} | Millennium Lights`; }, [d]);
 
   if (d === 'missing') return (<><SheetHead title="This lightstick isn’t available" onClose={close} /><div className="sh-b"><p className="prose" style={{ color: '#c9d5ea', margin: 0 }}>It may have been removed.</p></div></>);
   if (d === 'error') return (
@@ -83,6 +92,9 @@ export function LightPanel({ light, mine }: { light: LightPoint; mine?: boolean 
             ✦ You lit our {ordinal(milestoneFor(d.id)!.threshold)} light — see your milestone card
           </button>
         ) : null}
+        {FAN_IDENTITY && fan?.light===d.id && <a className="fan-light-link" href={fanPath(fan.profile)}>View fan profile <span aria-hidden="true">↗</span></a>}
+        {FAN_IDENTITY && canEdit && <a className="fan-light-link fan-light-private" href="/i-was-there?tab=my-shows&account=1">{fan?.light===d.id?'My concert diary':'Add my concerts to this light'} <span aria-hidden="true">↗</span></a>}
+        {canEdit && <button className="link" onClick={() => open({ kind: 'find', manage: true })}>Manage my lightsticks</button>}
         {canEdit ? <Sparks id={d.id} onShare={() => open({ kind: 'share', light: d })} /> : null}
         <div className="acts">
           <button className="ghost" onClick={() => open({ kind: 'share', light: d })}>Share</button>

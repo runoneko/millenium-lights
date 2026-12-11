@@ -36,3 +36,11 @@ export const MailIcon = () => (
     <rect x="3" y="6" width="18" height="13" rx="2" /><path d="m3.5 7 8.5 6.5L20.5 7" /><path d="M17.5 2.6v2.2M16.4 3.7h2.2" />
   </svg>
 );
+
+/** Concert ticket — for the I Was There atlas. */
+export const TicketIcon = () => (
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4 5h16a1 1 0 0 1 1 1v3a3 3 0 0 0 0 6v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a3 3 0 0 0 0-6V6a1 1 0 0 1 1-1Z" />
+    <path d="M14 5v2m0 4v2m0 4v2" />
+  </svg>
+);

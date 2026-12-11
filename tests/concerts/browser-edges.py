@@ -22,9 +22,9 @@ try:
     assert p.goto(HUB+'/show/missing-1234').status==404
     p.goto(ROOT+'/concerts');expect(p).to_have_url(HUB)
     p.get_by_role('link',name='Explore the concert map',exact=False).click()
-    p.get_by_role('link',name='Upcoming Shows').focus()
+    p.get_by_role('link',name='Shows',exact=True).focus()
     p.keyboard.press('Tab');p.keyboard.press('Shift+Tab')
-    link=p.get_by_role('link',name='Upcoming Shows')
+    link=p.get_by_role('link',name='Shows',exact=True)
     expect(link).to_be_focused()
     assert link.evaluate("a=>getComputedStyle(a).outlineStyle==='solid'&&parseFloat(getComputedStyle(a).outlineWidth)>=2")
     assert link.evaluate("a=>matchMedia('(prefers-reduced-motion: reduce)').matches&&getComputedStyle(a).scrollBehavior==='auto'")
@@ -35,19 +35,19 @@ try:
     colors=link.evaluate("a=>[getComputedStyle(a).color,getComputedStyle(a).backgroundColor]")
     hi,lo=sorted(map(luminance,colors),reverse=True)
     assert (hi+.05)/(lo+.05)>=4.5
-    p.keyboard.press('Enter');expect(p).to_have_url(ROOT+'/i-was-there?tab=upcoming')
-    p.go_back();expect(p).to_have_url(ROOT+'/i-was-there')
+    p.keyboard.press('Enter');expect(p).to_have_url(ROOT+'/i-was-there?tab=browse');p.get_by_role('link',name='Upcoming shows',exact=True).click();expect(p).to_have_url(ROOT+'/i-was-there?tab=upcoming')
+    p.go_back();expect(p).to_have_url(ROOT+'/i-was-there?tab=browse')
     p.go_forward();expect(p).to_have_url(ROOT+'/i-was-there?tab=upcoming')
     calls=[]
     p.on('request',lambda r:calls.append(r.url) if '/rpc/concert_search' in r.url else None)
     inp=p.get_by_role('searchbox');inp.press_sequentially('Munchen',delay=14)
-    expect(p.get_by_role('link',name='Munich · DE').first).to_be_visible()
+    expect(p.locator('.catalog-ticket-main').filter(has_text='Munich').first).to_be_visible()
     assert len(calls)<=2
     p.route('**/rpc/concert_search',lambda r:r.abort())
     inp.fill('Berlin');expect(p.get_by_role('button',name='Retry')).to_be_visible()
     assert inp.input_value()=='Berlin'
     p.unroute('**/rpc/concert_search');p.get_by_role('button',name='Retry').click()
-    expect(p.get_by_role('link',name='Berlin · DE').first).to_be_visible()
+    expect(p.locator('.catalog-ticket-main').filter(has_text='Berlin').first).to_be_visible()
     literal='<b data-test="plain-memory">synthetic markup</b>'
     def test_memory(route):
         if route.request.post_data_json.get('p_kind')=='memories':

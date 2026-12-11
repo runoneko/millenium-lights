@@ -40,7 +40,7 @@ Only the concert entry imports the concert session. The map uses its original st
 
 ## Catalog and rights
 
-The official schedule has 52 individual performance dates at 10 stops. The performance source is the guide's date array. Sale milestones and VIP information stay in the guide. Reviewed date and city parity on 2026-12-08 was 6 Las Vegas, 12 Toronto, 2 Mexico City, 17 London, 2 Vienna, 3 Amsterdam, 2 Berlin, 2 Zürich, 3 Hamburg and 3 Munich. Four dates are in 2026 and 48 in 2027. The guide uses the shorter Letzigrund label and the longer Allianz Arena label. The official feed and guide describe the same stops. [Official events](https://backstreetboys.com/events/)
+The official schedule has 56 individual performance dates at 10 stops. The performance source is the guide's date array. Sale milestones and VIP information stay in the guide. Reviewed date and city parity on 2026-12-08 was 6 Las Vegas, 12 Toronto, 2 Mexico City, 17 London, 2 Vienna, 3 Amsterdam, 2 Berlin, 2 Zürich, 3 Hamburg and 3 Munich. Four dates are in 2026 and 48 in 2027. The guide uses the shorter Letzigrund label and the longer Allianz Arena label. The official feed and guide describe the same stops. [Official events](https://backstreetboys.com/events/)
 
 Independent history contains one verified completed show, 2017-03-01 at The AXIS in Las Vegas. The reviewed manifest records the contemporaneous evidence and reviewer rationale. Other years have no verified historical coverage in this release. There are zero licensed setlist.fm records. The 11 synthetic fixtures include one unpublished performance and are restricted to local verification. [Opening-night review](https://www.billboard.com/music/concerts/backstreet-boys-larger-than-life-las-vegas-residency-review-7710004/)
 
@@ -73,3 +73,7 @@ Ready for local review. Production authorization, backup/restore rehearsal, trus
 Search uses PostgreSQL simple full-text matching on folded terms across venue, city, tour and aliases. An empty query browses the selected year or all years. Short tokens match full tokens, with no arbitrary substring scan. The function uses PostgreSQL normalization and translation without an optional unaccent extension. Cursors include the filter fingerprint, venue date, time and public ID. A changed filter resets pagination. Concurrent catalog corrections can move a row across pages, so refresh to start from the newly reviewed order. An owner total counts eligible attended performances across the full diary before paging. Ineligible historical records remain privately manageable in the unresolved group.
 
 A possible future private ranking could migrate the existing favorite to rank one and retain a state-aware attended relationship for each entry. Unique constraints on (actor, rank) and (actor, show_id) would prevent duplicate positions and performances. Such a change would require a separate migration and consent review.
+
+## Catalog update (2026-12-09)
+
+For the latest reviewed historical batch, offline checks, isolated SQL import and account setup, see [CATALOG-ACCOUNTS-19-22.md](CATALOG-ACCOUNTS-19-22.md). Older coverage numbers above describe the initial catalog.

@@ -39,6 +39,30 @@ async function sha256(s: string) {
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+// The visitor's IP. Secret IP_SOURCE, set after the Edge diagnostic (docs/DIAGNOSTICO-IP.md):
+//   'cloudflare'  cf-connecting-ip, valid IPv4/IPv6, and present in x-forwarded-for when that header exists.
+//                 Edge rule, different from the database one: here the gateway rewrites XFF as
+//                 "client, client, proxy" (forged values disappear), so cf must appear in it, not be its last value.
+//   'xff:-1'      last x-forwarded-for value (only if the diagnostic proves it)
+// With IP_SOURCE set, a request without a trusted IP is refused (no shared "unknown" bucket).
+// Without IP_SOURCE: previous behaviour (first x-forwarded-for value) until the diagnostic is done.
+function validIp(v: string | null | undefined): string | null {
+  const s = (v ?? '').trim();
+  if (!s || s.length > 45 || /[\s/]/.test(s)) return null;
+  if (/^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/.test(s)) return s;
+  return /^[0-9a-f:.]+$/i.test(s) && s.includes(':') && (s.match(/::/g) ?? []).length <= 1 ? s.toLowerCase() : null;
+}
+function clientIp(req: Request): string | null {
+  const src = Deno.env.get('IP_SOURCE') ?? '';
+  const xff = (req.headers.get('x-forwarded-for') ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+  if (src === 'cloudflare') {
+    const cf = validIp(req.headers.get('cf-connecting-ip'));
+    return cf && (xff.length === 0 || xff.some((p) => validIp(p) === cf)) ? cf : null;
+  }
+  if (src === 'xff:-1') return validIp(xff[xff.length - 1]);
+  return xff[0] || 'unknown';   // legacy, until IP_SOURCE is set
+}
+
 Deno.serve(async (req) => {
   const origin = req.headers.get('origin');
   const h = corsHeaders(origin);
@@ -64,7 +88,8 @@ Deno.serve(async (req) => {
   const links = (message.match(/https?:\/\/|www\./gi) ?? []).length;
   if (clean(body.website, 200) || !(elapsed >= 3000) || links > 3) return reply({ ok: false, error: 'spam' }, 400, h);
 
-  const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || 'unknown';
+  const ip = clientIp(req);
+  if (!ip) return reply({ ok: false, error: 'ip' }, 400, h);
   if (env('TURNSTILE_SECRET')) {
     const form = new FormData();
     form.append('secret', env('TURNSTILE_SECRET'));
@@ -96,9 +121,10 @@ Deno.serve(async (req) => {
   }
 
   // ---- send; succeed only when the e-mail service accepts the message ----
+  const requestId = typeof body.requestId === 'string' && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(body.requestId) ? body.requestId : '';
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
-    headers: { Authorization: `Bearer ${env('RESEND_API_KEY')}`, 'Content-Type': 'application/json' },
+    headers: { Authorization: `Bearer ${env('RESEND_API_KEY')}`, 'Content-Type': 'application/json', ...(requestId ? { 'Idempotency-Key': 'concert-suggestion/' + requestId } : {}) },
     body: JSON.stringify({
       from: env('CONTACT_FROM'),
       to: [env('CONTACT_TO')],
@@ -109,7 +135,7 @@ Deno.serve(async (req) => {
   }).catch(() => null);
   const out = res ? await res.json().catch(() => ({})) : {};
   if (!res || !res.ok || !out.id) {
-    console.error('email service rejected the message', res?.status, out);
+    console.error('email service rejected the message', res?.status);
     return reply({ ok: false, error: 'send' }, 502, h);
   }
   return reply({ ok: true }, 200, h);

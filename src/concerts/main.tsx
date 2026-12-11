@@ -26,7 +26,7 @@ import { AUTH_GOOGLE, FAN_IDENTITY } from '../config';
 import { fanId, fanPath } from '../lib/fanPublic';
 import { finishEmailFlow, withBrowserAuthLock, clearEmailFlow, authFlowOwner } from './identity';
 import { GuestStart } from './GuestStart';
-import { FanSettings } from './FanAccount';
+import { FanSettings, LinkLightsCard } from './FanAccount';
 import { FanProfile } from './FanProfile';
 import { MyShows, DiaryWelcome, type DiaryGroup } from './MyShows';
 import { mine, store, isDetail } from '../lib/store';
@@ -78,7 +78,10 @@ function Layout({emailMessage = ''}: {emailMessage?:string}) {
   const lighting = resolveMode(mode);
   useEffect(() => {
     const root = document.getElementById('diary');
-    if (root) root.style.setProperty('--concert-space', MPAL[lighting].space);
+    for (const el of [root, document.documentElement]) if (el) {
+      el.style.setProperty('--concert-space', MPAL[lighting].space);
+      el.style.setProperty('--concert-fog', MPAL[lighting].fog);
+    }
   }, [lighting, clock]);
   function changeMode(next: Mode) {
     LS.set('ml_mode', next);
@@ -125,31 +128,44 @@ function Layout({emailMessage = ''}: {emailMessage?:string}) {
         )}
       </div>
       <footer className="diary-footer">
-        <p>
+        <p className="footer-note">
           Independent, unofficial fan project. Not affiliated with the Backstreet Boys or their management.
         </p>
-        <details id="concert-privacy">
-          <summary>Concert diary privacy and account deletion</summary>
+        <details id="concert-privacy" className="footer-privacy">
+          <summary>Privacy, your data and account deletion</summary>
+          <h4>Your diary</h4>
           <p>
-            {FAN_IDENTITY ? 'You can save shows using an anonymous Supabase session. Linking a verified email is optional. Your local session and private lightstick keys are stored in this browser; clearing its data may make an unlinked diary unrecoverable. ' : ''} Email sign-in uses Supabase and the configured email delivery provider. This browser stores your
-            session until sign-out or expiry. Plans, attendance and your favorite start private. Each show
-            has its own visibility choice. Approved memories can display your approved name separately.
-            Sharing an image reveals its contents to recipients.
+            {FAN_IDENTITY
+              ? 'You can start as a guest on this device, with no account. Your guest session and your private lightstick keys are stored in this browser, and clearing its data may make a diary you have not linked unrecoverable. Linking a verified email or a Google account is optional and lets you open your diary on other devices. '
+              : ''}
+            Sign-in uses our authentication provider and an email delivery service. This browser keeps your
+            session until you sign out or it expires.
           </p>
+          <h4>What others can see</h4>
           <p>
-            You can remove a show or delete a memory in My Shows. Removing attendance retains a private
-            memory draft. To delete your concert account, contact the team through the map’s Contact form
-            using your sign-in address, or contact the team while you still have your guest session. The team verifies ownership before deleting the account and its
-            diary. Anonymous lightsticks have separate removal keys.
+            Plans, attendance and your favorite start private, and each show has its own visibility choice.
+            An approved memory can show your approved display name separately from your attendance. Sharing
+            an image reveals its contents to whoever receives it.
+          </p>
+          <h4>Removing things</h4>
+          <p>
+            You can remove a show or delete a memory in My Shows. Removing an attendance keeps a private
+            memory draft.
+          </p>
+          <h4>Deleting your account</h4>
+          <p>
+            Contact the team through the Contact form on the map, using your sign-in address, or while you
+            still have your guest session. We verify ownership before deleting the account and its diary.
+            Anonymous lightsticks have their own separate removal keys.
           </p>
         </details>
-        <a href="/">Back to Millennium Lights</a>
+        <a className="footer-back" href="/">Back to Millennium Lights</a>
       </footer>
     </>
   );
 }
 function Workspace({ actor, restoring, guest }: { actor: string | null; restoring: boolean; guest: boolean }) {
-  const [signIn, setSignIn] = useState(false),
+  const [signIn, setSignIn] = useState(() => !actor && params.get('signin') === '1'),
     [guestStart, setGuestStart] = useState(false),
     [version, bump] = useState(0),
     [busy, setBusy] = useState(false),
@@ -413,7 +429,8 @@ function Workspace({ actor, restoring, guest }: { actor: string | null; restorin
             !signIn && !guestStart && <DiaryWelcome onGoogle={AUTH_GOOGLE ? () => setSignIn(true) : undefined}>{FAN_IDENTITY ? <><button className="diary-primary" onClick={()=>setGuestStart(true)}>Start my diary</button><button onClick={()=>setSignIn(true)}>Sign in with email</button></> : <button className="diary-primary" onClick={() => setSignIn(true)}>Sign in with email</button>}</DiaryWelcome>
           ) : !d ? (
             <Notice error={personal.error} retry={personal.retry} />
-          ) : (
+          ) : (<>
+            {FAN_IDENTITY && <LinkLightsCard actor={actor} hasProfile={!!profile} onOpenAccount={()=>setAccountOpen(true)}/>}
             <MyShows diary={d} group={group} page={page} busy={busy} expanded={expanded} setExpanded={setExpanded}
               onGroup={next=>{if(next===group)return;setGroup(next);setPage(restorePage(readNavigationState('my-page:' + actor + ':' + next, 0)));setExpanded('');}}
               onPage={next=>{setPage(next);setExpanded('');}}
@@ -428,7 +445,7 @@ function Workspace({ actor, restoring, guest }: { actor: string | null; restorin
                   Rename display name
                 </button>
               )}
-              {FAN_IDENTITY && <FanSettings actor={actor} guest={guest} hasProfile={!!profile} onName={()=>setOnboarding(true)}/>}
+              {FAN_IDENTITY && <FanSettings actor={actor} guest={guest} hasProfile={!!profile} shows={d.allCount} onName={()=>setOnboarding(true)}/>}
               {!guest && <button
                 onClick={async () => {
                   stash(null);
@@ -440,7 +457,7 @@ function Workspace({ actor, restoring, guest }: { actor: string | null; restorin
               </button>}
               {guest && <p className="fan-linked-note">Link your email before signing out or clearing browser data. An unlinked guest diary cannot be recovered on another device.</p>}
             </>}/>
-          )}
+          </>)}
         </>
       ) : (
         <Browse upcoming={tab === 'upcoming'} />

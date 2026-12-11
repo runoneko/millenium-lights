@@ -21,6 +21,7 @@ export async function mountTurnstile(el: HTMLElement | null) {
   }
   return {
     token: () => state.token,
+    dispose: () => { try { if (T && state.id != null) T.remove(state.id); } catch { /* ignore */ } state.token = ''; },
     reset: () => { try { if (T && state.id != null) { T.reset(state.id); state.token = ''; } } catch { /* ignore */ } },
   };
 }

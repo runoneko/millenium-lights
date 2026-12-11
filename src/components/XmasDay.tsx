@@ -4,11 +4,11 @@ import { useEffect, useRef, useState } from 'react';
 import { XMAS } from '../config';
 import { track } from '../lib/analytics';
 import { xmasPhase } from '../lib/christmas';
-import { isBrowser, LS, isMobileWidth, reducedMotion } from '../lib/util';
+import { LS, isMobileWidth, reducedMotion } from '../lib/util';
 
-const useFestive = (key: 'festive' | 'snowy' = 'festive') => {
-  const [on, setOn] = useState(() => isBrowser && xmasPhase()[key]);
-  useEffect(() => { const t = setInterval(() => setOn(xmasPhase()[key]), 5 * 60 * 1000); return () => clearInterval(t); }, [key]);
+export const useFestive = (key: 'festive' | 'snowy' = 'festive') => {
+  const [on, setOn] = useState(false);   // false on the server and on the first client render, so hydration matches
+  useEffect(() => { setOn(xmasPhase()[key]); const t = setInterval(() => setOn(xmasPhase()[key]), 5 * 60 * 1000); return () => clearInterval(t); }, [key]);
   return on;
 };
 
@@ -43,13 +43,13 @@ export function XmasSnow() {
 
 const seenKey = () => `ml_xmas_welcome_${XMAS.year}` + (xmasPhase().sealed ? '' : '_open');   // the card comes back once when the Mailbag opens
 /** One small card per device on Christmas Day. Not a modal: the map stays usable. */
-export function XmasWelcome({ onWave, onWrite }: { onWave(): void; onWrite(): void }) {
+export function XmasWelcome({ onWave, onWrite, hold }: { onWave(): void; onWrite(): void; hold?: boolean }) {
   const on = useFestive(), [open, setOpen] = useState(false);
   useEffect(() => {
-    if (!on || LS.get<boolean>(seenKey(), false)) return;
+    if (!on || hold || LS.get<boolean>(seenKey(), false)) return;   // waits while another one-time card (the concerts nudge) is on screen
     const t = setTimeout(() => { setOpen(true); track('xmas-welcome-shown'); }, 3500);
     return () => clearTimeout(t);
-  }, [on]);
+  }, [on, hold]);
   const close = () => { LS.set(seenKey(), true); setOpen(false); };
   if (!on || !open) return null;
   return (
