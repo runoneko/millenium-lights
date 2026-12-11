@@ -1,0 +1,26 @@
+ASSIGNMENT 37 - resultados (generados en esta sesion, 12 dic 2026)
+
+PRUEBAS
+  Servidor (tsx): 38/38 (14 nuevas de aniversarios + 24 existentes; antes 23)
+  Cliente (node): 34/34
+  Typecheck: limpio con una configuracion que SI comprueba (ver LEEME, punto 5)
+  Build: OK con el interruptor apagado y encendido (incluye prerender)
+
+BUNDLE (entrada del diario, gzip)
+  Antes:                atlas 165,805 B raw / 42,327 B gz     main 182,965 / 61,241 (sin cambio)
+  Despues, flag OFF:    atlas 166,590 B raw / 42,603 B gz     (+785 B raw, +276 B gz)
+  Despues, flag ON:     atlas 166,590 B raw / 42,610 B gz     (igual: el resto es carga perezosa)
+  Cargado SOLO con flag ON y al usarlo:
+    Anniversaries.js 9,813 B (4,266 gz) + comun 2,197 B (1,232 gz) + css 5,539 B (1,624 gz)
+    OnThisDay.js 1,059 B (635 gz)
+
+PETICIONES (navegador real, base simulada, fecha fijada al 28-01-2027)
+  Flag OFF  My Shows: 1 concert_owner, 0 archivos de aniversarios.  Browse: 2 concert_search.
+  Flag ON   My Shows (64 conciertos): 3 concert_owner (la pagina 0 ya la pide My Shows; +2 con el RPC existente).
+            Browse: 2 concert_search (igual que OFF; "On this day" no pide nada).
+  0 conciertos: 1 llamada, sin seccion. 1 concierto sin aniversario: 1 llamada, sin seccion. 1 concierto de hoy: 1 llamada, tarjeta de primer concierto.
+  Sin tablas, migraciones, RLS, cron, servicios externos ni consultas periodicas.
+
+NO PROBADO
+  WebKit/Safari iOS e Instagram reales (solo Chromium con user-agent), Web Share con archivos real,
+  Umami real, la tipografia Manrope (el sandbox no llega a Google Fonts; las capturas usan la de respaldo).

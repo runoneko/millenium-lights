@@ -1,0 +1,760 @@
+diff --git a/docs/ANNIVERSARIES.md b/docs/ANNIVERSARIES.md
+new file mode 100644
+index 0000000..af38141
+--- /dev/null
++++ b/docs/ANNIVERSARIES.md
+@@ -0,0 +1,35 @@
++# Concert Anniversaries / On This Day (Assignment 37)
++
++Estado: implementado en rama aislada, **apagado por defecto**, sin desplegar.
++
++## Activar (solo Preview al principio)
++1. Vercel → Settings → Environment Variables → **Preview**: `VITE_CONCERT_ANNIVERSARIES=on` (requiere `VITE_CONCERTS_DIARY=on`).
++2. Redeploy del Preview. Producción no se toca hasta que se apruebe.
++3. Comprobar: My Shows (con un concierto cuyo día/mes caiga en ±3/30 días) y Shows → Past shows ("On this day").
++
++## Desactivar / rollback
++- Rápido: quitar la variable (o ponerla en `off`) y redeploy. Con el interruptor apagado no se renderiza nada, no se descarga el código de aniversarios y no hay ninguna petición extra (comprobado, ver abajo).
++- Retirada del código: borrar `src/concerts/anniversary/`, `tests/concerts/anniversary.test.ts`, la línea `ANNIVERSARIES` de `src/config.ts` y los tres puntos de enganche (`MyShows.tsx` prop `extra`, `main.tsx` `AnniversariesSlot`, `Browse.tsx` `OnThisDaySlot`). No hay SQL, tablas ni migraciones que revertir.
++
++## Qué hace
++- My Shows: aniversarios de las últimas 72 h y de los próximos 30 días; el del primer concierto con tratamiento especial; varios el mismo día; tarjeta compartible.
++- Shows → Past shows: "On this day" con los conciertos del mismo día y mes de años anteriores (catálogo ya cargado y cacheado, sin pedir nada).
++- Tarjeta 1080×1350 y 1080×1920 dibujada en el navegador (Canvas). Web Share con archivos si existe; si no, descarga; en navegadores integrados, aviso de mantener pulsada la imagen.
++
++## Decisiones y límites
++1. **Historial completo.** My Shows solo carga 25 conciertos por página y un aniversario (sobre todo "primer concierto") necesita todos. Se leen las páginas restantes con el RPC que ya existe (`concert_owner`, grupo `attended`), una vez por sesión, solo en memoria. Coste: `ceil(asistidos/25) - 1` lecturas extra si My Shows ya está en la primera página de Attended (0 hasta 25 conciertos), una más si no. Máximo 40 páginas (1.000 conciertos); por encima se oculta el "primer concierto". **Alternativa que requiere aprobación**: una función SQL que devuelva solo las fechas en una llamada.
++2. **Lugar.** El catálogo no guarda estado/región: la tarjeta dice "Plainview, United States", no "Plainview, New York".
++3. **29 de febrero** se celebra el 28 de febrero en años no bisiestos.
++4. **Fechas.** Las fechas de concierto se tratan como fechas de calendario (nunca como instantes UTC). "Hoy" es el día del dispositivo. Nada se guarda: si un concierto se corrige, el aniversario se mueve solo.
++5. **Nombre en la tarjeta.** Casilla "Add my name" desactivada por defecto, solo si el nombre está aprobado. El nombre nunca va a analítica.
++6. **Sin invitación vacía.** Quien no tiene conciertos ya ve la pantalla "Every night has a story"; no se añadió una segunda invitación.
++7. **Analítica** (Umami): `concert_anniversary_view`, `concert_upcoming_anniversaries_view`, `concert_anniversary_share`, `concert_anniversary_card_download`, `concert_on_this_day_click`. Solo contadores y formato; un evento de vista por carga de página. No comprobado contra Umami real.
++8. **No hay trampa de foco** en el diálogo (Esc cierra, el foco entra y vuelve al botón).
++
++## First concert (chosen by the person)
++Nothing is guessed. "My first concert" is whichever attended show the person picks from the list under the anniversaries
++("★ Mark your first concert"). The choice is stored in this browser only (`localStorage`, key `ml_first_concert:<account>`):
++no table, no RPC, nothing sent. A different device or browser starts without a choice, and clearing site data removes it.
++The chosen show gets the "First concert" sticker in My Shows and on the share card, and leads when several anniversaries fall
++on the same day. A choice pointing to a show that no longer exists shows no sticker. To make the choice follow the person across
++devices, the choice would have to be stored on the server (a new column or table), which this assignment excludes.
+diff --git a/src/concerts/Browse.tsx b/src/concerts/Browse.tsx
+index 70e404b..9ffb3ab 100644
+--- a/src/concerts/Browse.tsx
++++ b/src/concerts/Browse.tsx
+@@ -9,6 +9,7 @@ import { CatalogTicket, CatalogIcon, catalogGroup, catalogGroupTitle } from './C
+ import { Browse as BrowseServer, Notice } from './Views';
+ import { countryName, loadMode } from './venue';
+ import { tourStyle } from './tours';
++import { OnThisDaySlot } from './anniversary/lazy';
+ import { PAGE, byMode, count, matches, type Filters } from './facets';
+ 
+ // Past and upcoming shows. The whole (small) catalogue of the mode is read once and filtered here, so the country,
+@@ -69,6 +70,7 @@ function BrowseLocal({ upcoming, rows }: { upcoming: boolean; rows: Show[] }) {
+   return (
+     <section className="concert-catalog">
+       <Heading upcoming={upcoming} />
++      {!upcoming && <OnThisDaySlot rows={rows} />}
+       <div className="catalog-filters" role="group" aria-label="Filter shows">
+         <label className="catalog-search-label">
+           <span>Search shows</span>
+diff --git a/src/concerts/MyShows.tsx b/src/concerts/MyShows.tsx
+index bb82898..2acf596 100644
+--- a/src/concerts/MyShows.tsx
++++ b/src/concerts/MyShows.tsx
+@@ -22,7 +22,7 @@ function Chevron({ down = false }: { down?: boolean }) {
+ export function DiaryWelcome({ children, onGoogle }: { children: ReactNode; onGoogle?: () => void }) {
+   return <section className="my-diary-welcome"><span className="my-diary-symbol"><TicketIcon/></span><h2>Every night has a story.</h2><p>Keep the concerts you have been to and the ones you are looking forward to, all in one place.</p><div className="my-diary-actions">{children}</div>{onGoogle ? <p className="auth-or">Your diary starts on this device. Link an account later to open it anywhere.</p> : null}<div className="auth-soon">{onGoogle ? <GoogleButton text="signin" onClick={onGoogle}/> : <GoogleButton text="continue" disabled/>}</div><a className="my-diary-text-link" href={browse}>Explore shows <Chevron/></a></section>;
+ }
+-export function MyShows({ diary, group, page, busy, expanded, setExpanded, onGroup, onPage, renderTools, account, accountOpen, onAccountOpen }: {
++export function MyShows({ diary, group, page, busy, expanded, setExpanded, onGroup, onPage, renderTools, account, accountOpen, onAccountOpen, extra }: {
+   diary: Diary;
+   group: DiaryGroup;
+   page: number;
+@@ -35,6 +35,7 @@ export function MyShows({ diary, group, page, busy, expanded, setExpanded, onGro
+   account: ReactNode;
+   accountOpen: boolean;
+   onAccountOpen: (open: boolean) => void;
++  extra?: ReactNode;      // optional section under the header (anniversaries)
+ }) {
+   const { profile, total, favorite, allCount, groupCount, items } = diary;
+   const pages = Math.ceil(groupCount / 25);
+@@ -46,6 +47,7 @@ export function MyShows({ diary, group, page, busy, expanded, setExpanded, onGro
+   ] as [string | number, string][]).filter(r => r[0] !== 0) : null;
+   return <div className="my-diary">
+     <header className="my-diary-head"><p className="my-diary-eyebrow">Your story</p><span className="my-diary-symbol"><TicketIcon/></span><h2>{profile ? `${profile.name}'s concert diary` : 'Your concert diary'}</h2><div className="my-diary-total"><strong>{total.toLocaleString('en')}</strong>{' '}<span>{total === 1 ? 'attended show' : 'attended shows'}</span></div><p className="my-diary-private">Your diary is private unless you choose to share.</p>{journey && <ul className="my-diary-journey" aria-label="Your journey">{journey.map(([n,l])=><li key={l}><b>{n}</b><span>{l}</span></li>)}</ul>}</header>
++    {extra}
+     {favorite && <section className="my-diary-favorite"><div className="my-diary-kicker"><HeartIcon/> Favorite show</div><a href={showLink(favorite.publicId, 'my-shows')}><div><h3>{favorite.venue}</h3><p>{favorite.city} · {countryName(favorite.country)}</p><p>{dateText(favorite.localDate)}</p>{favorite.tour && <p className="my-diary-tour">{favorite.tour}</p>}</div><Chevron/></a></section>}
+     <div className="my-diary-section-head"><h2>Your shows</h2><a href={browse} className="my-diary-text-link">Find a show <Chevron/></a></div>
+     <div className="my-diary-filters" aria-label="Your concert history">
+diff --git a/src/concerts/anniversary/Anniversaries.tsx b/src/concerts/anniversary/Anniversaries.tsx
+new file mode 100644
+index 0000000..77eb809
+--- /dev/null
++++ b/src/concerts/anniversary/Anniversaries.tsx
+@@ -0,0 +1,64 @@
++import { useEffect, useMemo, useState } from 'react';
++import { track } from '../../lib/analytics';
++import type { Diary, Own } from '../domain';
++import { countryName } from '../region';
++import { showLink } from '../navigation';
++import { findAnniversaries, todayCivil, type Hit } from './logic';
++import { firstLine, headline, inDays, longDate, yearsText } from './copy';
++import { useAttended } from './useAttended';
++import { readFirst, saveFirst } from './choice';
++import { ShareCard } from './ShareCard';
++import './anniversary.css';
++
++const seen = new Set<string>();      // one analytics event per kind per page load, never per render
++const once = (name: string, data: Record<string, string | number>) => { if (!seen.has(name)) { seen.add(name); track(name, data); } };
++const pick = (o: Own) => ({ id: o.show.publicId, date: o.show.localDate, time: o.show.localTime });
++
++export function Anniversaries({ actor, diary, group, page, version }: { actor: string; diary: Diary; group: string; page: number; version: number }) {
++  const all = useAttended(actor, diary, group, page, version);
++  const [open, setOpen] = useState<Hit<Own> | null>(null), [moreRecent, setMoreRecent] = useState(false), [moreNext, setMoreNext] = useState(false);
++  const [firstId, setFirstId] = useState<string | null>(() => readFirst(actor)), [picking, setPicking] = useState(false);
++  const found = useMemo(() => (all ? findAnniversaries(all.rows, pick, todayCivil(), { firstId }) : null), [all, firstId]);
++  useEffect(() => {      // counts only: no names, ids, venues or dates ever leave the page
++    if (!found) return;
++    if (found.recent.length) once('concert_anniversary_view', { kind: found.recent.some((h) => h.first) ? 'first' : 'regular', count: Math.min(found.recent.length, 5) });
++    if (found.upcoming.length) once('concert_upcoming_anniversaries_view', { count: Math.min(found.upcoming.length, 10) });
++  }, [found]);
++  if (!found || !all || !all.rows.length) return null;
++  const { recent, upcoming } = found;
++  const byDate = [...all.rows].sort((a, b) => a.show.localDate.localeCompare(b.show.localDate) || (a.show.localTime || '').localeCompare(b.show.localTime || '')), chosen = byDate.find((o) => o.show.publicId === firstId);
++  const shownRecent = moreRecent ? recent : recent.slice(0, 2), shownNext = moreNext ? upcoming : upcoming.slice(0, 4);
++  return <section className="anniv" aria-label="Concert anniversaries">
++    {recent.length > 0 && <>
++      <p className="anniv-kicker">Some nights stay with us forever.</p>
++      {shownRecent.map((h, i) => { const s = h.item.show; return <article key={s.publicId + h.on.y} className={'anniv-card' + (h.first ? ' is-first' : '')}>
++        {h.first && <span className="anniv-badge"><i aria-hidden="true">★</i>First concert</span>}
++        <h3>{headline(h.years, h.offset, h.on)}</h3>
++        {h.first && <p className="anniv-first">{firstLine(s.artist)}</p>}
++        <p><b className="anniv-venue">{s.venue}</b> · {s.city}, {countryName(s.country)} · {longDate(s.localDate)}</p>
++        <div className="anniv-row">
++          <button type="button" className="anniv-share" onClick={() => setOpen(h)}>Share this memory</button>
++          {s.available && <a className="anniv-link" href={showLink(s.publicId, 'my-shows')}>View show</a>}
++        </div>
++      </article>; })}
++      {recent.length > 2 && <button type="button" className="anniv-more" onClick={() => setMoreRecent(!moreRecent)}>{moreRecent ? 'Show fewer' : `Show ${recent.length - 2} more`}</button>}
++    </>}
++    {upcoming.length > 0 && <div className="anniv-next">
++      <h3>Coming up</h3><p>Your next memory is just around the corner.</p>
++      <ul>{shownNext.map((h) => { const s = h.item.show; return <li key={s.publicId + h.on.y}><b>{inDays(h.offset)}</b><span>{yearsText(h.years)} since {s.venue}, {s.city}{h.first ? ' · ★ your first concert' : ''}</span></li>; })}</ul>
++      {upcoming.length > 4 && <button type="button" className="anniv-more" onClick={() => setMoreNext(!moreNext)}>{moreNext ? 'Show fewer' : `Show all ${upcoming.length}`}</button>}
++    </div>}
++    <div className="anniv-pick">
++      {!picking
++        ? <button type="button" className="anniv-pick-btn" onClick={() => setPicking(true)}>{firstId && chosen ? `★ First concert: ${chosen.show.venue}, ${chosen.show.localDate.slice(0, 4)} · Change` : '★ Mark your first concert'}</button>
++        : <label>Which night was your first concert?
++          <select value={firstId ?? ''} onChange={(e) => { const v = e.target.value || null; setFirstId(v); saveFirst(actor, v); setPicking(false); }}>
++            <option value="">Not marked</option>
++            {byDate.map((o) => <option key={o.show.publicId} value={o.show.publicId}>{longDate(o.show.localDate)} · {o.show.venue}, {o.show.city}</option>)}
++          </select>
++          <small>Saved on this device only.</small>
++        </label>}
++    </div>
++    {open && <ShareCard hit={{ years: open.years, offset: open.offset, first: open.first, show: open.item.show }} who={diary.profile} onClose={() => setOpen(null)} />}
++  </section>;
++}
+diff --git a/src/concerts/anniversary/OnThisDay.tsx b/src/concerts/anniversary/OnThisDay.tsx
+new file mode 100644
+index 0000000..71dce1a
+--- /dev/null
++++ b/src/concerts/anniversary/OnThisDay.tsx
+@@ -0,0 +1,23 @@
++import { useMemo, useState } from 'react';
++import { track } from '../../lib/analytics';
++import type { Show } from '../domain';
++import { countryName } from '../region';
++import { showLink } from '../navigation';
++import { monthDay } from './copy';
++import { onThisDay, todayCivil } from './logic';
++import { yearsText } from './copy';
++import './anniversary.css';
++
++// Reads the catalogue Browse has already loaded (and cached). No request of its own.
++export function OnThisDay({ rows }: { rows: Show[] }) {
++  const today = useMemo(() => todayCivil(), []);
++  const hits = useMemo(() => onThisDay(rows, (s) => ({ id: s.publicId, date: s.localDate, time: s.localTime }), today), [rows, today]);
++  const [all, setAll] = useState(false);
++  if (!hits.length) return null;
++  const list = all ? hits : hits.slice(0, 3);
++  return <aside className="otd" aria-label="On this day">
++    <h2>On this day</h2><p>Shows on {monthDay(today)} in years past.</p>
++    <ul>{list.map(({ item: s, years }) => <li key={s.publicId}><a href={showLink(s.publicId, 'browse')} onClick={() => track('concert_on_this_day_click', { years })}><b>{yearsText(years)} ago</b><span>{s.venue} · {s.city}, {countryName(s.country)}</span></a></li>)}</ul>
++    {hits.length > 3 && <button type="button" className="anniv-more" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show ${hits.length - 3} more`}</button>}
++  </aside>;
++}
+diff --git a/src/concerts/anniversary/ShareCard.tsx b/src/concerts/anniversary/ShareCard.tsx
+new file mode 100644
+index 0000000..ed46a49
+--- /dev/null
++++ b/src/concerts/anniversary/ShareCard.tsx
+@@ -0,0 +1,47 @@
++import { useEffect, useRef, useState } from 'react';
++import { createPortal } from 'react-dom';
++import { track } from '../../lib/analytics';
++import { buildSpec, renderCard, type CardFormat, type CardInput } from './card';
++
++// A card is drawn in the browser only when the dialog opens. Nothing is uploaded or stored.
++const inApp = typeof navigator !== 'undefined' && /Instagram|FBAN|FBAV|FB_IAB/i.test(navigator.userAgent);
++const FORMATS: [CardFormat, string, string][] = [['post', 'Post', '1080 × 1350'], ['story', 'Story', '1080 × 1920']];
++
++export function ShareCard({ hit, who, onClose }: { hit: CardInput; who: { name: string; approved: boolean } | null; onClose: () => void }) {
++  const [format, setFormat] = useState<CardFormat>('post'), [useName, setUseName] = useState(false);
++  const [url, setUrl] = useState(''), [blob, setBlob] = useState<Blob | null>(null), [note, setNote] = useState(''), [failed, setFailed] = useState(false);
++  const closeRef = useRef<HTMLButtonElement>(null), opener = useRef<Element | null>(null);
++  useEffect(() => {
++    opener.current = document.activeElement; closeRef.current?.focus();
++    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
++    document.addEventListener('keydown', key);
++    return () => { document.removeEventListener('keydown', key); (opener.current as HTMLElement | null)?.focus?.(); };
++  }, []);
++  useEffect(() => {
++    let alive = true, made = '';
++    setFailed(false); setBlob(null);
++    renderCard(buildSpec(hit, who, useName), format).then((b) => { if (!alive) return; made = URL.createObjectURL(b); setBlob(b); setUrl(made); }).catch(() => alive && setFailed(true));
++    return () => { alive = false; if (made) URL.revokeObjectURL(made); };
++  }, [format, useName]);
++  const file = blob ? new File([blob], 'i-was-there.png', { type: 'image/png' }) : null;
++  const canShare = !!file && !!navigator.canShare?.({ files: [file] });
++  const data = { kind: hit.first ? 'first' : 'regular', format };
++  const canName = !!who?.approved && !!who.name.trim();
++  // Mounted on #diary (not inside the sheet) so it sits above the bottom navigation.
++  return createPortal(<div className="anniv-dialog-back" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
++    <div className="anniv-dialog" role="dialog" aria-modal="true" aria-labelledby="anniv-dialog-title">
++      <header><h2 id="anniv-dialog-title">Share your memory</h2><button ref={closeRef} type="button" className="anniv-x" aria-label="Close" onClick={onClose}>×</button></header>
++      <div className="anniv-formats" role="group" aria-label="Card format">{FORMATS.map(([f, label, size]) => <button key={f} type="button" aria-pressed={format === f} onClick={() => setFormat(f)}>{label}<small>{size}</small></button>)}</div>
++      {canName && <label className="anniv-name"><input type="checkbox" checked={useName} onChange={(e) => setUseName(e.target.checked)} /> Add my name ({who!.name})</label>}
++      <div className={'anniv-preview ' + format}>{url ? <img src={url} alt={`Memory card: ${hit.show.venue}, ${hit.show.city}`} /> : <span className="anniv-loading" role="status">{failed ? 'The image could not be made on this device.' : 'Preparing your card…'}</span>}</div>
++      <div className="anniv-actions">
++        {canShare && <button type="button" className="anniv-primary" onClick={async () => {
++          try { await navigator.share({ files: [file!], url: 'https://bsbarmy.com/i-was-there' }); track('concert_anniversary_share', data); } catch (e) { if ((e as Error).name !== 'AbortError') setNote('Use Download image instead.'); }
++        }}>Share</button>}
++        {url && <a className={canShare ? 'anniv-secondary' : 'anniv-primary'} href={url} download={`i-was-there-${format}.png`} onClick={() => track('concert_anniversary_card_download', data)}>Download image</a>}
++      </div>
++      {url && (inApp || !canShare) && <p className="anniv-hint">{inApp ? 'In this browser, press and hold the image to save it.' : 'If the download does not start, press and hold the image to save it.'}</p>}
++      <p role="status" className="anniv-note">{note}</p>
++    </div>
++  </div>, document.getElementById('diary') || document.body);
++}
+diff --git a/src/concerts/anniversary/anniversary.css b/src/concerts/anniversary/anniversary.css
+new file mode 100644
+index 0000000..1f1d77f
+--- /dev/null
++++ b/src/concerts/anniversary/anniversary.css
+@@ -0,0 +1,61 @@
++/* Anniversaries and On This Day. Same palette as My Shows; no photos; motion only when the person allows it. */
++#diary .anniv { margin: 6px 0 22px; --a-line: rgba(146,169,207,.26); --a-muted: #a7bddb; }
++#diary .anniv-kicker { margin: 0 0 10px; text-align: center; color: var(--a-muted); font-size: 14px; letter-spacing: .02em; }
++#diary .anniv-card { position: relative; margin: 0 0 8px; padding: 12px 14px; border: 1px solid var(--a-line); border-radius: 16px; background: linear-gradient(160deg, rgba(46,112,170,.18), rgba(11,14,28,.3)); }
++#diary .anniv-card h3 { margin: 0 0 4px; font-size: clamp(16px, 4.2vw, 18px); font-weight: 500; line-height: 1.25; color: #f0f6ff; }
++#diary .anniv-card p { margin: 2px 0; color: var(--a-muted); font-size: 13px; line-height: 1.4; }
++#diary .anniv-card .anniv-venue { color: #e6f0fc; font-weight: 550; }
++#diary .anniv-card .anniv-tour { color: #99d7ff; }
++#diary .anniv-card.is-first { padding: 14px 14px; border-color: rgba(190,226,255,.6); background: radial-gradient(120% 100% at 50% 0%, rgba(80,150,215,.34), rgba(11,14,28,.38)); box-shadow: 0 0 28px rgba(98,188,255,.14); }
++#diary .anniv-card.is-first h3 { font-size: clamp(17px, 4.6vw, 20px); font-weight: 400; }
++#diary .anniv-card .anniv-first { color: #d7e9fb; font-size: 13px; }
++#diary .anniv-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 8px; }
++#diary .anniv-share { min-height: 36px; padding: 5px 14px; border: 1px solid rgba(190,226,255,.7); border-radius: 18px; background: transparent; color: #e8f4ff; font: inherit; font-size: 13px; cursor: pointer; }
++#diary .anniv-share:hover, #diary .anniv-share:focus-visible { background: rgba(159,211,255,.14); }
++#diary .anniv-link { color: #99d7ff; font-size: 13px; text-decoration: none; }
++#diary .anniv-more { margin: 2px 0 8px; padding: 6px 4px; border: 0; background: none; color: #99d7ff; font: inherit; font-size: 14px; cursor: pointer; }
++#diary .anniv-next { margin-top: 14px; padding: 4px 2px; }
++#diary .anniv-next h3 { margin: 0; font-size: 15px; font-weight: 500; color: #99d7ff; }
++#diary .anniv-next p { margin: 2px 0 8px; color: var(--a-muted); font-size: 14px; }
++#diary .anniv-next ul, #diary .otd ul { margin: 0; padding: 0; list-style: none; }
++#diary .anniv-next li { display: flex; gap: 12px; padding: 7px 0; border-top: 1px solid var(--a-line); font-size: 14px; }
++#diary .anniv-next li b { flex: none; min-width: 78px; color: #e6f0fc; font-weight: 500; }
++#diary .anniv-next li span { color: var(--a-muted); min-width: 0; }
++#diary .otd { margin: 0 0 18px; padding: 14px 18px; border: 1px solid rgba(146,169,207,.26); border-radius: 18px; background: rgba(11,14,28,.26); }
++#diary .otd h2 { margin: 0; font-size: 17px; font-weight: 500; color: #99d7ff; }
++#diary .otd > p { margin: 2px 0 6px; color: #a7bddb; font-size: 14px; }
++#diary .otd, #diary .anniv-next { text-align: left; }
++#diary .otd li a { display: flex; flex-direction: column; gap: 1px; padding: 8px 0; border-top: 1px solid rgba(146,169,207,.2); color: inherit; text-decoration: none; }
++#diary .otd li b { color: #e6f0fc; font-weight: 500; font-size: 15px; }
++#diary .otd li span { color: #a7bddb; font-size: 14px; }
++/* dialog (rendered inside #diary, so selectors carry #diary to beat the generic button rules) */
++.anniv-dialog-back { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 12px; background: rgba(5,8,18,.78); }
++#diary .anniv-dialog { width: min(420px, 100%); max-height: calc(100dvh - 24px); overflow: auto; padding: 14px 16px 12px; border: 1px solid rgba(146,169,207,.3); border-radius: 20px; background: #101729; color: #e6f0fc; text-align: left; }
++#diary .anniv-dialog header { display: flex; align-items: center; justify-content: space-between; }
++#diary .anniv-dialog h2 { margin: 0; font-size: 18px; font-weight: 500; }
++#diary .anniv-dialog .anniv-x { width: 40px; height: 40px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #b5c9e2; font-size: 26px; line-height: 1; cursor: pointer; }
++#diary .anniv-dialog .anniv-formats { display: flex; gap: 8px; margin: 8px 0; }
++#diary .anniv-dialog .anniv-formats button { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; min-height: 44px; padding: 4px 8px; border: 1px solid rgba(146,169,207,.3); border-radius: 12px; background: transparent; color: #b5c9e2; font: inherit; font-size: 14px; line-height: 1.2; cursor: pointer; }
++#diary .anniv-dialog .anniv-formats small { display: block; color: #8ea6c4; font-size: 11px; }
++#diary .anniv-dialog .anniv-formats button[aria-pressed="true"] { border-color: #9fd3ff; background: rgba(159,211,255,.14); color: #fff; }
++#diary .anniv-dialog .anniv-name { display: flex; gap: 8px; align-items: center; margin: 2px 0 8px; font-size: 14px; color: #b5c9e2; }
++.anniv-preview { display: grid; place-items: center; margin: 4px auto 10px; max-height: 40dvh; border-radius: 12px; background: #0b0e1c; overflow: hidden; }
++.anniv-preview img { display: block; max-width: 100%; max-height: 40dvh; width: auto; height: auto; object-fit: contain; }
++.anniv-loading { padding: 40px 24px; color: #a7bddb; font-size: 14px; text-align: center; }
++#diary .anniv-dialog .anniv-actions { display: flex; gap: 8px; }
++#diary .anniv-dialog .anniv-actions > * { flex: 1; min-height: 46px; display: grid; place-items: center; padding: 0 12px; border-radius: 23px; font: inherit; font-size: 15px; text-decoration: none; cursor: pointer; }
++#diary .anniv-dialog .anniv-primary { border: 0; background: #9fd3ff; color: #101927; }
++#diary .anniv-dialog .anniv-secondary { border: 1px solid rgba(190,226,255,.6); background: transparent; color: #e8f4ff; }
++#diary .anniv-dialog .anniv-hint, #diary .anniv-dialog .anniv-note { margin: 8px 0 0; color: #a7bddb; font-size: 13px; text-align: center; }
++#diary .anniv-dialog .anniv-note:empty { display: none; }
++@media (prefers-reduced-motion: no-preference) { #diary .anniv-card.is-first { animation: anniv-glow 5s ease-in-out infinite alternate; } }
++@keyframes anniv-glow { from { box-shadow: 0 0 22px rgba(98,188,255,.1); } to { box-shadow: 0 0 40px rgba(98,188,255,.26); } }
++
++
++#diary .anniv-badge { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 6px; padding: 3px 11px 3px 8px; border-radius: 999px; background: linear-gradient(100deg, #a9defe, #62bcff 55%, #3f8fdc); color: #08213f; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; box-shadow: 0 0 14px rgba(98,188,255,.45), inset 0 1px 0 rgba(255,255,255,.55); transform: rotate(-2deg); }
++#diary .anniv-badge i { font-style: normal; font-size: 12px; }
++#diary .anniv-pick { margin: 10px 0 14px; text-align: center; }
++#diary .anniv-pick-btn { border: 0; background: transparent; color: #99d7ff; font: inherit; font-size: 13px; padding: 6px 8px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
++#diary .anniv-pick label { display: grid; gap: 6px; color: var(--a-muted); font-size: 13px; text-align: left; }
++#diary .anniv-pick select { width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid var(--a-line); border-radius: 12px; background: rgba(11,14,28,.7); color: #e6f0fc; font: inherit; font-size: 14px; }
++#diary .anniv-pick small { color: var(--a-muted); font-size: 12px; }
+diff --git a/src/concerts/anniversary/card.ts b/src/concerts/anniversary/card.ts
+new file mode 100644
+index 0000000..afa0fdc
+--- /dev/null
++++ b/src/concerts/anniversary/card.ts
+@@ -0,0 +1,103 @@
++import { countryName } from '../region';
++import { lines } from '../Share';
++import { cardTitle, longDate } from './copy';
++
++export type CardFormat = 'post' | 'story';
++export const SIZES: Record<CardFormat, [number, number]> = { post: [1080, 1350], story: [1080, 1920] };
++export interface CardSpec {
++  title: string;            // "29 years ago today."
++  first: boolean;
++  name: string | null;      // only when the fan chose to include it
++  venue: string; place: string; date: string; tour: string | null;
++  seed: string;
++}
++export interface CardInput { years: number; offset: number; first: boolean; show: { publicId: string; venue: string; city: string; country: string; localDate: string; tour: string | null } }
++/** The name is included only when the person says so AND it is an approved display name. */
++export function buildSpec(h: CardInput, who: { name: string; approved: boolean } | null, includeName: boolean): CardSpec {
++  const s = h.show;
++  return {
++    title: cardTitle(h.years, h.offset), first: h.first,
++    name: includeName && who?.approved && who.name.trim() ? who.name.trim() : null,
++    venue: s.venue, place: [s.city, countryName(s.country)].filter(Boolean).join(', '), date: longDate(s.localDate), tour: s.tour, seed: s.publicId,
++  };
++}
++
++const FONT = 'Manrope, system-ui, sans-serif';
++const spaced = (c: CanvasRenderingContext2D, px: number) => { (c as any).letterSpacing = px + 'px'; };
++function sparkles(c: CanvasRenderingContext2D, seed: string, w: number, h: number) {
++  let x = 2166136261;
++  for (const ch of seed) x = Math.imul(x ^ ch.charCodeAt(0), 16777619);
++  const rnd = () => ((x = Math.imul(x ^ (x >>> 15), 2246822507) >>> 0) / 4294967296);
++  for (let i = 0; i < Math.round((w * h) / 26000); i++) {
++    const px = rnd() * w, py = rnd() * h, r = 1.2 + rnd() * 3, a = 0.1 + rnd() * 0.45, g = c.createRadialGradient(px, py, 0, px, py, r * 5);
++    g.addColorStop(0, `rgba(190,226,255,${a})`); g.addColorStop(1, 'rgba(190,226,255,0)');
++    c.fillStyle = g; c.beginPath(); c.arc(px, py, r * 5, 0, Math.PI * 2); c.fill();
++  }
++}
++function stick(c: CanvasRenderingContext2D, cx: number, cy: number, s: number) {
++  c.save(); c.translate(cx, cy); c.rotate(-0.35); c.shadowColor = 'rgba(98,188,255,.9)'; c.shadowBlur = 26 * s;
++  c.fillStyle = '#62bcff'; c.beginPath(); (c as any).roundRect ? (c as any).roundRect(-7 * s, -34 * s, 14 * s, 50 * s, 7 * s) : c.rect(-7 * s, -34 * s, 14 * s, 50 * s); c.fill();
++  c.shadowBlur = 0; c.fillStyle = '#dcebfa'; c.fillRect(-9 * s, 16 * s, 18 * s, 22 * s); c.restore();
++}
++/** The "first concert" sticker: a tilted gradient seal with a soft glow, drawn straight onto the card. */
++function sticker(c: CanvasRenderingContext2D, cx: number, cy: number) {
++  const w = 640, h = 92, r = h / 2;
++  c.save(); c.translate(cx, cy); c.rotate(-0.045);
++  const path = () => { c.beginPath(); (c as any).roundRect ? (c as any).roundRect(-w / 2, -h / 2, w, h, r) : c.rect(-w / 2, -h / 2, w, h); };
++  c.shadowColor = 'rgba(98,188,255,.75)'; c.shadowBlur = 40;
++  const g = c.createLinearGradient(-w / 2, 0, w / 2, 0); g.addColorStop(0, '#a9defe'); g.addColorStop(0.5, '#62bcff'); g.addColorStop(1, '#3f8fdc');
++  c.fillStyle = g; path(); c.fill(); c.shadowBlur = 0;
++  const sheen = c.createLinearGradient(0, -h / 2, 0, h / 2); sheen.addColorStop(0, 'rgba(255,255,255,.42)'); sheen.addColorStop(0.5, 'rgba(255,255,255,0)');
++  c.fillStyle = sheen; path(); c.fill();
++  c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 3; c.setLineDash([2, 9]); c.lineCap = 'round';
++  c.beginPath(); (c as any).roundRect ? (c as any).roundRect(-w / 2 + 9, -h / 2 + 9, w - 18, h - 18, r - 9) : c.rect(-w / 2 + 9, -h / 2 + 9, w - 18, h - 18); c.stroke(); c.setLineDash([]);
++  c.fillStyle = '#08213f'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `800 34px ${FONT}`; spaced(c, 5);
++  c.fillText('★  MY FIRST CONCERT  ★', 2, 3); spaced(c, 0);
++  c.restore(); c.textBaseline = 'alphabetic';
++}
++/** Draws one card. Pure drawing: no network, no storage. */
++export function drawCard(c: CanvasRenderingContext2D, k: CardSpec, W: number, H: number) {
++  const story = H > W * 1.5, top = story ? 270 : 96, bottom = story ? 380 : 96;
++  c.textAlign = 'center'; c.textBaseline = 'alphabetic';
++  c.fillStyle = '#0b0e1c'; c.fillRect(0, 0, W, H);
++  const glow = c.createRadialGradient(W / 2, H * 0.36, 30, W / 2, H * 0.36, W * 0.95);
++  glow.addColorStop(0, k.first ? 'rgba(80,150,215,.62)' : 'rgba(46,112,170,.5)'); glow.addColorStop(0.55, 'rgba(22,56,100,.26)'); glow.addColorStop(1, 'rgba(11,14,28,0)');
++  c.fillStyle = glow; c.fillRect(0, 0, W, H);
++  sparkles(c, k.seed, W, H);
++  c.strokeStyle = k.first ? 'rgba(190,226,255,.6)' : 'rgba(159,211,255,.32)'; c.lineWidth = k.first ? 3 : 2;
++  c.beginPath(); (c as any).roundRect ? (c as any).roundRect(44, 44, W - 88, H - 88, 40) : c.rect(44, 44, W - 88, H - 88); c.stroke();
++  // header
++  let y = top + 26;
++  stick(c, W / 2, y - 14, 0.9);
++  c.fillStyle = '#9fd3ff'; c.font = `600 26px ${FONT}`; spaced(c, 9); c.fillText('MILLENNIUM LIGHTS', W / 2, y + 58); spaced(c, 0);
++  y += 96;
++  // the headline is the picture
++  c.fillStyle = '#ffffff'; let size = 132; const max = W - 150;
++  do { c.font = `300 ${size}px ${FONT}`; size -= 4; } while (size > 64 && lines(c, k.title, max).length > 2);
++  const tl = lines(c, k.title, max), step = size + 4 + 22;
++  tl.forEach((row, i) => c.fillText(row, W / 2, y + 150 + i * step));
++  y += 150 + tl.length * step;
++  c.fillStyle = '#62bcff'; c.shadowColor = 'rgba(98,188,255,.65)'; c.shadowBlur = 36; c.font = `500 112px ${FONT}`;
++  c.fillText('I Was There.', W / 2, y + 10); c.shadowBlur = 0; y += 70;
++  if (k.name) { c.fillStyle = '#d7e9fb'; c.font = `500 40px ${FONT}`; c.fillText('— ' + k.name, W / 2, y + 28); y += 56; }
++  // ticket tear line, then the facts
++  if (k.first) sticker(c, W / 2, y + 92);
++  if (k.first) y += 120;
++  y += 36; c.strokeStyle = 'rgba(159,211,255,.4)'; c.lineWidth = 2; c.setLineDash([10, 12]); c.beginPath(); c.moveTo(110, y); c.lineTo(W - 110, y); c.stroke(); c.setLineDash([]);
++  y += 28;
++  const block = (text: string, font: string, color: string, gap: number, maxW = 880) => { c.fillStyle = color; c.font = font; const r = lines(c, text, maxW); r.forEach((row, i) => c.fillText(row, W / 2, y + 36 + i * (gap + 8))); y += r.length * (gap + 8) + 4; };
++  block(k.venue, `600 52px ${FONT}`, '#f5faff', 52);
++  block(k.place, `400 36px ${FONT}`, '#b5c9e2', 36);
++  block(k.date, `500 36px ${FONT}`, '#d7e9fb', 36);
++  if (k.tour) block(k.tour, `500 30px ${FONT}`, '#9fd3ff', 30);
++  c.fillStyle = '#9fd3ff'; c.font = `500 28px ${FONT}`; spaced(c, 1); c.fillText('bsbarmy.com/i-was-there', W / 2, H - bottom + 20); spaced(c, 0);
++}
++export async function renderCard(k: CardSpec, format: CardFormat): Promise<Blob> {
++  const [w, h] = SIZES[format], canvas = document.createElement('canvas');
++  canvas.width = w; canvas.height = h;
++  await document.fonts?.ready;
++  const c = canvas.getContext('2d');
++  if (!c) throw Error('canvas');
++  drawCard(c, k, w, h);
++  return await new Promise((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(Error('blob'))), 'image/png'));
++}
+diff --git a/src/concerts/anniversary/choice.ts b/src/concerts/anniversary/choice.ts
+new file mode 100644
+index 0000000..0d5b405
+--- /dev/null
++++ b/src/concerts/anniversary/choice.ts
+@@ -0,0 +1,9 @@
++// "My first concert" is chosen by the person and kept on this device only (nothing is sent anywhere, no table, no RPC).
++// Another browser or device starts without a choice. Storage can be blocked (private mode), so every access is guarded.
++const key = (actor: string) => 'ml_first_concert:' + actor;
++export function readFirst(actor: string): string | null {
++  try { return localStorage.getItem(key(actor)) || null; } catch { return null; }
++}
++export function saveFirst(actor: string, id: string | null): void {
++  try { if (id) localStorage.setItem(key(actor), id); else localStorage.removeItem(key(actor)); } catch { /* choice lasts for this visit only */ }
++}
+diff --git a/src/concerts/anniversary/copy.ts b/src/concerts/anniversary/copy.ts
+new file mode 100644
+index 0000000..6971479
+--- /dev/null
++++ b/src/concerts/anniversary/copy.ts
+@@ -0,0 +1,12 @@
++import { parseCivil, type Civil } from './logic';
++const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
++export const yearsText = (n: number) => `${n} ${n === 1 ? 'year' : 'years'}`;
++export const longDate = (iso: string) => { const c = parseCivil(iso); return c ? `${MONTH[c.m - 1]} ${c.d}, ${c.y}` : iso; };
++export const monthDay = (c: Civil) => `${MONTH[c.m - 1].slice(0, 3)} ${c.d}`;
++/** "29 years ago today, you were there." / "29 years ago on Jan 28, you were there." */
++export const headline = (years: number, offset: number, on: Civil) =>
++  `${yearsText(years)} ago ${offset === 0 ? 'today' : 'on ' + monthDay(on)}, you were there.`;
++// Shows that are no longer listed come back without an artist, so the line must work without one.
++export const firstLine = (artist?: string | null) => `Your first ${artist ? artist + ' ' : ''}concert. A night to remember.`;
++export const inDays = (offset: number) => (offset === 1 ? 'Tomorrow' : `In ${offset} days`);
++export const cardTitle = (years: number, offset: number) => `${yearsText(years)} ago${offset === 0 ? ' today' : ''}.`;
+diff --git a/src/concerts/anniversary/lazy.tsx b/src/concerts/anniversary/lazy.tsx
+new file mode 100644
+index 0000000..06d3ac9
+--- /dev/null
++++ b/src/concerts/anniversary/lazy.tsx
+@@ -0,0 +1,10 @@
++import { Suspense, lazy } from 'react';
++import { ANNIVERSARIES } from '../../config';
++import type { Diary, Show } from '../domain';
++
++// Flag off (the default): nothing here is rendered and the anniversary code is never downloaded.
++const A = ANNIVERSARIES ? lazy(() => import('./Anniversaries').then((m) => ({ default: m.Anniversaries }))) : null;
++const O = ANNIVERSARIES ? lazy(() => import('./OnThisDay').then((m) => ({ default: m.OnThisDay }))) : null;
++export const AnniversariesSlot = ({ actor, diary, group, page, version }: { actor: string; diary: Diary; group: string; page: number; version: number }) =>
++  A ? <Suspense fallback={null}><A actor={actor} diary={diary} group={group} page={page} version={version} /></Suspense> : null;
++export const OnThisDaySlot = ({ rows }: { rows: Show[] }) => (O ? <Suspense fallback={null}><O rows={rows} /></Suspense> : null);
+diff --git a/src/concerts/anniversary/logic.ts b/src/concerts/anniversary/logic.ts
+new file mode 100644
+index 0000000..8293d85
+--- /dev/null
++++ b/src/concerts/anniversary/logic.ts
+@@ -0,0 +1,74 @@
++// Pure anniversary maths. No React, no network, no artist names, no clock: callers pass "today".
++// A concert date is a CALENDAR date in the venue's own place ("1998-01-28"). It is never turned into an instant:
++// parsing it with Date would shift it by the viewer's UTC offset. Everything here uses whole-day numbers instead.
++
++export interface Civil { y: number; m: number; d: number }
++export interface Dated { id: string; date: string; time?: string | null }
++
++const ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
++const isLeap = (y: number) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
++const monthDays = (y: number, m: number) => [31, isLeap(y) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1];
++
++/** Days since 1970-01-01 for a civil date (proleptic Gregorian, no time zones, no DST). */
++export function dayNumber({ y, m, d }: Civil): number {
++  const yy = m <= 2 ? y - 1 : y, era = Math.floor(yy / 400), yoe = yy - era * 400;
++  const doy = Math.floor((153 * (m + (m > 2 ? -3 : 9)) + 2) / 5) + d - 1;
++  return era * 146097 + yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy - 719468;
++}
++export function parseCivil(value: string): Civil | null {
++  const t = ISO.exec(value);
++  if (!t) return null;
++  const c = { y: +t[1], m: +t[2], d: +t[3] };
++  return c.m >= 1 && c.m <= 12 && c.d >= 1 && c.d <= monthDays(c.y, c.m) ? c : null;
++}
++/** The viewer's own calendar day (device clock and time zone). */
++export const todayCivil = (now: Date = new Date()): Civil => ({ y: now.getFullYear(), m: now.getMonth() + 1, d: now.getDate() });
++/** Where a concert's anniversary falls in a given year. 29 February is marked on 28 February in common years. */
++export function anniversaryIn(c: Civil, year: number): Civil {
++  return c.m === 2 && c.d === 29 && !isLeap(year) ? { y: year, m: 2, d: 28 } : { y: year, m: c.m, d: c.d };
++}
++
++export interface Hit<T> { item: T; years: number; on: Civil; offset: number; first: boolean }
++export interface Options { recentDays?: number; upcomingDays?: number; firstId?: string | null }
++
++/**
++ * recent: anniversaries from `recentDays` ago up to today (default 3); upcoming: tomorrow up to `upcomingDays` ahead (default 30).
++ * `firstId` is the show the PERSON chose as their first concert. Nothing is guessed from the list: a diary can be partial,
++ * and only its owner knows which night was the first.
++ */
++export function findAnniversaries<T>(items: T[], pick: (t: T) => Dated, today: Civil, o: Options = {}) {
++  const recentDays = o.recentDays ?? 3, upcomingDays = o.upcomingDays ?? 30, t0 = dayNumber(today);
++  const rows = items.flatMap((item) => {
++    const p = pick(item), c = parseCivil(p.date);
++    return c && dayNumber(c) <= t0 ? [{ item, p, c }] : [];     // a concert that has not happened has no anniversary
++  });
++  const firstId = o.firstId ?? null;
++  const recent: Hit<T>[] = [], upcoming: Hit<T>[] = [];
++  for (const { item, p, c } of rows) {
++    for (const year of [today.y - 1, today.y, today.y + 1]) {   // covers the December/January turn in both directions
++      const years = year - c.y;
++      if (years < 1) continue;
++      const on = anniversaryIn(c, year), offset = dayNumber(on) - t0;
++      const hit = { item, years, on, offset, first: p.id === firstId };
++      if (offset <= 0 && offset >= -recentDays) recent.push(hit);
++      else if (offset > 0 && offset <= upcomingDays) upcoming.push(hit);
++    }
++  }
++  const id = (h: Hit<T>) => pick(h.item).id;
++  const order = (a: Hit<T>, b: Hit<T>) => Number(b.first) - Number(a.first) || b.years - a.years || id(a).localeCompare(id(b));
++  recent.sort((a, b) => b.offset - a.offset || order(a, b));    // today first, then yesterday...
++  upcoming.sort((a, b) => a.offset - b.offset || order(a, b));
++  return { recent, upcoming };
++}
++
++/** Shows (any list) whose day and month match today's, from earlier years. Newest first. */
++export function onThisDay<T>(items: T[], pick: (t: T) => Dated, today: Civil): { item: T; years: number }[] {
++  const out: { item: T; years: number; id: string }[] = [];
++  for (const item of items) {
++    const p = pick(item), c = parseCivil(p.date);
++    if (!c || c.y >= today.y) continue;
++    const on = anniversaryIn(c, today.y);
++    if (on.m === today.m && on.d === today.d) out.push({ item, years: today.y - c.y, id: p.id });
++  }
++  return out.sort((a, b) => a.years - b.years || a.id.localeCompare(b.id)).map(({ item, years }) => ({ item, years }));
++}
+diff --git a/src/concerts/anniversary/useAttended.ts b/src/concerts/anniversary/useAttended.ts
+new file mode 100644
+index 0000000..45b18ca
+--- /dev/null
++++ b/src/concerts/anniversary/useAttended.ts
+@@ -0,0 +1,33 @@
++import { useEffect, useState } from 'react';
++import { owner } from '../api';
++import type { Diary, Own } from '../domain';
++
++// My Shows reads 25 shows at a time, but an anniversary (above all "your first concert") needs the whole attended history.
++// This reads the remaining pages through the SAME existing RPC (concert_owner), once, in memory only: nothing is
++// stored on the device and nothing new exists on the server. People with up to 25 shows cost no extra request at all
++// when My Shows is already on the Attended tab; otherwise one. Each further 25 shows is one more read.
++const PAGE = 25, MAX_PAGES = 40;      // 1,000 shows; beyond that the list is flagged incomplete and "first concert" is withheld
++export interface Attended { rows: Own[]; complete: boolean }
++let memo: (Attended & { key: string }) | null = null;
++
++export function useAttended(actor: string, diary: Diary, group: string, page: number, version: number): Attended | null {
++  const key = [actor, version, diary.total].join(':');
++  const [state, set] = useState<Attended | null>(() => (memo?.key === key ? memo : null));
++  useEffect(() => {
++    if (memo?.key === key) { set(memo); return; }
++    const stop = new AbortController();
++    (async () => {
++      const first = group === 'attended' && page === 0 ? diary : await owner(actor, null, 'attended', 0, stop.signal);
++      const wanted = Math.ceil(first.groupCount / PAGE), pages = Math.min(MAX_PAGES, wanted);
++      let rows = [...first.items];
++      for (let p = 1; p < pages && !stop.signal.aborted; p++) rows = rows.concat((await owner(actor, null, 'attended', p, stop.signal)).items);
++      if (stop.signal.aborted) return;
++      const seen = new Set<string>();
++      const clean = rows.filter((r) => r.intent === 'attended' && !seen.has(r.show.publicId) && seen.add(r.show.publicId));
++      memo = { key, rows: clean, complete: wanted <= MAX_PAGES };
++      set(memo);
++    })().catch(() => { /* decoration only: if it cannot load, the section simply stays hidden */ });
++    return () => stop.abort();
++  }, [key]);
++  return state;
++}
+diff --git a/src/concerts/main.tsx b/src/concerts/main.tsx
+index 5e13792..4424a8a 100644
+--- a/src/concerts/main.tsx
++++ b/src/concerts/main.tsx
+@@ -17,6 +17,7 @@ import { ReportLink } from '../report/ReportLink';
+ import { watchErrors } from '../lib/errors';
+ watchErrors();
+ import { useLoad } from './useLoad';
++import { AnniversariesSlot } from './anniversary/lazy';
+ import { startAnalytics, track } from '../lib/analytics';
+ import { VenuePage } from './VenuePage';
+ import { ShowTicket, ShowDetails } from './ShowTicket';
+@@ -432,7 +433,7 @@ function Workspace({ actor, restoring, guest }: { actor: string | null; restorin
+             <Notice error={personal.error} retry={personal.retry} />
+           ) : (<>
+             {FAN_IDENTITY && <LinkLightsCard actor={actor} hasProfile={!!profile} onOpenAccount={()=>setAccountOpen(true)}/>}
+-            <MyShows diary={d} group={group} page={page} busy={busy} expanded={expanded} setExpanded={setExpanded}
++            <MyShows extra={<AnniversariesSlot actor={actor} diary={d} group={group} page={page} version={version} />} diary={d} group={group} page={page} busy={busy} expanded={expanded} setExpanded={setExpanded}
+               onGroup={next=>{if(next===group)return;setGroup(next);setPage(restorePage(readNavigationState('my-page:' + actor + ':' + next, 0)));setExpanded('');}}
+               onPage={next=>{setPage(next);setExpanded('');}}
+               renderTools={tools} accountOpen={accountOpen} onAccountOpen={setAccountOpen} account={<>
+diff --git a/src/config.ts b/src/config.ts
+index 4dd3ab2..cba374e 100644
+--- a/src/config.ts
++++ b/src/config.ts
+@@ -6,6 +6,8 @@ export const DIARY = env.VITE_CONCERTS_DIARY === 'on';
+ export const FAN_IDENTITY = DIARY && env.VITE_FAN_IDENTITY === 'on';
+ // Sign-in methods (each needs its own Supabase setting, see docs/AUTH-METHODS.md). Google and password are opt-in;
+ // the email link stays on unless VITE_AUTH_MAGIC_LINK=off (turn it off while the email provider is not ready).
++// Concert anniversaries and On This Day. Off unless VITE_CONCERT_ANNIVERSARIES=on (needs the diary).
++export const ANNIVERSARIES = DIARY && env.VITE_CONCERT_ANNIVERSARIES === 'on';
+ export const AUTH_GOOGLE = FAN_IDENTITY && env.VITE_AUTH_GOOGLE === 'on';
+ export const AUTH_PASSWORD = FAN_IDENTITY && env.VITE_AUTH_PASSWORD === 'on';
+ export const AUTH_MAGIC_LINK = !FAN_IDENTITY || env.VITE_AUTH_MAGIC_LINK !== 'off';
+diff --git a/src/report/ReportIssue.tsx b/src/report/ReportIssue.tsx
+index e7e330e..c4bb20a 100644
+--- a/src/report/ReportIssue.tsx
++++ b/src/report/ReportIssue.tsx
+@@ -63,7 +63,7 @@ export default function ReportIssue({ preset, onClose, getToken }: { preset?: Pr
+     const r = await sendReport(body, token);
+     if (r.ok) return setState({ done: r.reference, noFile: f.has('screenshot') && !r.attached });
+     bot.current?.reset();
+-    setState({ error: ERR[r.error] ?? 'Something went wrong on our side and your report was not sent. Please try again in a moment — your text is still here.' });
++    setState({ error: ERR[(r as { error: string }).error] ?? 'Something went wrong on our side and your report was not sent. Please try again in a moment — your text is still here.' });
+   }
+ 
+   const title = preset?.entity === 'catalogue' ? 'Report a missing concert' : preset?.entity ? `Report a problem${preset.name ? ' · ' + preset.name : ''}` : 'Report an issue';
+diff --git a/tests/concerts/anniversary.test.ts b/tests/concerts/anniversary.test.ts
+new file mode 100644
+index 0000000..f12051c
+--- /dev/null
++++ b/tests/concerts/anniversary.test.ts
+@@ -0,0 +1,121 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { dayNumber, parseCivil, todayCivil, findAnniversaries, onThisDay, anniversaryIn, type Civil } from '../../src/concerts/anniversary/logic';
++import { headline, cardTitle, longDate, yearsText, firstLine } from '../../src/concerts/anniversary/copy';
++
++// No test reads the real clock: every "today" is built here.
++const day = (s: string) => parseCivil(s)!;
++const show = (id: string, date: string, time?: string) => ({ id, date, time });
++const pick = (s: { id: string; date: string; time?: string }) => s;
++const find = (list: any[], today: string, o = {}) => findAnniversaries(list, pick, day(today), o);
++const ids = (h: { item: { id: string } }[]) => h.map((x) => x.item.id);
++
++test('day numbers and parsing: calendar dates, never instants', () => {
++  assert.equal(dayNumber(day('1970-01-01')), 0);
++  assert.equal(dayNumber(day('2000-03-01')) - dayNumber(day('2000-02-28')), 2);       // leap year
++  assert.equal(dayNumber(day('2100-03-01')) - dayNumber(day('2100-02-28')), 1);       // 2100 is not a leap year
++  for (const bad of ['1998-02-30', '1998-13-01', '1998-1-1', '', '1998-01-28T00:00:00Z', 'x']) assert.equal(parseCivil(bad), null);
++  assert.deepEqual(parseCivil('1998-01-28'), { y: 1998, m: 1, d: 28 });
++});
++test('todayCivil uses the device calendar day, whatever the UTC date is', () => {
++  const late = new Date(2027, 0, 28, 23, 59, 30);             // local 23:59 on 28 Jan, built from local parts
++  assert.deepEqual(todayCivil(late), { y: 2027, m: 1, d: 28 });
++  const early = new Date(2027, 0, 29, 0, 0, 1);
++  assert.deepEqual(todayCivil(early), { y: 2027, m: 1, d: 29 });
++});
++test('the worked example: 29 years ago today, first concert', () => {
++  const r = find([show('van', '1998-01-28')], '2027-01-28', { firstId: 'van' });
++  assert.equal(r.recent.length, 1);
++  const h = r.recent[0];
++  assert.deepEqual([h.years, h.offset, h.first], [29, 0, true]);
++  assert.equal(headline(h.years, h.offset, h.on), '29 years ago today, you were there.');
++  assert.equal(cardTitle(h.years, h.offset), '29 years ago today.');
++  assert.equal(longDate('1998-01-28'), 'January 28, 1998');
++});
++test('recent window is exactly three days; upcoming is the next thirty', () => {
++  const l = [show('a', '2000-06-10')];
++  for (const [today, bucket, n] of [['2027-06-10', 'recent', 0], ['2027-06-13', 'recent', -3], ['2027-06-14', 'none', 0], ['2027-05-11', 'upcoming', 30], ['2027-05-10', 'none', 0], ['2027-06-09', 'upcoming', 1]] as const) {
++    const r = find(l, today);
++    const hits = bucket === 'none' ? [...r.recent, ...r.upcoming] : r[bucket];
++    assert.equal(hits.length, bucket === 'none' ? 0 : 1, today);
++    if (bucket !== 'none') assert.equal(hits[0].offset, n, today);
++  }
++});
++test('December to January: both directions', () => {
++  const a = find([show('nye', '1999-12-31')], '2027-01-02');          // anniversary was 2 days ago, in the previous year
++  assert.deepEqual([a.recent[0].years, a.recent[0].offset], [27, -2]);
++  const b = find([show('ny', '2000-01-02')], '2026-12-31');           // anniversary is in 2 days, in the next year
++  assert.deepEqual([b.upcoming[0].years, b.upcoming[0].offset], [27, 2]);
++});
++test('29 February is marked on 28 February in common years and on the 29th in leap years', () => {
++  assert.deepEqual(anniversaryIn(day('2000-02-29'), 2027), { y: 2027, m: 2, d: 28 });
++  assert.deepEqual(anniversaryIn(day('2000-02-29'), 2028), { y: 2028, m: 2, d: 29 });
++  assert.equal(find([show('leap', '2000-02-29')], '2027-02-28').recent[0].offset, 0);
++  assert.equal(find([show('leap', '2000-02-29')], '2028-02-29').recent[0].years, 28);
++  assert.equal(find([show('leap', '2000-02-29')], '2028-02-28').upcoming[0].offset, 1);
++});
++test('same-year and future concerts have no anniversary', () => {
++  assert.equal(find([show('now', '2027-01-20')], '2027-01-28').recent.length, 0);          // 0 years
++  assert.equal(find([show('later', '2027-02-10')], '2027-02-01', { firstId: 'x' }).upcoming.length, 0);
++  assert.equal(find([show('next-year', '2028-01-28')], '2027-01-28').recent.length, 0);
++  assert.equal(find([show('bad', '1998-02-31')], '2027-02-28').recent.length, 0);           // invalid dates are ignored
++});
++test('several on one day: first concert leads, then older, then id; consecutive nights stay separate', () => {
++  const l = [show('c', '2010-07-04'), show('a', '2001-07-04'), show('first', '1998-07-04'), show('night2', '2010-07-05')];
++  const r = find(l, '2027-07-04', { firstId: 'first' });
++  assert.deepEqual(ids(r.recent), ['first', 'a', 'c']);
++  assert.deepEqual(ids(r.upcoming), ['night2']);
++  const same = find([show('y', '2005-03-03'), show('x', '2005-03-03')], '2027-03-03');
++  assert.deepEqual(ids(same.recent), ['x', 'y']);
++});
++test('first concert: only the one the person chose; nothing is guessed; a choice that is not in the list marks nobody', () => {
++  const l = [show('b', '2005-05-05'), show('c', '2011-05-05'), show('older', '1999-05-05')];
++  assert.equal(find(l, '2027-05-05').recent.some((h) => h.first), false);                         // no choice: nobody is "first"
++  assert.deepEqual(ids(find(l, '2027-05-05', { firstId: 'b' }).recent.filter((h) => h.first)), ['b']);
++  assert.deepEqual(ids(find(l, '2027-05-05', { firstId: 'c' }).recent.filter((h) => h.first)), ['c']);   // may be a later show than others
++  assert.equal(find(l, '2027-05-05', { firstId: 'gone' }).recent.some((h) => h.first), false);     // removed show: no sticker
++  assert.equal(find(l, '2027-05-05', { firstId: null }).recent.some((h) => h.first), false);
++  assert.equal(ids(find(l, '2027-05-05', { firstId: 'c' }).recent)[0], 'c');                       // the chosen one leads
++});
++test('no history, one show, and hundreds of shows', () => {
++  assert.deepEqual(find([], '2027-01-01', { firstId: 'x' }), { recent: [], upcoming: [] });
++  assert.equal(find([show('only', '2015-09-09')], '2027-09-09', { firstId: 'only' }).recent[0].first, true);
++  const many = Array.from({ length: 600 }, (_, i) => show('s' + String(i).padStart(3, '0'), `${1998 + (i % 29)}-${String(1 + (i % 12)).padStart(2, '0')}-${String(1 + (i % 28)).padStart(2, '0')}`));
++  const t0 = Date.now(), r = find(many, '2027-06-15', { firstId: 'x' });
++  assert(Date.now() - t0 < 200);
++  assert.equal(r.recent.filter((h) => h.first).length <= 1, true);
++});
++test('the result does not depend on the machine time zone', () => {
++  // Same inputs, same answer: nothing in the module reads TZ or the clock.
++  const a = JSON.stringify(find([show('x', '1998-01-28')], '2027-01-28', { firstId: 'x' }));
++  const prev = process.env.TZ;
++  try { process.env.TZ = 'Pacific/Kiritimati'; assert.equal(JSON.stringify(find([show('x', '1998-01-28')], '2027-01-28', { firstId: 'x' })), a); process.env.TZ = 'Pacific/Pago_Pago'; assert.equal(JSON.stringify(find([show('x', '1998-01-28')], '2027-01-28', { firstId: 'x' })), a); }
++  finally { if (prev === undefined) delete process.env.TZ; else process.env.TZ = prev; }
++});
++test('On This Day: same day and month, earlier years, newest first, 29 Feb handled, no future', () => {
++  const rows = [show('old', '1998-01-28'), show('new', '2015-01-28'), show('other', '2015-01-29'), show('thisyear', '2027-01-28'), show('future', '2030-01-28')];
++  assert.deepEqual(onThisDay(rows, pick, day('2027-01-28')).map((x) => [x.item.id, x.years]), [['new', 12], ['old', 29]]);
++  assert.deepEqual(onThisDay([show('leap', '2000-02-29')], pick, day('2027-02-28')).map((x) => x.years), [27]);
++  assert.deepEqual(onThisDay([show('leap', '2000-02-29')], pick, day('2027-03-01')), []);
++  assert.deepEqual(onThisDay([], pick, day('2027-01-28')), []);
++});
++test('copy: singular and non-today wording', () => {
++  assert.equal(yearsText(1), '1 year');
++  assert.equal(headline(1, -2, day('2027-01-26')), '1 year ago on Jan 26, you were there.');
++  assert.equal(cardTitle(3, -1), '3 years ago.');
++});
++import { buildSpec, SIZES } from '../../src/concerts/anniversary/card';
++const hit = { years: 29, offset: 0, first: true, show: { publicId: 'van', venue: 'The Vanderbilt', city: 'Plainview', country: 'US', localDate: '1998-01-28', tour: "Backstreet's Back Tour" } };
++test('card spec: the worked example, and the name only with permission and approval', () => {
++  const s = buildSpec(hit, { name: 'Silvia', approved: true }, false);
++  assert.deepEqual([s.title, s.venue, s.place, s.date, s.tour, s.name, s.first], ['29 years ago today.', 'The Vanderbilt', 'Plainview, United States', 'January 28, 1998', "Backstreet's Back Tour", null, true]);
++  assert.equal(buildSpec(hit, { name: 'Silvia', approved: true }, true).name, 'Silvia');
++  assert.equal(buildSpec(hit, { name: 'Silvia', approved: false }, true).name, null);   // not approved: never printed
++  assert.equal(buildSpec(hit, null, true).name, null);
++  assert.equal(buildSpec(hit, { name: '  ', approved: true }, true).name, null);
++  assert.deepEqual(SIZES, { post: [1080, 1350], story: [1080, 1920] });
++});
++test('first-concert line works with and without an artist', () => {
++  assert.equal(firstLine('Backstreet Boys'), 'Your first Backstreet Boys concert. A night to remember.');
++  assert.equal(firstLine(undefined), 'Your first concert. A night to remember.');
++});
