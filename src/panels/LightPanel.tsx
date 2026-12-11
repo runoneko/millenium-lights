@@ -8,6 +8,7 @@ import { toast } from '../lib/toast';
 import { dateStr, fmt } from '../lib/util';
 import { milestoneFor, ordinal } from '../lib/milestones';
 import { FAN_IDENTITY } from '../config';
+import { linkedHint } from '../lib/fanPublic';
 import { fanPath, profileForLight } from '../lib/fanPublic';
 import { useWrapped } from '../lib/design';
 
@@ -20,6 +21,8 @@ export function LightPanel({ light, mine }: { light: LightPoint; mine?: boolean 
   const [attempt, setAttempt] = useState(0);
   const [reported, setReported] = useState<0 | 1 | 2>(0);
   const [fan, setFan] = useState<{light:string;profile:string}|null>(null);
+  const [linkedHere, setLinkedHere] = useState(false);   // set after mount from a local hint, so the pre-rendered HTML hydrates cleanly
+  useEffect(()=>{ setLinkedHere(FAN_IDENTITY && !!d && typeof d==='object' && linkedHint(d.id)); },[d]);
   useEffect(()=>{
     if(!FAN_IDENTITY || !d || typeof d!=='object' || d.status!=='published') return;
     const c=new AbortController();
@@ -93,7 +96,7 @@ export function LightPanel({ light, mine }: { light: LightPoint; mine?: boolean 
           </button>
         ) : null}
         {FAN_IDENTITY && fan?.light===d.id && <a className="fan-light-link" href={fanPath(fan.profile)}>View fan profile <span aria-hidden="true">↗</span></a>}
-        {FAN_IDENTITY && canEdit && <a className="fan-light-link fan-light-private" href="/i-was-there?tab=my-shows&account=1">{fan?.light===d.id?'My concert diary':'Add my concerts to this light'} <span aria-hidden="true">↗</span></a>}
+        {FAN_IDENTITY && canEdit && <a className="fan-light-link fan-light-private" href="/i-was-there?tab=my-shows&account=1">{fan?.light===d.id||linkedHere?'My concert diary':'Add my concerts to this light'} <span aria-hidden="true">↗</span></a>}
         {canEdit && <button className="link" onClick={() => open({ kind: 'find', manage: true })}>Manage my lightsticks</button>}
         {canEdit ? <Sparks id={d.id} onShare={() => open({ kind: 'share', light: d })} /> : null}
         <div className="acts">
