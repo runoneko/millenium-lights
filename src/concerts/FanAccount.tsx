@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AUTH_GOOGLE, AUTH_MAGIC_LINK, AUTH_PASSWORD } from '../config';
 import { sessionClient } from './api';
 import { authFlowOwner, assertEmailFlowOwner, beginEmailFlow, clearEmailFlow, identityChange, identityStatus, withBrowserAuthLock } from './identity';
-import { fanId, fanPath } from '../lib/fanPublic';
+import { fanId, fanPath, saveLinkedHint } from '../lib/fanPublic';
 import { mine, store, isDetail } from '../lib/store';
 import { useLoad } from './useLoad';
 import { Notice } from './Views';
@@ -69,6 +69,7 @@ export function LinkLightsCard({actor,hasProfile,onOpenAccount}:{actor:string;ha
   const owned=useLoad('fan-card:'+actor+':'+version,s=>identityStatus(actor,s));
   useEffect(()=>{setIds(mine.all().filter(x=>x.token).slice(-20).map(x=>x.id));},[]);
   const state=owned.value;
+  useEffect(()=>{if(state?.lights) saveLinkedHint(state.lights.map(x=>x.id));},[state]);
   if(!hasProfile||!state||!state.ready) return null;
   const free=ids.filter(id=>!state.lights.some(x=>x.id===id));
   if(!free.length) return null;
@@ -92,6 +93,7 @@ export function FanSettings({actor,guest,hasProfile,onName,shows}:{actor:string;
   const lock=useRef(false);
   const owned=useLoad('fan:'+actor+':'+version,s=>identityStatus(actor,s));
   const state=owned.value;
+  useEffect(()=>{if(state?.lights) saveLinkedHint(state.lights.map(x=>x.id));},[state]);
   useEffect(()=>{
     let live=true;
     const keys=mine.all().filter(x=>x.token).slice(-20);

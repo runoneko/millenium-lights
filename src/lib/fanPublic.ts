@@ -21,3 +21,13 @@ export async function profileForLight(id: string, signal?: AbortSignal) {
   const result = await fanPublicRpc<string | null>('concert_light_profile', { p_light: id }, signal);
   return typeof result === 'string' && fanId.test(result) ? result : null;
 }
+
+// The map has no session SDK, so it cannot ask which lights are linked to the signed-in diary. The diary page records
+// the linked light ids here whenever it loads them, and the map only reads that hint to word its link. It grants nothing.
+const linkedKey = 'ml_linked_lights';
+export function linkedHint(id: string): boolean {
+  try { const a = JSON.parse(localStorage.getItem(linkedKey) || '[]'); return Array.isArray(a) && a.includes(id); } catch { return false; }
+}
+export function saveLinkedHint(ids: string[]) {
+  try { localStorage.setItem(linkedKey, JSON.stringify(ids.filter((x) => typeof x === 'string').slice(0, 50))); } catch { /* storage unavailable */ }
+}
