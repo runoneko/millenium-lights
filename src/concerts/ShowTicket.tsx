@@ -63,7 +63,7 @@ export function ShowTicket({ show, origin, savedIntent, favorite, children }: {
       {children && <div className="ticket-action">{children}</div>}
     </div>
     <div className="ticket-bars" aria-hidden="true"/>
-    <p className="ticket-disclaimer">Millennium Lights · Fan diary · Not valid for admission</p>
+    <p className="ticket-disclaimer">Fan diary. Not valid for admission</p>
   </article>;
 }
 
