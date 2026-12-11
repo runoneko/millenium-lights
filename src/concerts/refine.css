@@ -324,3 +324,6 @@ body:has(#diary) { background: var(--concert-space, #0b0e1c); transition: backgr
 #diary .fan-switch { display: grid; gap: 10px; }
 #diary .fan-switch p { margin: 0 0 2px; }
 #diary .fan-switch button { width: 100%; min-height: 44px; margin: 0; padding: 0 16px; text-align: center; justify-content: center; border-radius: 22px; }
+
+#diary .fan-public .fan-profile-actions a.fan-action { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:0 20px; border:1px solid var(--line); background:rgba(11,14,28,.4); color:var(--ink); border-radius:999px; text-decoration:none; font-weight:400; }
+#diary .fan-public .fan-profile-actions a.fan-action:hover { border-color:rgba(146,169,207,.5); background:rgba(146,169,207,.09); }
