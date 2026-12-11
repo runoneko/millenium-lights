@@ -1,6 +1,6 @@
 import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { change, configured, detail, owner, sessionClient, type Change } from './api';
+import { change, configured, detail, owner, sessionClient, sessionToken, type Change } from './api';
 import {
   HUB,
   readPending,
@@ -13,7 +13,9 @@ import {
 import { Manage, Notice, PublicList, Tabs, BackLink } from './Views';
 import { Browse } from './Browse';
 import { SignIn } from './Auth';
-import { Suggestion } from './Suggestion';
+import { ReportLink } from '../report/ReportLink';
+import { watchErrors } from '../lib/errors';
+watchErrors();
 import { useLoad } from './useLoad';
 import { startAnalytics, track } from '../lib/analytics';
 import { VenuePage } from './VenuePage';
@@ -157,7 +159,7 @@ function Layout({emailMessage = ''}: {emailMessage?:string}) {
             Anonymous lightsticks have their own separate removal keys.
           </p>
         </details>
-        <p className="footer-legal"><a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Use</a></p>
+        <p className="footer-legal"><a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Use</a> · <ReportLink className="report-inline" getToken={sessionToken} /></p>
         <a className="footer-back" href="/">Back to Millennium Lights</a>
       </footer>
     </>
@@ -414,7 +416,7 @@ function Workspace({ actor, restoring, guest }: { actor: string | null; restorin
               )}
             </div>
             <ShowDetails show={show.value}/>
-            <div className="concert-correction"><Suggestion show={show.value} /></div>
+            <div className="concert-correction"><ReportLink preset={{ entity: 'concert', id: show.value.publicId, name: show.value.venue }} label="Suggest a correction or report a problem" getToken={sessionToken} /></div>
           </div>
         )
       ) : tab === 'my-shows' ? (

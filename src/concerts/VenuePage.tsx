@@ -32,6 +32,8 @@ function ShowGroup({ title, shows, empty }: { title: string; shows: Performance[
   </section>;
 }
 
+import { ReportLink } from '../report/ReportLink';
+import { sessionToken } from './api';
 const VenueMap = lazy(() => import('./VenueMap'));
 const flag = (cc: string) => /^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc].map(c => 127397 + c.charCodeAt(0))) : '';
 const yearsOf = (shows: Performance[]) => [...new Set(shows.map(s => s.localDate.slice(0, 4)))].sort();
@@ -78,6 +80,7 @@ export function VenuePage({ venue }: { venue: VenueIdentity }) {
         : 'Backstreet Boys concert history'}</p>
       <Locator venue={venue}/>
     </header>
+    <div className="venue-report"><ReportLink preset={{ entity: 'venue', id: `${venue.name} · ${venue.city} · ${venue.country}`, name: venue.name }} label="Suggest a correction or report a problem" getToken={sessionToken} /></div>
     {!result.value ? <Notice error={result.error} retry={result.retry}/> : !result.value.length ? <p>No documented shows found for this venue.</p> : <>
       <dl className="venue-page-stats">
         <div><dd>{historical.length}</dd><dt>Past {historical.length === 1 ? 'show' : 'shows'}</dt></div>

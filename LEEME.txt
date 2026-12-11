@@ -1,0 +1,31 @@
+PARCHE UNICO (11 dic). Copia estas carpetas sobre tu proyecto, sustituyendo los archivos.
+
+CODIGO (se despliega con git push / Vercel):
+  src/concerts/ShowTicket.tsx, refine.css, LegalText.tsx (nuevo), ConcertHeader.tsx, main.tsx, Auth.tsx, FanAccount.tsx, FanProfile.tsx, Journey.ts
+  src/concerts/VenuePage.tsx, VenueMap.tsx (nuevo)
+  src/panels/LightPanel.tsx
+  src/lib/fanPublic.ts
+  scripts/concerts.ts
+
+BASE DE DATOS (lo ejecutas tu, en el SQL Editor, de una vez):
+  supabase/migrations/2026-12-11_auto_approve.sql   (nombres y recuerdos sin revision manual)
+  supabase/rollback/2026-12-11_auto_approve_rollback.sql   (solo si quieres deshacerlo)
+
+Que incluye: resumen de "Your story" (sin "years of nights") (MyShows.tsx), mapa real en la pagina de cada venue (VenuePage.tsx, VenueMap.tsx), botones de cuenta y correo, pie sin aviso repetido, titulo "Mexico City: Your ticket to the Millennium",
+enlace "My concert diary" coherente con "Linked", perfil con "My profile" + "Share" (titulo My BSB Journey),
+Share: perfil ajeno solo texto y enlace, perfil propio con la imagen estatica del sitio (nada se genera), y aprobacion automatica.
+
+AÑADIDO (12 dic): paginas /privacy y /terms (public/privacy.html, public/terms.html, estaticas, indexables),
+enlaces en About, pie de I Was There y guia de conciertos, sitemap con las dos URLs, y datos estructurados
+MusicEvent (59 fechas futuras) en /concerts-and-events. No hay SQL nuevo.
+Privacidad y terminos tambien dentro del About de I Was There (desplegables), sin nombre de empresa.
+SEO (12 dic): 10 paginas de ciudad /concerts-and-events/<ciudad> (scripts/cityPages.ts nuevo, concerts.ts, prerender.tsx) y 10 URLs nuevas en public/sitemap.xml.
+SEO I Was There: i-was-there.html (raiz del proyecto) ahora indexable con texto propio; perfiles y pestañas quedan noindex. Sitemap con 17 URLs.
+Venue: tours pinchables (Browse.tsx ?tour=), direccion en vez de coordenadas, mapa mas alejado, sin boton (i) de atribucion.
+
+REPORT AN ISSUE (12 dic) — ver docs/REPORTS.md
+  1) SQL: supabase/migrations/2026-12-12_issue_reports.sql (despues de 2026-12-11_auto_approve.sql)
+  2) Edge Function nueva: supabase/functions/report  ->  supabase functions deploy report --no-verify-jwt
+  3) Secretos: reutiliza los de contact. Telegram opcional (TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID).
+  4) BORRAR del proyecto: src/concerts/Suggestion.tsx (sustituido por el nuevo formulario).
+P0 fix sugerencias (12 dic): fecha/Date unknown excluyentes, ISO, mensajes claros, logs estructurados. Comprobar tras desplegar con el curl de docs/REPORTS.md.

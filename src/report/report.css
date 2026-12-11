@@ -1,0 +1,25 @@
+/* Issue report dialog: rendered on <body>, so it looks the same on the map and in I Was There. */
+.rpt{width:min(520px,calc(100vw - 24px));max-height:min(88vh,760px);padding:0;border:1px solid rgba(146,169,207,.28);border-radius:22px;background:#0f172b;color:#F0F3FA;font:15px/1.5 Manrope,system-ui,sans-serif;box-shadow:0 24px 80px rgba(0,0,0,.55)}
+.rpt::backdrop{background:rgba(5,8,18,.66);backdrop-filter:blur(2px)}
+.rpt-head{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px 10px;background:#0f172b;z-index:1}
+.rpt-head h2{margin:0;font-size:18px;font-weight:500}
+.rpt-x{width:40px;height:40px;border-radius:50%;border:1px solid rgba(146,169,207,.28);background:transparent;color:inherit;font-size:22px;line-height:1;cursor:pointer}
+.rpt-body{display:grid;gap:12px;padding:4px 18px 20px}
+.rpt label{display:grid;gap:6px;font-size:13.5px;color:#b5c9e2}
+.rpt input,.rpt select,.rpt textarea{width:100%;box-sizing:border-box;min-height:44px;padding:10px 12px;border-radius:12px;border:1px solid rgba(146,169,207,.3);background:rgba(11,14,28,.6);color:#F0F3FA;font:inherit}
+.rpt textarea{resize:vertical;min-height:96px}
+.rpt input[type=file]{padding:9px 10px;font-size:13px}
+.rpt :focus-visible{outline:2px solid #62BCFF;outline-offset:2px}
+.rpt-diag{border:1px solid rgba(146,169,207,.22);border-radius:12px;padding:4px 12px;font-size:13px;color:#b5c9e2}
+.rpt-diag summary{cursor:pointer;padding:8px 0}
+.rpt-diag dl{margin:0 0 6px;display:grid;gap:4px}.rpt-diag dl div{display:grid;grid-template-columns:110px 1fr;gap:8px}
+.rpt-diag dt{color:#92A9CF}.rpt-diag dd{margin:0;overflow-wrap:anywhere;color:#F0F3FA}
+.rpt-diag p{margin:6px 0 8px}.rpt a{color:#9FD3FF}
+.rpt-hp{position:absolute!important;left:-9999px!important;width:1px!important;height:1px!important;opacity:0}
+.rpt-err{margin:0;padding:10px 12px;border-radius:12px;background:rgba(255,90,100,.1);border:1px solid rgba(255,90,100,.35);color:#ffd5d8}
+.rpt-ok{font-size:16px;color:#F0F3FA}.rpt-note{font-size:13.5px;color:#b5c9e2;margin:0}
+.rpt-primary{min-height:46px;border:0;border-radius:999px;background:#D5E3F8;color:#14223D;font:500 15px Manrope,system-ui,sans-serif;cursor:pointer}
+.rpt-primary:disabled{opacity:.55;cursor:default}
+@media (max-width:600px){.rpt{margin:auto 0 0;width:100vw;max-width:100vw;border-radius:22px 22px 0 0;max-height:90vh;padding-bottom:env(safe-area-inset-bottom)}}
+@media (prefers-reduced-motion:no-preference){.rpt[open]{animation:rpt-in .18s ease-out}@keyframes rpt-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}}
+.rpt-when{display:grid;gap:8px;margin:0;padding:0;border:0}.rpt .rpt-check{display:flex;align-items:center;gap:10px;color:#F0F3FA}.rpt .rpt-check input{width:20px;height:20px;min-height:0}.rpt input:disabled{opacity:.45}
