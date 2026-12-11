@@ -42,7 +42,6 @@ export function MyShows({ diary, group, page, busy, expanded, setExpanded, onGro
   const complete = group === 'attended' && items.length > 0 && groupCount === items.length;
   const att = items.map(i => i.show);
   const journey: [string | number, string][] | null = complete ? ([
-    [att[0].localDate.slice(0, 4) + (att.length > 1 ? '–' + att[att.length - 1].localDate.slice(0, 4) : ''), 'years of nights'],
     [new Set(att.map(s => s.country)).size, 'countries'], [new Set(att.map(s => s.city)).size, 'cities'], [new Set(att.map(s => s.tour).filter(Boolean)).size, 'tours'],
   ] as [string | number, string][]).filter(r => r[0] !== 0) : null;
   return <div className="my-diary">
