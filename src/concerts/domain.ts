@@ -46,6 +46,7 @@ export interface PublicEntry {
   entry: string;
   name: string;
   body?: string;
+  profile?: string;      // public fan id, present only when that fan chose to have a public profile
 }
 export interface Page<T> {
   items: T[];

@@ -37,3 +37,6 @@ Carga de conciertos (12 dic): el mapa reutiliza la carga compartida del catalogo
 Ticket (12 dic): "28 years ago" en una linea, sin ovalo, en movil (refine.css).
 Typecheck (12 dic): corregido un tipo en src/report/ReportIssue.tsx; sin efecto en ejecucion.
 Enlaces duplicados (12 dic): quitada la linea Privacy Policy · Terms of Use · Report an issue del pie de I Was There; solo quedan en el panel About. El boton Report an issue del About es ahora un boton centrado con icono de bug (main.tsx, ConcertHeader.tsx, ReportLink.tsx, Icons.tsx, refine.css).
+Show page (12 dic): nombres pinchables hacia el perfil publico, solo si la persona lo hizo publico (Views.tsx, domain.ts). Delete memory centrado, con hover rojo. Los botones Report son solo texto, sin circulo, alineados a la derecha (refine.css).
+  SQL OPCIONAL (lo ejecutas tu en el SQL Editor): supabase/migrations/2026-12-12_public_entries_profile.sql
+  Sin ese SQL todo funciona igual, pero los nombres no seran pinchables. Solo anade el id publico cuando el interruptor de identidad esta activo y la persona tiene perfil visible. Rollback: supabase/rollback/2026-12-12_public_entries_profile_rollback.sql

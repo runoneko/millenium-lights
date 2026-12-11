@@ -1,3 +1,4 @@
+import { fanId, fanPath } from '../lib/fanPublic';
 import { useEffect, useState } from 'react';
 import { dateText, type Show, type Own, type Intent, type PublicEntry } from './domain';
 import { search, years, entries } from './api';
@@ -213,10 +214,12 @@ export function PublicList({
           )}
           {result.value.items.map((item) => (
             <div className="diary-row" key={item.entry}>
-              <div>
-                <strong>{item.name}</strong>
+              <div className="entry">
+                <div className="entry-head">
+                  {item.profile && fanId.test(item.profile) ? <a className="entry-name" href={fanPath(item.profile)}><strong>{item.name}</strong></a> : <strong>{item.name}</strong>}
+                  <button type="button" className="report-text" onClick={() => report(item)}>Report {names ? 'name' : 'memory'}</button>
+                </div>
                 {item.body && <p>{item.body}</p>}
-                <button onClick={() => report(item)}>Report {names ? 'name' : 'memory'}</button>
               </div>
             </div>
           ))}
@@ -370,6 +373,8 @@ export function Manage({
                   <p>{memory.body}</p>
                 )}
                 <button
+                  type="button"
+                  className="memory-delete"
                   onClick={() => {
                     if (confirm('Delete this memory?'))
                       mutate({ p_op: 'delete-memory', p_id: id, p_revision: memory.revision });
