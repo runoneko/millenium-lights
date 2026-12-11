@@ -48,8 +48,8 @@ test('display names preserve accents, optional entered @ and emoji', () => {
 });
 test('guide parity, stable IDs and safe evidence', () => {
   const rows = schedule();
-  assert.equal(rows.length, 56);
-  assert.equal(new Set(rows.map((r) => r.publicId)).size, 56);
+  assert.equal(rows.length, 59);
+  assert.equal(new Set(rows.map((r) => r.publicId)).size, 59);
   for (const r of rows) validate(r);
   assert(!safeSource('javascript:alert(1)'));
   assert(!safeSource('https://x:y@example.invalid/'));

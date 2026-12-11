@@ -34,7 +34,7 @@ export function NewsPanel({ growth }: { growth?: NewsGrowth | null }) {
         <h3 className="news-updates-title">Project updates</h3>
         <ul className="news">
           <li>
-            <b>A Very Backstreet Christmas 🎄</b>
+            <b>Millennium (Christmas) Lights 🎄</b>
             {bagOpen ? (
               <>
                 <span>{ph.after ? 'Thank you for a wonderful Christmas. The wishes the BSB Army sent to the Boys stay here, in the Mailbag archive.' : 'The Christmas Mailbag is open! Read the wishes the BSB Army sent to the Boys.'}</span>
@@ -42,9 +42,20 @@ export function NewsPanel({ growth }: { growth?: NewsGrowth | null }) {
               </>
             ) : (
               <>
-                <span>{mailroom ? 'Santa’s Backstreet Mailroom is open. Write a Christmas wish for the Boys, and come back on December 25th to open the Christmas Mailbag.' : 'Santa’s Backstreet Mailroom opens on December 5th: write a Christmas wish for the Boys and read everyone’s wishes on December 25th.'}</span>
-                <span>There’s a surprise waiting for you on Christmas Day, but we’re keeping that under wraps for now. 🎁</span>
-                {mailroom ? <button className="link" onClick={go('christmas-mail', () => open({ kind: 'mail' }))}>Write a Christmas wish</button> : null}
+                {mailroom ? (
+                  <>
+                    <span>Share the light this holiday season! A Very Backstreet Christmas is now live!</span>
+                    <span>Visit the Backstreet Division at Santa’s North Pole HQ, write a Christmas wish for the Boys in Santa’s Backstreet Mailroom and come back on December 25th to open the Christmas Mailbag.</span>
+                    <span>Have you spotted Santa yet? 🎅🏻</span>
+                    <button className="link" onClick={go('christmas-northpole', () => open({ kind: 'northpole' }))}>Visit Santa’s North Pole HQ</button>
+                    <button className="link" onClick={go('christmas-mail', () => open({ kind: 'mail' }))}>Write a Christmas wish</button>
+                  </>
+                ) : (
+                  <>
+                    <span>Santa’s Backstreet Mailroom opens on December 5th: write a Christmas wish for the Boys and read everyone’s wishes on December 25th.</span>
+                    <span>There’s a surprise waiting for you on Christmas Day, but we’re keeping that under wraps for now. 🎁</span>
+                  </>
+                )}
               </>
             )}
           </li>
