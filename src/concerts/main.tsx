@@ -119,7 +119,7 @@ function Layout({emailMessage = ''}: {emailMessage?:string}) {
       <Tabs tab={id ? originSection(origin) : publicProfile ? '' : tab} isDetail={!!(id || venue)} />
       <div className={isAtlas ? 'world-stage' : 'world-sheet'}>
         {emailMessage && <p className="fan-auth-message" role="status">{emailMessage}</p>}
-        {publicProfile ? <FanProfile id={publicProfile}/> : isAtlas ? (
+        {publicProfile ? <FanProfile id={publicProfile} actor={actor}/> : isAtlas ? (
           <Suspense fallback={<p className="diary-loading atlas-loading" role="status">Loading concert map…</p>}><Atlas lighting={lighting} /></Suspense>
         ) : venue ? (
           <VenuePage venue={venue} />
