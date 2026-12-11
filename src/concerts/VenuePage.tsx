@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { dateText } from './domain';
 import { showLink } from './navigation';
 import { useLoad } from './useLoad';
@@ -32,6 +32,7 @@ function ShowGroup({ title, shows, empty }: { title: string; shows: Performance[
   </section>;
 }
 
+const VenueMap = lazy(() => import('./VenueMap'));
 const flag = (cc: string) => /^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc].map(c => 127397 + c.charCodeAt(0))) : '';
 const yearsOf = (shows: Performance[]) => [...new Set(shows.map(s => s.localDate.slice(0, 4)))].sort();
 
@@ -46,6 +47,7 @@ function Locator({ venue }: { venue: VenueIdentity }) {
       {[10,20,30,40].map(v => <path key={'h'+v} d={`M0 ${v}H100`}/>)}{[20,40,60,80].map(v => <path key={'v'+v} d={`M${v} 0V50`}/>)}
       <circle className="halo" cx={x} cy={y} r="5"/><circle cx={x} cy={y} r="1.2"/>
     </svg>
+    <Suspense fallback={null}><VenueMap lon={lon} lat={lat} label={`Map of ${venue.name}`} /></Suspense>
     <figcaption>
       <span>{lat.toFixed(3)}°, {lon.toFixed(3)}°</span>
       <span className="venue-links"><a href={osm} target="_blank" rel="noopener noreferrer">Open map</a>{safeSource(p.source) && <a href={p.source} target="_blank" rel="noopener noreferrer">Source</a>}</span>

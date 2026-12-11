@@ -327,3 +327,11 @@ body:has(#diary) { background: var(--concert-space, #0b0e1c); transition: backgr
 
 #diary .fan-public .fan-profile-actions a.fan-action { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:0 20px; border:1px solid var(--line); background:rgba(11,14,28,.4); color:var(--ink); border-radius:999px; text-decoration:none; font-weight:400; }
 #diary .fan-public .fan-profile-actions a.fan-action:hover { border-color:rgba(146,169,207,.5); background:rgba(146,169,207,.09); }
+
+#diary .venue-locator { position: relative; }
+#diary .venue-locator svg { height: 220px; }
+#diary .venue-map { position: absolute; top: 0; left: 0; right: 0; height: 220px; background: #0d1527; }
+#diary .venue-map .maplibregl-ctrl-attrib { font-size: 10px; background: rgba(11,14,28,.6); color: var(--ink2); }
+#diary .venue-map .maplibregl-ctrl-attrib a { color: var(--ink2); }
+#diary .venue-pin { width: 22px; height: 22px; display: grid; place-items: center; }
+#diary .venue-pin i { width: 12px; height: 12px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 5px rgba(98,188,255,.35), 0 0 16px 4px rgba(98,188,255,.8); }
