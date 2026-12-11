@@ -7,6 +7,7 @@ export function LegalText() {
       <p>We store your display name, the shows you mark as attended, going or saved, your favorite show, the lightsticks you link, and the memories you write (up to 1,000 characters). We also keep the reports you send.</p>
       <p>Your attendance, favorite and plans start private, and each show has its own visibility choice. Your fan profile is public only if you turn it on. Your display name and memories are published as soon as you save them, without review, so please don’t include other people’s personal data, links or email addresses. Anyone can report an entry, and we may hide or remove it.</p>
       <p>We use Supabase (database and sign-in), Vercel (hosting), Google (only if you sign in with it), Cloudflare Turnstile (bot checks), an email delivery service, OpenFreeMap and OpenStreetMap (maps) and cookie-free visit statistics. We don’t sell your data and we don’t show ads.</p>
+      <p>Issue reports are private to the team. They include the technical details shown before you send them, never passwords or sign-in tokens. Screenshots are deleted after 90 days.</p>
       <p>You can remove a show or delete a memory in My Shows. To access, correct or delete your data or account, use Contact on the map, writing from your sign-in address or while you still have your guest session. You can also complain to your data protection authority (in Estonia, aki.ee).</p>
       <p><a href="/privacy">Read the full Privacy Policy</a></p>
     </details>

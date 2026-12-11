@@ -106,6 +106,8 @@ function concertRoutes(env: Record<string, string>): Plugin {
   };
 }
 export default defineConfig(({ mode }) => ({
+  // Short build id for issue reports (Vercel sets VERCEL_GIT_COMMIT_SHA at build time).
+  define: { __APP_VERSION__: JSON.stringify((process.env.VERCEL_GIT_COMMIT_SHA || 'dev').slice(0, 7)) },
   plugins: [react(), concertRoutes({ ...loadEnv(mode, process.cwd(), 'VITE_'), ...process.env })],
   build: {
     target: 'es2020',

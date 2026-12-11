@@ -14,6 +14,10 @@ export function configured() {
   }
 }
 let client: ReturnType<typeof createClient>;
+/** The diary session token, if any, so an issue report can be tied to the account. Never fails. */
+export async function sessionToken(): Promise<string | null> {
+  try { return configured() ? (await sessionClient().auth.getSession()).data.session?.access_token ?? null : null; } catch { return null; }
+}
 export function sessionClient() {
   if (!configured()) throw Error('Catalog connection unavailable.');
   return (client ??= createClient(endpoint, publicKey, {

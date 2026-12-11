@@ -10,9 +10,9 @@ function fixture(opts={}){
  function load(name){if(modules[name])return modules[name];const exports={};modules[name]=exports;const isTsx=['Views','FanProfile','CatalogTicket'].includes(name);const src=fs.readFileSync(path.join(__dirname,'../../src/concerts',name+(isTsx?'.tsx':'.ts')),'utf8');const js=ts.transpileModule(src,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText;
  const requires={
  'react/jsx-runtime':{jsx,jsxs:jsx,Fragment:'fragment'},react:{useState:v=>[typeof v==='function'?v():v,()=>{}],useEffect:()=>{}},
- './api':{search:(...args)=>{calls.push(args);return Promise.resolve({items:[show],next:null});},years:()=>Promise.resolve([2022])},
+ './api':{search:(...args)=>{calls.push(args);return Promise.resolve({items:[show],next:null});},years:()=>Promise.resolve([2022]),sessionToken:()=>Promise.resolve(null)},
  './useLoad':{useLoad:(key,fetcher)=>{if(name==='FanProfile')return {value:opts.private?null:profile};if(key.startsWith('[')){fetcher(new AbortController().signal);return {value:{items:[show],next:null}};}return {value:[2022]};}},
- './Suggestion':{Suggestion:()=>null},'./Share':{Share:()=>null},'../lib/analytics':{track:()=>{}},'../config':{FAN_IDENTITY:true},'../lib/countries':{COUNTRIES:[{c:'GB',n:'United Kingdom'},{c:'DE',n:'Germany'}]},
+ '../report/ReportLink':{ReportLink:()=>null},'./Share':{Share:()=>null},'../lib/analytics':{track:()=>{}},'../config':{FAN_IDENTITY:true},'../lib/countries':{COUNTRIES:[{c:'GB',n:'United Kingdom'},{c:'DE',n:'Germany'}]},
  '../lib/fanPublic':{fanPath:id=>'/i-was-there?profile='+id},'./venue':{countryName:c=>c==='GB'?'United Kingdom':c},
  };
  vm.runInNewContext(js,{exports,URL,URLSearchParams,AbortController,sessionStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},require:n=>requires[n]||load(n.slice(2)),console});return exports;

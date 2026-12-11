@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { dateText, type Show, type Own, type Intent, type PublicEntry } from './domain';
 import { search, years, entries } from './api';
 import { useLoad } from './useLoad';
-import { Suggestion } from './Suggestion';
+import { ReportLink } from '../report/ReportLink';
+import { sessionToken } from './api';
 import { Share } from './Share';
 import { track } from '../lib/analytics';
 import { sectionPath, showLink, readNavigationState, writeNavigationState, restoreCursors, type Origin, type Section } from './navigation';
@@ -165,7 +166,7 @@ export function Browse({ upcoming }: { upcoming: boolean }) {
       )}
       <aside className="catalog-suggestion">
         <div><h2>{upcoming ? 'Missing an upcoming show?' : 'Can’t find your night?'}</h2><p>Help us make the concert archive more complete.</p></div>
-        <Suggestion />
+        <ReportLink preset={{ entity: 'catalogue' }} label="Report a missing concert" getToken={sessionToken} />
       </aside>
     </section>
   );
