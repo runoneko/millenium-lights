@@ -3,7 +3,7 @@ import { LegalText } from './LegalText';
 import { ReportLink } from '../report/ReportLink';
 import { sessionToken } from './api';
 import { FAN_IDENTITY } from '../config';
-import { InfoIcon, ShareIcon, CloseIcon } from '../components/Icons';
+import { InfoIcon, ShareIcon, CloseIcon, BugIcon } from '../components/Icons';
 import { LightingMenu } from '../components/LightingMenu';
 import type { Mode } from '../lib/palette';
 
@@ -64,7 +64,7 @@ export function ConcertHeader({ mode, onChange, sharePath, isAtlas }: { mode: Mo
         <a href="/about">About Millennium Lights</a>
         <a href="#concert-privacy" onClick={() => { dialog.current?.close(); const details = document.getElementById('concert-privacy') as HTMLDetailsElement | null; if (details) details.open = true; }}>Concert diary privacy and account deletion</a>
         <LegalText/>
-        <ReportLink className="report-inline" getToken={sessionToken} />
+        <ReportLink className="report-btn" icon={<BugIcon/>} getToken={sessionToken} />
       </div> : <div className="concert-dialog-body">
         <p>Explore the venues. Find your night.</p>
         <label>Share link<input readOnly value={link} onFocus={e => e.currentTarget.select()}/></label>

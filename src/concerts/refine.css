@@ -358,6 +358,9 @@ body:has(#diary) { background: var(--concert-space, #0b0e1c); transition: backgr
 
 #diary .report-inline { display: inline; min-height: 0; padding: 0; border: 0; background: none; color: var(--ink2); font-size: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 #diary .concert-dialog-body .report-inline { justify-self: start; margin-top: 4px; }
+#diary .concert-dialog-body .report-btn { justify-self: center; align-self: center; width: fit-content; margin-left: auto; margin-right: auto; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 10px; min-height: 44px; padding: 0 22px; border: 1px solid rgba(153,215,255,.45); border-radius: 999px; background: rgba(98,188,255,.1); color: #cfe9ff; font: inherit; font-size: 14px; cursor: pointer; }
+#diary .concert-dialog-body .report-btn:hover { background: rgba(98,188,255,.18); border-color: rgba(153,215,255,.7); }
+#diary .concert-dialog-body .report-btn svg { flex: none; }
 #diary .venue-report { margin: 0 0 18px; }
 /* "28 years ago": on phones the pill squeezed into a 3-line oval. Plain one-line text instead. */
 @media (max-width: 600px) {

@@ -159,7 +159,6 @@ function Layout({emailMessage = ''}: {emailMessage?:string}) {
             Anonymous lightsticks have their own separate removal keys.
           </p>
         </details>
-        <p className="footer-legal"><a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Use</a> · <ReportLink className="report-inline" getToken={sessionToken} /></p>
         <a className="footer-back" href="/">Back to Millennium Lights</a>
       </footer>
     </>
