@@ -63,7 +63,7 @@ export default function ReportIssue({ preset, onClose, getToken }: { preset?: Pr
     const r = await sendReport(body, token);
     if (r.ok) return setState({ done: r.reference, noFile: f.has('screenshot') && !r.attached });
     bot.current?.reset();
-    setState({ error: ERR[r.error] ?? 'Something went wrong on our side and your report was not sent. Please try again in a moment — your text is still here.' });
+    setState({ error: ERR[(r as { error: string }).error] ?? 'Something went wrong on our side and your report was not sent. Please try again in a moment — your text is still here.' });
   }
 
   const title = preset?.entity === 'catalogue' ? 'Report a missing concert' : preset?.entity ? `Report a problem${preset.name ? ' · ' + preset.name : ''}` : 'Report an issue';

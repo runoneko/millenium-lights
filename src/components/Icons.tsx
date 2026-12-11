@@ -44,3 +44,9 @@ export const TicketIcon = () => (
     <path d="M14 5v2m0 4v2m0 4v2" />
   </svg>
 );
+
+export const BugIcon = () => (
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M9 7.5V6a3 3 0 0 1 6 0v1.5" /><rect x="7" y="7.5" width="10" height="12" rx="5" /><path d="M12 11v8M7 12.5H3.5M17 12.5h3.5M7.2 17H4.5M16.8 17h2.7M8 5 6 3.5M16 5l2-1.5" />
+  </svg>
+);
