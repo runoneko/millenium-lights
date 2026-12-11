@@ -118,7 +118,7 @@ export function SignIn({
       <h2 id="signin-title">{sent && !usePassword ? 'Check your inbox' : 'Sign in to My Shows'}</h2>
       {sent
         ? <p role="status">{FAN_IDENTITY ? <>We sent a sign-in link to <b>{email.trim()}</b>. Open it in this browser. It can take a minute, so check your spam folder too.</> : <>We sent a code to <b>{email.trim()}</b>. It can take a minute, so check your spam folder too.</>}</p>
-        : <p>{usePassword ? 'Sign in with the email and password of your diary.' : FAN_IDENTITY ? 'Enter the email linked to your diary and we will send you a sign-in link. Open it in this browser.' : 'Enter your email and we will send you a sign-in code.'}</p>}
+        : <p>{usePassword ? 'Sign in with the email and password of your diary.' : FAN_IDENTITY ? (AUTH_MAGIC_LINK ? 'Enter the email linked to your diary and we will send you a sign-in link. Open it in this browser.' : 'Sign in with Google to open your diary on this device.') : 'Enter your email and we will send you a sign-in code.'}</p>}
       {AUTH_GOOGLE && !sent && <><GoogleButton text="signin" disabled={busy} onClick={() => void google()}/>{(AUTH_PASSWORD || AUTH_MAGIC_LINK) && <p className="auth-or">or use your email</p>}</>}
       {(AUTH_PASSWORD || AUTH_MAGIC_LINK) && <form
         onSubmit={(e) => {

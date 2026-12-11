@@ -48,7 +48,7 @@ function sales(s: Stop) {
   if (!up.length && !s.packages) return '';
   return `
       <div class="sales">
-        <h4>${esc(s.city)} tickets: key dates</h4>
+        <h4>${esc(s.city)}: Your ticket to the Millennium</h4>
         ${up.length ? `<ul>${up.map((x) => `<li><strong><time datetime="${x.date}">${day(x.date)}</time>, ${esc(x.time)} local time:</strong> ${esc(x.what.join('; '))}</li>`).join('')}</ul>` : ''}
         ${up.length && s.salesNote ? `<p>${esc(s.salesNote)}</p>` : ''}
         ${up.length && s.salesLine ? `<p lang="${s.lang}">${esc(s.salesLine)}</p>` : ''}
