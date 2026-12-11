@@ -128,9 +128,6 @@ function Layout({emailMessage = ''}: {emailMessage?:string}) {
         )}
       </div>
       <footer className="diary-footer">
-        <p className="footer-note">
-          Independent, unofficial fan project. Not affiliated with the Backstreet Boys or their management.
-        </p>
         <details id="concert-privacy" className="footer-privacy">
           <summary>Privacy, your data and account deletion</summary>
           <h4>Your diary</h4>
