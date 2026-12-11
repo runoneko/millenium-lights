@@ -32,3 +32,5 @@ P0 fix sugerencias (12 dic): fecha/Date unknown excluyentes, ISO, mensajes claro
 
 MEXICO 25 ABRIL (12 dic): scripts/tour.ts, scripts/catalog/schedule-ids.json (ml-show-0061), tests/concerts/domain.test.ts (60 fechas).
   SQL (lo ejecutas tu en el SQL Editor): scripts/catalog/seed-new-dates-2026-12-11b-editor.sql  (idempotente, solo inserta el 25 de abril)
+Panel de stats (12 dic): numeros de colores alineados a la derecha (StatsPanel.tsx, styles.css).
+Carga de conciertos (12 dic): el mapa reutiliza la carga compartida del catalogo y se guarda 10 min en el navegador (src/concerts/venue.ts).

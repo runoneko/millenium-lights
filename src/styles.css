@@ -510,3 +510,7 @@ html.xp body{background:radial-gradient(1200px 600px at 50% -10%,rgba(98,188,255
 .about-links{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px}
 .about-links a,.about-links a:visited{color:#bcd2f0;text-decoration:none;border-bottom:1px solid rgba(188,210,240,.35)}
 .about-links a:hover,.about-links a:focus-visible{color:var(--ink)}
+
+.row2-split{grid-template-columns:1fr auto;column-gap:16px}
+.row2-split .split-r{text-align:right}
+.row2-split .split-r .big{white-space:nowrap;font-size:clamp(20px,6.4vw,30px)!important}

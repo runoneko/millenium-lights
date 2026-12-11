@@ -51,13 +51,18 @@ export async function catalog(signal: AbortSignal, venue?: VenueIdentity): Promi
     // Same reviewed static catalog used by the original atlas; normalize country and time zone.
     rows = [...history.records, ...schedule()];
   } else {
-    const query = venue ? (venue.name.length <= 120 ? venue.name : venue.city) : '';
+    if (!venue) {
+      // The atlas needs everything: reuse the shared, cached load instead of paging the catalogue a second time.
+      const both = await Promise.all((['browse', 'upcoming'] as const).map(m => loadMode(m, signal)));
+      return [...new Map(both.flatMap(b => b.rows as Performance[]).map(s => [s.publicId, s])).values()];
+    }
+    const query = venue.name.length <= 120 ? venue.name : venue.city;
     const pages = await Promise.all(['browse', 'upcoming'].map(async mode => {
       const found: Performance[] = [];
       let cursor: unknown = null;
       const seen = new Set<string>();
       do {
-        const page = await search(mode, query, null, cursor, signal, venue?.country || null, 50);
+        const page = await search(mode, query, null, cursor, signal, venue.country || null, 50);
         if(page.next){const key=JSON.stringify(page.next);if(seen.has(key))throw Error('Concert catalog pagination interrupted. Please retry.');seen.add(key);}
         found.push(...page.items);
         cursor = page.next;
@@ -72,18 +77,31 @@ export async function catalog(signal: AbortSignal, venue?: VenueIdentity): Promi
 // The whole catalogue of one mode ("browse" = past, "upcoming"), read once per page load and shared by every view
 // that filters locally. It is small (documented performances only); a hard cap keeps a surprise from freezing a phone,
 // and `complete: false` makes the caller fall back to server paging, so a filter never shows a partial answer.
-const MAX_PAGES = 24;
+const MAX_PAGES = 40;
+// Public catalogue only (no personal data). Kept ten minutes so reopening the diary is instant; a new show appears after that.
+const CACHE_MS = 10 * 60 * 1000;
+function cachedRows(mode: string): Show[] | null {
+  try {
+    const v = JSON.parse(localStorage.getItem('ml_catalog_' + mode) || 'null');
+    return v && Date.now() - v.at < CACHE_MS && Array.isArray(v.rows) && v.rows.length ? v.rows : null;
+  } catch { return null; }
+}
+function cacheRows(mode: string, rows: Show[]) {
+  try { localStorage.setItem('ml_catalog_' + mode, JSON.stringify({ at: Date.now(), rows })); } catch { /* storage full or blocked: just skip */ }
+}
 const loaded = new Map<string, Promise<{ rows: Show[]; complete: boolean }>>();
 export function loadMode(mode: 'browse' | 'upcoming', signal?: AbortSignal) {
   let p = loaded.get(mode);
   if (!p) {
     p = (async () => {
+      const hit = cachedRows(mode);
+      if (hit) return { rows: hit, complete: true };
       const rows: Show[] = [], seen = new Set<string>();
       let cursor: unknown = null;
       for (let i = 0; i < MAX_PAGES; i++) {
         const page = await search(mode, '', null, cursor, new AbortController().signal, null, 50);
         rows.push(...page.items);
-        if (!page.next) return { rows: [...new Map(rows.map(s => [s.publicId, s])).values()], complete: true };
+        if (!page.next) { const all = [...new Map(rows.map(s => [s.publicId, s])).values()]; cacheRows(mode, all); return { rows: all, complete: true }; }
         const key = JSON.stringify(page.next);
         if (seen.has(key)) throw Error('Concert catalog pagination interrupted. Please retry.');
         seen.add(key); cursor = page.next;

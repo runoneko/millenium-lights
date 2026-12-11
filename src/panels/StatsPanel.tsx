@@ -19,9 +19,9 @@ export function StatsPanel() {
         <div className="big">{fmt(n)}</div><div className="meta">lightsticks lit of a collective goal of {fmt(GOAL)}</div>
         <div className="bar" role="progressbar" aria-valuemin={0} aria-valuemax={GOAL} aria-valuenow={n}><i style={{ width: Math.min(100, pct) + '%' }} /></div>
         <div className="meta">{pct < .01 && n ? '<0.01' : pct.toFixed(pct < 1 ? 2 : 1)}% of the way · {fmt(GOAL - Math.min(n, GOAL))} lights to go</div>
-        <div className="row2" style={{ marginTop: 18 }}>
+        <div className="row2 row2-split" style={{ marginTop: 18 }}>
           <div><div className="big" style={{ fontSize: 30 }}>{fmt(cs)}</div><div className="meta">countries represented</div></div>
-          <div><div className="big" style={{ fontSize: 30 }}>{fmt(b)} · {fmt(n - b)}</div><div className="meta">Millennium blue · white</div></div>
+          <div className="split-r"><div className="big" style={{ fontSize: 30 }}>{fmt(b)} · {fmt(n - b)}</div><div className="meta">Millennium blue · white</div></div>
         </div>
         <Mission lights={lights} />
         {local ? <p className="note" style={{ textAlign: 'left', marginTop: 16 }}>Preview mode: lights are saved on this device only.</p> : null}
