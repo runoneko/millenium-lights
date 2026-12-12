@@ -43,3 +43,5 @@ Show page (12 dic): nombres pinchables hacia el perfil publico, solo si la perso
 About de I Was There (12 dic): mismo aspecto que el About del mapa (enlaces, Privacy y Terms desplegables, Report an issue y redes abajo). El enlace /i-was-there#concert-privacy ahora abre el apartado de privacidad (ConcertHeader.tsx, main.tsx, refine.css).
 Compartir perfil (12 dic): la imagen ahora se dibuja en el navegador con nombre y estadisticas (shows, paises, tours) en vez de la imagen generica; el enlace al perfil va en el texto (JourneyCard.ts nuevo, Journey.ts). Perfiles ajenos: solo texto y enlace, como antes.
 Paginacion (12 dic): flechas y '1 / 2' en el perfil publico y en My Shows (FanProfile.tsx, MyShows.tsx, refine.css; ajustado tests/concerts/my-shows-client.cjs).
+Imagen de compartir perfil rediseñada como la pagina del perfil: cabecera I WAS THERE, avatar, nombre, MY BSB JOURNEY, tres cifras y show favorito; sin logo ni lightstick (JourneyCard.ts).
+Imagen de perfil: 'MY BSB CONCERTS' y pie 'My concert diary at bsbarmy.com/i-was-there'.
