@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
 import { LegalText } from './LegalText';
 import { ReportLink } from '../report/ReportLink';
+import { Social } from '../components/Social';
 import { sessionToken } from './api';
 import { FAN_IDENTITY } from '../config';
-import { InfoIcon, ShareIcon, CloseIcon, BugIcon } from '../components/Icons';
+import { InfoIcon, ShareIcon, CloseIcon } from '../components/Icons';
 import { LightingMenu } from '../components/LightingMenu';
 import type { Mode } from '../lib/palette';
 
@@ -61,10 +62,9 @@ export function ConcertHeader({ mode, onChange, sharePath, isAtlas }: { mode: Mo
         <p>{FAN_IDENTITY ? 'Browse and save shows without registering. Link an email if you want to recover your diary or use another device.' : 'Browse shows without an account. Sign in to save concerts you attended, mark upcoming shows and keep your own memories.'} Your diary is private unless you choose to share.</p>
         <p>The concert catalogue is a work in progress. Missing a show? You can suggest a correction from a concert page.</p>
         <p className="concert-fine">Millennium Lights is an independent, unofficial fan project, not affiliated with the Backstreet Boys or their management.</p>
-        <a href="/about">About Millennium Lights</a>
-        <a href="#concert-privacy" onClick={() => { dialog.current?.close(); const details = document.getElementById('concert-privacy') as HTMLDetailsElement | null; if (details) details.open = true; }}>Concert diary privacy and account deletion</a>
+        <p className="about-links"><a href="/about">About Millennium Lights</a><a href="#concert-privacy" onClick={() => { dialog.current?.close(); const details = document.getElementById('concert-privacy') as HTMLDetailsElement | null; if (details) details.open = true; }}>Concert privacy and deletion</a></p>
         <LegalText/>
-        <ReportLink className="report-btn" icon={<BugIcon/>} getToken={sessionToken} />
+        <div className="crow"><ReportLink className="clink" getToken={sessionToken} /><Social /></div>
       </div> : <div className="concert-dialog-body">
         <p>Explore the venues. Find your night.</p>
         <label>Share link<input readOnly value={link} onFocus={e => e.currentTarget.select()}/></label>
