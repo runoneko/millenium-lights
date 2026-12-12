@@ -97,7 +97,7 @@ export function Browse({ upcoming }: { upcoming: boolean }) {
   return (
     <section className="concert-catalog">
       <header className="catalog-heading">
-        <h1>Shows</h1>
+        <h1>Concerts</h1>
         <p>Find the nights to remember.</p>
         <nav className="catalog-mode" aria-label="Show period">
           <a href={sectionPath('browse')} aria-current={!upcoming ? 'page' : undefined}>Past shows</a>
@@ -390,7 +390,7 @@ export function Manage({
     </section>
   );
 }
-function SectionIcon({ section }: { section: string }) {
+export function SectionIcon({ section }: { section: string }) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       {section === 'map' ? <><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></> :
@@ -400,25 +400,13 @@ function SectionIcon({ section }: { section: string }) {
     </svg>
   );
 }
-export function Tabs({ tab, isDetail = false }: { tab: string; isDetail?: boolean }) {
-  return (
-    <nav className="diary-tabs" aria-label="Concert sections">
-      {[
-        ['map', 'Map'],
-        ['browse', 'Shows'],
-        ['my-shows', 'My Shows'],
-      ].map(([key, title]) => (
-        <a
-          key={key}
-          className={'concert-section-' + key}
-          aria-label={title}
-          title={title}
-          aria-current={(tab === key || (key === 'browse' && tab === 'upcoming')) ? (isDetail ? 'location' : 'page') : undefined}
-          href={sectionPath(key as Section)}
-        >
-          <SectionIcon section={key}/><span>{title}</span>
-        </a>
-      ))}
-    </nav>
-  );
+/** I Was There sections, shown as small icons in the top toolbar next to the calendar. Plain links: direct URLs and back/forward keep working. */
+export function SectionLinks({ tab, isDetail = false }: { tab: string; isDetail?: boolean }) {
+  return <>{([['map', 'Explore', 'Explore the concert map'], ['browse', 'Concerts', 'Concerts'], ['my-shows', 'My Shows', 'My Shows']] as const).map(([key, title, label]) => {
+    const on = tab === key || (key === 'browse' && tab === 'upcoming');
+    return <a key={key} className={'rankbtn section-link concert-section-' + key} aria-label={label} title={title}
+      aria-current={on ? (isDetail ? 'location' : 'page') : undefined} href={sectionPath(key)}>
+      <SectionIcon section={key}/><span>{title}</span>
+    </a>;
+  })}</>;
 }

@@ -96,7 +96,7 @@ export function LightPanel({ light, mine }: { light: LightPoint; mine?: boolean 
           </button>
         ) : null}
         {FAN_IDENTITY && fan?.light===d.id && <a className="fan-light-link" href={fanPath(fan.profile)}>View fan profile <span aria-hidden="true">↗</span></a>}
-        {FAN_IDENTITY && canEdit && <a className="fan-light-link fan-light-private" href="/i-was-there?tab=my-shows&account=1">{fan?.light===d.id||linkedHere?'My concert diary':'Add my concerts to this light'} <span aria-hidden="true">↗</span></a>}
+        {FAN_IDENTITY && canEdit && <a className="fan-light-link fan-light-private" href="/i-was-there?tab=account">{fan?.light===d.id||linkedHere?'My concert diary':'Add my concerts to this light'} <span aria-hidden="true">↗</span></a>}
         {canEdit && <button className="link" onClick={() => open({ kind: 'find', manage: true })}>Manage my lightsticks</button>}
         {canEdit ? <Sparks id={d.id} onShare={() => open({ kind: 'share', light: d })} /> : null}
         <div className="acts">

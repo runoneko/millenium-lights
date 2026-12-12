@@ -1,6 +1,10 @@
 // Public settings. Set them as environment variables in Vercel (or a local .env file):
 //   VITE_SANTA (off = no Christmas sleigh), VITE_PIANO (off = no hidden piano), VITE_MAP_PROVIDER (mapbox | maplibre), VITE_MAPBOX_TOKEN (Mapbox only), VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, VITE_TURNSTILE_SITE_KEY (optional), VITE_UMAMI_WEBSITE_ID (optional)
-const env: Record<string, string | undefined> = ((import.meta as any).env || {}) as any;
+// In the browser Vite provides import.meta.env. The prerender script runs under Node (tsx), where it is missing:
+// read the same VITE_* variables from process.env there, so the prerendered HTML matches what the browser hydrates.
+const nodeEnv: Record<string, string | undefined> = (globalThis as any).process?.env || {};
+const env: Record<string, string | undefined> = ((import.meta as any).env
+  || Object.fromEntries(Object.entries(nodeEnv).filter(([k]) => k.startsWith('VITE_')))) as any;   // public VITE_* only
 
 export const DIARY = env.VITE_CONCERTS_DIARY === 'on';
 export const FAN_IDENTITY = DIARY && env.VITE_FAN_IDENTITY === 'on';

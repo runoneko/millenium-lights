@@ -1,7 +1,7 @@
 import { HUB, showId, showPath } from './domain';
 
 export const WORLD = '/i-was-there';
-export type Section = 'map' | 'browse' | 'upcoming' | 'my-shows';
+export type Section = 'map' | 'browse' | 'upcoming' | 'my-shows' | 'account';
 export type Origin = Section | 'venue' | `profile:${string}`;
 const profileId = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 
@@ -22,7 +22,7 @@ export function showLink(id: string, origin?: Origin | null) {
 // My Shows is the only non-show destination used by the email flows.
 export function validDiaryReturn(path: unknown): path is string {
   if (typeof path !== 'string') return false;
-  if (path === sectionPath('my-shows')) return true;
+  if (path === sectionPath('my-shows') || path === sectionPath('account')) return true;
   const prefix = HUB + '/show/';
   return path.startsWith(prefix) && showId.test(path.slice(prefix.length)) && !/[\r\n]/.test(path);
 }

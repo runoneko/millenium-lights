@@ -1,10 +1,11 @@
-import { DIARY } from './config';
+import { DIARY, FAN_IDENTITY } from './config';
+import { rememberAccountReturn } from './lib/accountReturn';
 import { CONFIG, NEWS, XMAS } from './config';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppCtx, Ctx, NewDoc, Panel } from './AppContext';
 import { AboutContent } from './components/AboutContent';
 import { Ceremony, CeremonyDoc } from './components/Ceremony';
-import { InfoIcon, LocateIcon, MailIcon, ShareIcon, RankIcon, SparkleIcon, UsersIcon, TicketIcon } from './components/Icons';
+import { InfoIcon, LocateIcon, MailIcon, ShareIcon, RankIcon, SparkleIcon, UsersIcon, TicketIcon, AccountIcon } from './components/Icons';
 import { previewDay, xmasPhase } from './lib/christmas';
 import { LightingMenu } from './components/LightingMenu';
 import { Sheet } from './components/Sheet';
@@ -370,6 +371,7 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
           <InfoIcon />
         </a>
         <button className="ib" aria-label="Share Millennium Lights" onClick={() => show({ kind: 'share', light: null })}><ShareIcon /></button>
+        {DIARY && FAN_IDENTITY ? <a className="ib" href="/i-was-there?tab=account" onClick={rememberAccountReturn} aria-label="Your account and profile" title="Account and profile"><AccountIcon /></a> : null}
       </nav>
 
       {/* The About text is part of the page HTML, so search engines read exactly what visitors see in the About panel. */}
