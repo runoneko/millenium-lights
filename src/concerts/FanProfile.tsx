@@ -6,7 +6,7 @@ import { useLoad } from './useLoad';
 import { BackLink, Notice } from './Views';
 import { dateText, showId, validDate } from './domain';
 import { showLink, readNavigationState, writeNavigationState, restorePage, type Origin } from './navigation';
-import { CatalogTicket } from './CatalogTicket';
+import { CatalogTicket, CatalogIcon } from './CatalogTicket';
 import { countryName } from './venue';
 const lightId = /^[a-z0-9]{6,16}$/i;
 function validProfile(p: Profile | null): boolean {
@@ -40,7 +40,7 @@ export function FanProfile({id,actor}:{id:string;actor:string|null}) {
     {p.favorite&&<section className="diary-favorite"><h2>Favorite show</h2><a href={showLink(p.favorite.publicId,origin)}>{p.favorite.venue} · {p.favorite.city}, {countryName(p.favorite.country)} · {dateText(p.favorite.localDate)}</a></section>}
     {p.lights.length>0&&<section className="fan-section-title"><h2>Millennium Lights</h2><p className="fan-linked-note">Discover the lightsticks this fan has linked to their diary.</p>{p.lights.map(l=><a className="fan-light-card" key={l.id} href={'/light/'+encodeURIComponent(l.id)}><svg viewBox="0 0 24 32" aria-hidden="true"><rect x="9" y="1.5" width="6" height="19" rx="3"/><rect x="7.5" y="20.5" width="9" height="3" rx="1"/><path d="M10 23.5v6.5h4v-6.5M10 26.5h4"/></svg><span>{l.name||'Millennium lightstick'}<small>View lightstick on the world map</small></span><b aria-hidden="true">›</b></a>)}</section>}
     <h2 className="fan-section-title" id="fan-history">Concert history</h2>{!p.items.length&&<p>No public concert history on this page.</p>}<div className="catalog-list">{p.items.map(s=><CatalogTicket key={s.publicId} show={s} origin={origin}/>)}</div>
-    {p.total>25&&<nav className="fan-pagination" aria-label="Concert history pages"><button disabled={page===0} onClick={()=>go(page-1)}>Previous</button><span>Page {page+1} of {Math.ceil(p.total/25)}</span><button disabled={(page+1)*25>=p.total} onClick={()=>go(page+1)}>Next</button></nav>}
+    {p.total>25&&<nav className="fan-pagination pager" aria-label="Concert history pages"><button type="button" aria-label="Previous page" disabled={page===0} onClick={()=>go(page-1)}><CatalogIcon name="left"/></button><span aria-live="polite">{page+1} / {Math.ceil(p.total/25)}</span><button type="button" aria-label="Next page" disabled={(page+1)*25>=p.total} onClick={()=>go(page+1)}><CatalogIcon name="arrow"/></button></nav>}
     <p className="fan-linked-note">Self-reported attendance. Only shows individually shared by this fan are displayed.</p></>}
   </section>;
 }

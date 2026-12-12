@@ -72,7 +72,7 @@ export function MyShows({ diary, group, page, busy, expanded, setExpanded, onGro
         </article>
       </div>;
     })}
-    {pages > 1 && <div className="my-diary-pages"><button disabled={busy || page === 0} onClick={() => onPage(page - 1)}>Previous</button><span>Page {page + 1} of {pages}</span><button disabled={busy || page + 1 >= pages} onClick={() => onPage(page + 1)}>Next</button></div>}
+    {pages > 1 && <div className="my-diary-pages pager"><button type="button" aria-label="Previous page" disabled={busy || page === 0} onClick={() => onPage(page - 1)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><span aria-live="polite">{page + 1} / {pages}</span><button type="button" aria-label="Next page" disabled={busy || page + 1 >= pages} onClick={() => onPage(page + 1)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></div>}
     <section className="my-diary-account"><button type="button" className="my-diary-account-toggle" aria-expanded={accountOpen} aria-controls="my-diary-account-content" onClick={() => onAccountOpen(!accountOpen)}><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg> Account &amp; privacy</span><Chevron down={!accountOpen}/></button><div id="my-diary-account-content" hidden={!accountOpen}>{accountOpen && account}</div></section>
   </div>;
 }
