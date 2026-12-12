@@ -44,4 +44,6 @@ About de I Was There (12 dic): mismo aspecto que el About del mapa (enlaces, Pri
 Compartir perfil (12 dic): la imagen ahora se dibuja en el navegador con nombre y estadisticas (shows, paises, tours) en vez de la imagen generica; el enlace al perfil va en el texto (JourneyCard.ts nuevo, Journey.ts). Perfiles ajenos: solo texto y enlace, como antes.
 Paginacion (12 dic): flechas y '1 / 2' en el perfil publico y en My Shows (FanProfile.tsx, MyShows.tsx, refine.css; ajustado tests/concerts/my-shows-client.cjs).
 Imagen de compartir perfil rediseñada como la pagina del perfil: cabecera I WAS THERE, avatar, nombre, MY BSB JOURNEY, tres cifras y show favorito; sin logo ni lightstick (JourneyCard.ts).
-Imagen de perfil: 'MY BSB CONCERTS' y pie 'My concert diary at bsbarmy.com/i-was-there'.
+Imagen de perfil: 'MY BSB CONCERTS' y pie 'My concerts at bsbarmy.com/i-was-there'.
+About del mapa (12 dic): los dos enlaces sueltos ('I Was There · Concert diary' y 'Concert privacy and deletion') son ahora desplegables con flecha, como FAQ, Privacy y Community (AboutContent.tsx).
+About de I Was There (12 dic): panel a la derecha en escritorio (hoja inferior en movil) y desplegables FAQ, About Millennium Lights, Concert privacy and deletion, Privacy, Terms of use (ConcertHeader.tsx, refine.css).

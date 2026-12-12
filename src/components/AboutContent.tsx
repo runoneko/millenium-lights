@@ -32,7 +32,17 @@ export function AboutContent({ onContact }: { onContact?: () => void }) {
         <h3>Can I explore other fans’ lightsticks?</h3>
         <p>Of course! Tap on lights around the world and discover the stories, memories and messages shared by fellow fans.</p>
       </details>
-      {DIARY && <p className="about-links"><a href="/i-was-there">I Was There · Concert diary</a><a href="/i-was-there#concert-privacy">Concert privacy and deletion</a></p>}
+      {DIARY && <>
+        <details><summary>I Was There · Concert diary</summary>
+          <p>Browse the Backstreet Boys concert atlas, mark the nights you were there and keep a private diary of your shows and memories. You can start as a guest, with no account.</p>
+          <p><a href="/i-was-there">Open the concert diary</a></p>
+        </details>
+        <details><summary>Concert privacy and deletion</summary>
+          <p>Your concert diary is private unless you choose to share. Attendance, favorite show and plans start private, and each show has its own visibility choice. A fan profile is public only if you turn it on.</p>
+          <p>You can remove a show or delete a memory in My Shows. To access, correct or delete your data or account, use Contact, writing from your sign-in address or while you still have your guest session. We verify ownership before deleting anything.</p>
+          <p><a href="/i-was-there#concert-privacy">Read the full concert privacy notes</a></p>
+        </details>
+      </>}
       <details><summary>Privacy</summary><p>No account is needed. We store your lightstick color, the name or nickname you choose, your country, city and fan-since year, your message and the date. Lights are placed at an approximate position in your city, never your exact location. City search uses OpenStreetMap and GeoNames. To keep it to one lightstick per fan, we keep anonymous, scrambled versions of your connection and of a random ID saved in your browser — never your actual IP address. “Use my location” only moves your own map and is never saved. A private removal key stays on your device and is never part of your public link. If you open a fan’s shared lightstick link and light your own within 7 days, we save which lightstick’s link brought you, so its owner can see how many lights they inspired. Only those who choose to take part appear in Top Sharers; anyone can leave it at any time from their own lightstick. Christmas wishes sent to Santa’s Backstreet Mailroom are separate from lightsticks: we store the nickname, city, country, optional fan-since year and message you write, the date, and the same kind of anonymous, scrambled connection and browser IDs, to keep it to one wish per fan. Once approved, wishes are public in the Christmas Mailbag from December 25 and stay in the Christmas archive afterwards, where anyone can share them. To have yours removed, just write to us through Contact. Full details: <a href="/privacy">Privacy Policy</a> and <a href="/terms">Terms of Use</a>.</p></details>
       <details><summary>Community Guidelines</summary><p>Keep it kind and celebratory. No hate, harassment, personal information, links, advertising or spam. Messages with links or flagged words wait for a moderator. Anyone can report a message from its lightstick.</p></details>
       <div className="crow"><button type="button" className="clink" onClick={onContact}>Contact</button><ReportLink className="clink" /><Social /></div>

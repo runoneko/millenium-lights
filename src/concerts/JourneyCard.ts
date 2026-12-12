@@ -53,7 +53,7 @@ export function drawJourney(c: CanvasRenderingContext2D, p: JourneyStats) {
     c.fillStyle = '#f2f7ff'; c.font = `500 36px ${FONT}`; fl.forEach((row, i) => c.fillText(row, left + 44, fy + 118 + i * 48));
     c.textAlign = 'center';
   }
-  c.fillStyle = '#8da2c0'; c.font = `400 28px ${FONT}`; c.fillText('My concert diary at', W / 2, H - 118);
+  c.fillStyle = '#8da2c0'; c.font = `400 28px ${FONT}`; c.fillText('My concerts at', W / 2, H - 118);
   c.fillStyle = '#9fd3ff'; c.font = `500 34px ${FONT}`; spaced(c, 1); c.fillText('bsbarmy.com/i-was-there', W / 2, H - 66); spaced(c, 0);
 }
 export async function renderJourney(p: JourneyStats): Promise<Blob> {
