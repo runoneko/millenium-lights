@@ -52,7 +52,7 @@ export function ConcertHeader({ mode, onChange, sharePath, isAtlas }: { mode: Mo
         <button className="ib" aria-label="Share I Was There" title="Share I Was There" onClick={() => open('share')}><ShareIcon/></button>
       </nav>
     </header>
-    <dialog ref={dialog} className="concert-dialog" aria-labelledby="concert-dialog-title" onClick={e => { if (e.target === e.currentTarget) { const r = e.currentTarget.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) e.currentTarget.close(); } }}>
+    <dialog ref={dialog} className="concert-dialog" data-panel={panel} aria-labelledby="concert-dialog-title" onClick={e => { if (e.target === e.currentTarget) { const r = e.currentTarget.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) e.currentTarget.close(); } }}>
       <div className="concert-dialog-head">
         <h2 id="concert-dialog-title">{panel === 'info' ? 'About I Was There' : 'Share I Was There'}</h2>
         <button className="ib" aria-label="Close" onClick={() => dialog.current?.close()}><CloseIcon/></button>
@@ -62,7 +62,25 @@ export function ConcertHeader({ mode, onChange, sharePath, isAtlas }: { mode: Mo
         <p>{FAN_IDENTITY ? 'Browse and save shows without registering. Link an email if you want to recover your diary or use another device.' : 'Browse shows without an account. Sign in to save concerts you attended, mark upcoming shows and keep your own memories.'} Your diary is private unless you choose to share.</p>
         <p>The concert catalogue is a work in progress. Missing a show? You can suggest a correction from a concert page.</p>
         <p className="concert-fine">Millennium Lights is an independent, unofficial fan project, not affiliated with the Backstreet Boys or their management.</p>
-        <p className="about-links"><a href="/about">About Millennium Lights</a><a href="#concert-privacy" onClick={() => { dialog.current?.close(); const details = document.getElementById('concert-privacy') as HTMLDetailsElement | null; if (details) details.open = true; }}>Concert privacy and deletion</a></p>
+        <details className="concert-legal"><summary>FAQ</summary>
+          <h3>Do I need an account?</h3>
+          <p>No. You can start as a guest on this device. Linking a verified email or Google is optional and lets you recover your diary on another device.</p>
+          <h3>How do I add a show?</h3>
+          <p>Open a show in Shows and mark that you were there. It is saved in My Shows.</p>
+          <h3>Who can see my diary?</h3>
+          <p>Only you, unless you choose to share. Each show has its own visibility choice, and your fan profile is public only if you turn it on.</p>
+          <h3>A show is missing or wrong?</h3>
+          <p>Open the show and choose “Suggest a correction”, or use “Report an issue” below.</p>
+        </details>
+        <details className="concert-legal"><summary>About Millennium Lights</summary>
+          <p>I Was There is part of Millennium Lights, the interactive world map where Backstreet Boys fans light a virtual lightstick and share a memory.</p>
+          <p><a href="/about">About Millennium Lights</a></p>
+        </details>
+        <details className="concert-legal"><summary>Concert privacy and deletion</summary>
+          <p>Attendance, favorite show and plans start private, and each show has its own visibility choice. You can remove a show or delete a memory in My Shows.</p>
+          <p>To access, correct or delete your data or account, use the Contact form on the map, writing from your sign-in address or while you still have your guest session.</p>
+          <p><a href="#concert-privacy" onClick={() => { dialog.current?.close(); const details = document.getElementById('concert-privacy') as HTMLDetailsElement | null; if (details) details.open = true; }}>Read the full concert privacy notes</a></p>
+        </details>
         <LegalText/>
         <div className="crow"><ReportLink className="clink" getToken={sessionToken} /><Social /></div>
       </div> : <div className="concert-dialog-body">
