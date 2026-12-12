@@ -93,6 +93,7 @@ function Layout({emailMessage = ''}: {emailMessage?:string}) {
     [restoring, setRestoring] = useState(configured());
   const [guest,setGuest] = useState(false);
   const previous = useRef<string | null>(null);
+  useOpenPrivacy();
   useEffect(() => {
     if (!configured()) return;
     const { data } = sessionClient().auth.onAuthStateChange((event, session) => {
@@ -163,6 +164,19 @@ function Layout({emailMessage = ''}: {emailMessage?:string}) {
       </footer>
     </>
   );
+}
+/** /i-was-there#concert-privacy (linked from the map's About panel) must open the privacy notes, not just jump to a closed box. */
+function useOpenPrivacy() {
+  useEffect(() => {
+    const open = () => {
+      if (location.hash !== '#concert-privacy') return;
+      const d = document.getElementById('concert-privacy') as HTMLDetailsElement | null;
+      if (d) { d.open = true; d.scrollIntoView({ block: 'start' }); }
+    };
+    const t = setTimeout(open, 400);      // after the page has laid out
+    addEventListener('hashchange', open);
+    return () => { clearTimeout(t); removeEventListener('hashchange', open); };
+  }, []);
 }
 function Workspace({ actor, restoring, guest }: { actor: string | null; restoring: boolean; guest: boolean }) {
   const [signIn, setSignIn] = useState(() => !actor && params.get('signin') === '1'),
