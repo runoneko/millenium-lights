@@ -193,7 +193,7 @@ function Workspace({ actor, restoring, guest }: { actor: string | null; restorin
     writeNavigationState('my-group:' + actor, group);
     writeNavigationState('my-page:' + actor + ':' + group, page);
   }, [actor, group, page]);
-  const [expanded, setExpanded] = useState('');
+  const [expanded, setExpanded] = useState(''), [reporting, setReporting] = useState(false);
   const [onboarding, setOnboarding] = useState(false),
     [renaming, setRenaming] = useState(false);
   const locked = useRef(false),
@@ -429,13 +429,18 @@ function Workspace({ actor, restoring, guest }: { actor: string | null; restorin
             {actor && d?.item && (d.item.intent || d.item.memory) && <div className="concert-own">{tools(d.item)}</div>}
             <a className="concert-diary-link" href={WORLD + '?tab=my-shows'}>My Shows <span aria-hidden="true">›</span></a>
             <div className="concert-community">
-              <PublicList show={show.value} kind="names" refresh={version} report={report} />
+              <PublicList show={show.value} kind="names" refresh={version} reporting={reporting} report={e => { setReporting(false); report(e); }} />
               {show.value.status === 'completed' && (
-                <PublicList show={show.value} kind="memories" refresh={version} report={report} />
+                <PublicList show={show.value} kind="memories" refresh={version} reporting={reporting} report={e => { setReporting(false); report(e); }} />
               )}
             </div>
             <ShowDetails show={show.value}/>
-            <div className="concert-correction"><ReportLink preset={{ entity: 'concert', id: show.value.publicId, name: show.value.venue }} label="Suggest a correction or report a problem" getToken={sessionToken} /></div>
+            {/* One place for every report on this page. Names and memories: pick one with the flag that appears. */}
+            <div className="concert-correction">
+              {reporting
+                ? <p className="report-hint" role="status">Tap the flag next to the name or memory you want to report. <button type="button" className="report-link" onClick={() => setReporting(false)}>Cancel</button></p>
+                : <><ReportLink preset={{ entity: 'concert', id: show.value.publicId, name: show.value.venue }} label="Suggest a correction" getToken={sessionToken} /><span aria-hidden="true"> · </span><button type="button" className="report-link" onClick={() => setReporting(true)}>Report a name or memory</button></>}
+            </div>
           </div>
         )
       ) : tab === 'account' ? (

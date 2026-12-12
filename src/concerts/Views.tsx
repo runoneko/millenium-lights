@@ -178,10 +178,12 @@ export function PublicList({
   kind,
   refresh,
   report,
+  reporting = false,
 }: {
   show: Show;
   kind: 'names' | 'memories';
   refresh: number;
+  reporting?: boolean;
   report: (entry: PublicEntry) => void;
 }) {
   const [pages, setPages] = useState<unknown[]>([null]),
@@ -217,7 +219,7 @@ export function PublicList({
               <div className="entry">
                 <div className="entry-head">
                   {item.profile && fanId.test(item.profile) ? <a className="entry-name" href={fanPath(item.profile)}><strong>{item.name}</strong></a> : <strong>{item.name}</strong>}
-                  <button type="button" className="report-text" onClick={() => report(item)}>Report {names ? 'name' : 'memory'}</button>
+                  {reporting && <button type="button" className="report-flag" onClick={() => report(item)} aria-label={`Report ${item.name}'s ${names ? 'name' : 'memory'}`} title={names ? 'Report name' : 'Report memory'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m0 0h11l-2 4 2 4H5"/></svg></button>}
                 </div>
                 {item.body && <p>{item.body}</p>}
               </div>

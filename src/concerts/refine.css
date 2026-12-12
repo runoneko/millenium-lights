@@ -492,3 +492,11 @@ body:has(#diary) { background: var(--concert-space, #0b0e1c); transition: backgr
 #diary .account-name-row strong { color: var(--ink); font-weight: 500; font-size: 16px; }
 #diary .account-small { min-height: 32px; padding: 4px 14px; font-size: 13px; flex: none; }
 #diary .account-signout { display: flex; justify-content: center; border-top: 1px solid var(--line); padding: 22px 0 8px; }
+
+/* Report on names and memories: a small, quiet flag instead of repeated words */
+#diary .report-flag { flex: none; display: grid; place-items: center; width: 32px; height: 32px; min-height: 32px; margin: -6px -8px -6px auto; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink2); opacity: .45; cursor: pointer; transition: opacity .15s, background .15s; }
+#diary .report-flag svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+#diary .report-flag:hover, #diary .report-flag:focus-visible { opacity: 1; background: rgba(146,169,207,.12); }
+#diary .report-flag { opacity: .85; color: #ffb4b4; }
+#diary .report-hint { margin: 0; font-size: 13px; color: var(--ink2); }
+#diary .concert-correction > span { color: var(--ink2); }
