@@ -500,3 +500,24 @@ body:has(#diary) { background: var(--concert-space, #0b0e1c); transition: backgr
 #diary .report-flag { opacity: .85; color: #ffb4b4; }
 #diary .report-hint { margin: 0; font-size: 13px; color: var(--ink2); }
 #diary .concert-correction > span { color: var(--ink2); }
+
+/* ===== Same placement as the Millennium Lights map (measured on the homepage) =====
+   Header: 40px icons, 10px from the top and sides, 2px apart; the right-hand group sits exactly where the map's does.
+   Map controls: the zoom-out button ends 249px above the bottom on phones and 264px on desktop, as on the homepage. */
+@media (max-width: 759px) {
+  #diary .diary-head { padding: calc(10px + env(safe-area-inset-top,0px)) 10px 4px; min-height: 0; align-items: start; }
+  #diary .diary-head .concert-right { gap: 2px; }
+  #diary .diary-head .concert-right .ib, #diary:has(> .world-stage) > .diary-head .concert-right .ib { width: 40px; height: 40px; min-height: 40px; }
+  #diary .diary-head .concert-left { gap: 2px; }
+  #diary .diary-head .concert-left .rankbtn, #diary:has(> .world-stage) > .diary-head .concert-left .rankbtn { width: min(40px, calc((100vw - 20px - 166px - 6px - 8px) / 5)); height: 40px; min-height: 40px; }
+  #diary .diary-head .section-link[aria-current]::after, #diary .diary-head .account-link[aria-current]::after { bottom: 2px; }
+  #diary .map-tools.atlas-map-tools { right: 16px; bottom: calc(205px + env(safe-area-inset-bottom,0px)); }
+}
+@media (max-width: 359px) {
+  #diary .diary-head, #diary:has(> .world-stage) > .diary-head { padding-inline: 6px; }
+  #diary .diary-head :is(.concert-left, .concert-right) { gap: 0; }
+  #diary .diary-head .concert-right .ib, #diary .diary-head .concert-left .rankbtn, #diary:has(> .world-stage) > .diary-head :is(.rankbtn,.ib) { width: calc((100vw - 18px) / 9); }
+}
+@media (min-width: 760px) {
+  #diary .map-tools.atlas-map-tools { right: 32px; bottom: 220px; }
+}

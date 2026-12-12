@@ -49,6 +49,8 @@ const origin = !FAN_IDENTITY && requestedOrigin?.startsWith('profile:') ? null :
 const requestedProfile = params.get('profile');
 const publicProfile = FAN_IDENTITY && !id && location.pathname === WORLD && requestedProfile && fanId.test(requestedProfile) ? requestedProfile : null;
 const venue = !id && !publicProfile && location.pathname === WORLD ? readVenue(params) : null;
+// A venue page, or a show opened from the atlas: going back to the atlas should keep the view the person left.
+try { if (venue || (id && origin === 'map')) sessionStorage.setItem('ml_atlas_return', '1'); } catch { /* storage off */ }
 const query = params.get('tab');
 // Old links (/i-was-there?tab=my-shows&account=1) now open the account page.
 const legacyAccount = query === 'my-shows' && params.get('account') === '1';

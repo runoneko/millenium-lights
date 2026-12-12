@@ -12,7 +12,7 @@ import { CENT, guessCountry } from '../lib/countries';
 import points from './venue-points.json';
 import { venuePoints } from './api';
 import { XmasSnow, useFestive } from '../components/XmasDay';
-import { catalog, countryName, nextPerformance, venuePath, type Performance } from './venue';
+import { catalog, catalogProgress, countryName, nextPerformance, onCatalogProgress, staleCatalog, venuePath, type Performance } from './venue';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
 type Venue = { name: string; city: string; country: string; point: number[]; shows: Performance[] };
@@ -21,6 +21,16 @@ type VenueFilter = (typeof FILTERS)[number];
 const storage = 'ml_concert_atlas';
 // Invalidate only the old overview camera; keep the filter and selected venue.
 const CAMERA_LAYOUT = 'homepage-v4';
+// Open like the homepage globe. Keep the person's last view (camera and open venue) only when they come back to the
+// atlas: browser Back, or from a venue or show page opened from here. Otherwise every visit starts the same way.
+const RETURNING = (() => {
+  try {
+    const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    const back = nav?.type === 'back_forward' || sessionStorage.getItem('ml_atlas_return') === '1';
+    sessionStorage.removeItem('ml_atlas_return');
+    return back;
+  } catch { return false; }
+})();
 function restore() {
   try {
     return JSON.parse(sessionStorage.getItem(storage) || '{}') || {};
@@ -229,16 +239,19 @@ function createAtlasRenderer(m: any) {
 
 export function Atlas({ lighting }: { lighting: ModeName }) {
   const loaded = useLoad('atlas', catalog);
+  // Until the full catalogue arrives: draw a recent saved copy at once, then each page as it comes in.
+  const [early, setEarly] = useState(() => { const s = staleCatalog(); return s.length ? s : catalogProgress(); });
+  useEffect(() => onCatalogProgress(() => setEarly(e => { const p = catalogProgress(); return p.length > e.length ? p : e; })), []);
   const [filter, setFilter] = useState<VenueFilter>(() => {
     const saved = restore().filter;
     return FILTERS.includes(saved) ? saved : 'All';
   }),
-    [selected, select] = useState<string>(() => restore().selected || '');
+    [selected, select] = useState<string>(() => (RETURNING && restore().selected) || '');
   const dbPoints = useLoad('atlas-points', venuePoints);   // a failure here only means fewer venues on the map
   const pointMap = useMemo(() => new Map((dbPoints.value || []).map((v) => [v.venue + '\u0000' + v.city, v.point] as [string, [number, number]])), [dbPoints.value]);
   const venues = useMemo(() => {
     const groups = new Map<string, Venue>();
-    for (const s of loaded.value || []) {
+    for (const s of (loaded.value || early) as Performance[]) {
       const curated = points[s.venue];
       const point = curated && curated.city === s.city ? curated.point : pointMap.get(s.venue + '\u0000' + s.city);   // curated file first, then approved Wikidata points from the database
       if (!point) continue;
@@ -252,7 +265,7 @@ export function Atlas({ lighting }: { lighting: ModeName }) {
         (filter === 'All' ||
           (filter === 'Upcoming' ? hasUpcoming(v) : v.shows.some((s) => s.status === 'completed'))),
     );
-  }, [loaded.value, filter, pointMap]);
+  }, [loaded.value, early, filter, pointMap]);
   const active = venues.find((v) => v.name === selected);
   const next = active ? nextPerformance(active.shows) : undefined;
   const sheet = useRef<HTMLElement>(null);
@@ -333,7 +346,7 @@ function Globe({
   currentLighting.current = lighting;
   const renderer = useRef<ReturnType<typeof createAtlasRenderer> | null>(null);
   const lastPalette = useRef<Pal | null>(null);
-  const lastSelection = useRef<string>(restore().cameraLayout === CAMERA_LAYOUT && restore().cameraDesktop === (innerWidth >= 760) ? restore().selected || '' : '');
+  const lastSelection = useRef<string>(RETURNING && restore().cameraLayout === CAMERA_LAYOUT && restore().cameraDesktop === (innerWidth >= 760) ? restore().selected || '' : '');
   const current = useRef({ venues, pick });
   current.current = { venues, pick };
   const redraw = useRef<() => void>(null);
@@ -347,7 +360,7 @@ function Globe({
       const desktop = innerWidth >= 760;
       // A centered desktop composition, with separate room for the title and actions.
       // Preserve the saved camera after the first visit to this layout.
-      const sameCamera = state.cameraLayout === CAMERA_LAYOUT && state.cameraDesktop === desktop;
+      const sameCamera = RETURNING && state.cameraLayout === CAMERA_LAYOUT && state.cameraDesktop === desktop;
       // Match WorldMap's country-centred opening view and its .95 / 1.55
       // overview zoom. Fit only on unusually narrow or short viewports.
       const c = CENT[guessCountry()] || [10, 25];

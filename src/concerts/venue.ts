@@ -80,12 +80,21 @@ export async function catalog(signal: AbortSignal, venue?: VenueIdentity): Promi
 const MAX_PAGES = 40;
 // Public catalogue only (no personal data). Kept ten minutes so reopening the diary is instant; a new show appears after that.
 const CACHE_MS = 10 * 60 * 1000;
-function cachedRows(mode: string): Show[] | null {
+function cachedRows(mode: string, maxAge = CACHE_MS): Show[] | null {
   try {
     const v = JSON.parse(localStorage.getItem('ml_catalog_' + mode) || 'null');
-    return v && Date.now() - v.at < CACHE_MS && Array.isArray(v.rows) && v.rows.length ? v.rows : null;
+    return v && Date.now() - v.at < maxAge && Array.isArray(v.rows) && v.rows.length ? v.rows : null;
   } catch { return null; }
 }
+/** The atlas may show an older copy (up to a week) at once while the fresh catalogue loads. Never used for filters. */
+export function staleCatalog(): Show[] {
+  const week = 7 * 24 * 3600 * 1000;
+  return [...new Map([...(cachedRows('browse', week) || []), ...(cachedRows('upcoming', week) || [])].map(s => [s.publicId, s])).values()];
+}
+// Rows received so far while the catalogue pages in, so the atlas can draw venues page by page instead of waiting.
+const partial = new Map<string, Show[]>(), listeners = new Set<() => void>();
+export function catalogProgress(): Show[] { return [...new Map([...(partial.get('browse') || []), ...(partial.get('upcoming') || [])].map(s => [s.publicId, s])).values()]; }
+export function onCatalogProgress(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; }
 function cacheRows(mode: string, rows: Show[]) {
   try { localStorage.setItem('ml_catalog_' + mode, JSON.stringify({ at: Date.now(), rows })); } catch { /* storage full or blocked: just skip */ }
 }
@@ -101,6 +110,7 @@ export function loadMode(mode: 'browse' | 'upcoming', signal?: AbortSignal) {
       for (let i = 0; i < MAX_PAGES; i++) {
         const page = await search(mode, '', null, cursor, new AbortController().signal, null, 50);
         rows.push(...page.items);
+        partial.set(mode, rows.slice()); listeners.forEach(fn => fn());
         if (!page.next) { const all = [...new Map(rows.map(s => [s.publicId, s])).values()]; cacheRows(mode, all); return { rows: all, complete: true }; }
         const key = JSON.stringify(page.next);
         if (seen.has(key)) throw Error('Concert catalog pagination interrupted. Please retry.');
