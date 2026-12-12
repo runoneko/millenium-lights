@@ -4,8 +4,11 @@ import { ReportLink } from '../report/ReportLink';
 import { Social } from '../components/Social';
 import { sessionToken } from './api';
 import { FAN_IDENTITY } from '../config';
-import { InfoIcon, ShareIcon, CloseIcon } from '../components/Icons';
+import { InfoIcon, ShareIcon, CloseIcon, AccountIcon } from '../components/Icons';
 import { LightingMenu } from '../components/LightingMenu';
+import { SectionLinks } from './Views';
+import { sectionPath } from './navigation';
+import { rememberAccountReturn } from '../lib/accountReturn';
 import type { Mode } from '../lib/palette';
 
 // Same quiet outline controls as the original Millennium Lights toolbar.
@@ -16,7 +19,7 @@ function GuideIcon() {
   return <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 4h2m4 0h2m-8 3h2"/></svg>;
 }
 
-export function ConcertHeader({ mode, onChange, sharePath, isAtlas }: { mode: Mode; onChange: (mode: Mode) => void; sharePath: string; isAtlas: boolean }) {
+export function ConcertHeader({ mode, onChange, sharePath, isAtlas, tab = '', isDetail = false, brand = 'diary' }: { mode: Mode; onChange: (mode: Mode) => void; sharePath: string; isAtlas: boolean; tab?: string; isDetail?: boolean; brand?: 'diary' | 'lights' }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [panel, setPanel] = useState<'info' | 'share'>('info');
   const [message, setMessage] = useState('');
@@ -33,7 +36,7 @@ export function ConcertHeader({ mode, onChange, sharePath, isAtlas }: { mode: Mo
   }
   async function share() {
     if (!navigator.share) { await copy(); return; }
-    try { await navigator.share({ title: 'I Was There | Millennium Lights', url: link }); }
+    try { await navigator.share({ title: brand === 'lights' ? 'Millennium Lights' : 'I Was There | Millennium Lights', url: link }); }
     catch (error) { if (!(error instanceof DOMException && error.name === 'AbortError')) setMessage('Use Copy link to share this page.'); }
   }
   return <>
@@ -41,20 +44,24 @@ export function ConcertHeader({ mode, onChange, sharePath, isAtlas }: { mode: Mo
       <nav className="concert-left" aria-label="Explore Millennium Lights">
         <a className="rankbtn" href="/" aria-label="Millennium Lights" title="Millennium Lights"><LightsIcon/><span>Millennium Lights</span></a>
         <a className="rankbtn" href="/concerts-and-events" aria-label="Tour guide" title="Tour guide"><GuideIcon/><span>Tour guide</span></a>
+        <SectionLinks tab={tab} isDetail={isDetail}/>
       </nav>
       {isAtlas ? <div className="concert-atlas-brand">
         <h1 className="concert-brand" translate="no">I Was There</h1>
         <p>Explore the venues. Find your night.</p>
-      </div> : <a className="concert-brand" href="/i-was-there">I Was There</a>}
+      </div> : brand === 'lights' ? <a className="concert-brand" href="/" translate="no">Millennium Lights</a> : <a className="concert-brand" href="/i-was-there">I Was There</a>}
       <nav className="concert-right" aria-label="Site">
         <LightingMenu mode={mode} onChange={onChange}/>
-        <button className="ib" aria-label="About I Was There" title="About I Was There" onClick={() => open('info')}><InfoIcon/></button>
-        <button className="ib" aria-label="Share I Was There" title="Share I Was There" onClick={() => open('share')}><ShareIcon/></button>
+        {brand === 'lights'
+          ? <a className="ib" href="/about" aria-label="About Millennium Lights" title="About Millennium Lights"><InfoIcon/></a>
+          : <button className="ib" aria-label="About I Was There" title="About I Was There" onClick={() => open('info')}><InfoIcon/></button>}
+        <button className="ib" aria-label={brand === 'lights' ? 'Share Millennium Lights' : 'Share I Was There'} title={brand === 'lights' ? 'Share Millennium Lights' : 'Share I Was There'} onClick={() => open('share')}><ShareIcon/></button>
+        {FAN_IDENTITY && <a className="ib account-link" href={sectionPath('account')} onClick={rememberAccountReturn} aria-label="Your account and profile" title="Account and profile" aria-current={tab === 'account' ? 'page' : undefined}><AccountIcon/></a>}
       </nav>
     </header>
     <dialog ref={dialog} className="concert-dialog" data-panel={panel} aria-labelledby="concert-dialog-title" onClick={e => { if (e.target === e.currentTarget) { const r = e.currentTarget.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) e.currentTarget.close(); } }}>
       <div className="concert-dialog-head">
-        <h2 id="concert-dialog-title">{panel === 'info' ? 'About I Was There' : 'Share I Was There'}</h2>
+        <h2 id="concert-dialog-title">{panel === 'info' ? 'About I Was There' : brand === 'lights' ? 'Share Millennium Lights' : 'Share I Was There'}</h2>
         <button className="ib" aria-label="Close" onClick={() => dialog.current?.close()}><CloseIcon/></button>
       </div>
       {panel === 'info' ? <div className="concert-dialog-body">
@@ -84,7 +91,7 @@ export function ConcertHeader({ mode, onChange, sharePath, isAtlas }: { mode: Mo
         <LegalText/>
         <div className="crow"><ReportLink className="clink" getToken={sessionToken} /><Social /></div>
       </div> : <div className="concert-dialog-body">
-        <p>Explore the venues. Find your night.</p>
+        <p>{brand === 'lights' ? 'Larger than life. Brighter together.' : 'Explore the venues. Find your night.'}</p>
         <label>Share link<input readOnly value={link} onFocus={e => e.currentTarget.select()}/></label>
         <div className="concert-share-actions">
           <button className="diary-primary" onClick={share}>Share</button>

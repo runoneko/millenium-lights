@@ -26,7 +26,7 @@ export function Browse({ upcoming }: { upcoming: boolean }) {
 
 function Heading({ upcoming }: { upcoming: boolean }) {
   return <header className="catalog-heading">
-    <h1>Shows</h1>
+    <h1>Concerts</h1>
     <p>Find the nights to remember.</p>
     <nav className="catalog-mode" aria-label="Show period">
       <a href={sectionPath('browse')} aria-current={!upcoming ? 'page' : undefined}>Past shows</a>

@@ -50,3 +50,7 @@ export const BugIcon = () => (
     <path d="M9 7.5V6a3 3 0 0 1 6 0v1.5" /><rect x="7" y="7.5" width="10" height="12" rx="5" /><path d="M12 11v8M7 12.5H3.5M17 12.5h3.5M7.2 17H4.5M16.8 17h2.7M8 5 6 3.5M16 5l2-1.5" />
   </svg>
 );
+
+export const AccountIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8" /><path d="M4.5 20.5c1.2-3.7 4-5.6 7.5-5.6s6.3 1.9 7.5 5.6" /></svg>
+);

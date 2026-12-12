@@ -22,7 +22,7 @@ function Chevron({ down = false }: { down?: boolean }) {
 export function DiaryWelcome({ children, onGoogle }: { children: ReactNode; onGoogle?: () => void }) {
   return <section className="my-diary-welcome"><span className="my-diary-symbol"><TicketIcon/></span><h2>Every night has a story.</h2><p>Keep the concerts you have been to and the ones you are looking forward to, all in one place.</p><div className="my-diary-actions">{children}</div>{onGoogle ? <p className="auth-or">Your diary starts on this device. Link an account later to open it anywhere.</p> : null}<div className="auth-soon">{onGoogle ? <GoogleButton text="signin" onClick={onGoogle}/> : <GoogleButton text="continue" disabled/>}</div><a className="my-diary-text-link" href={browse}>Explore shows <Chevron/></a></section>;
 }
-export function MyShows({ diary, group, page, busy, expanded, setExpanded, onGroup, onPage, renderTools, account, accountOpen, onAccountOpen }: {
+export function MyShows({ diary, group, page, busy, expanded, setExpanded, onGroup, onPage, renderTools }: {
   diary: Diary;
   group: DiaryGroup;
   page: number;
@@ -32,9 +32,6 @@ export function MyShows({ diary, group, page, busy, expanded, setExpanded, onGro
   onGroup: (group: DiaryGroup) => void;
   onPage: (page: number) => void;
   renderTools: (item: Own) => ReactNode;
-  account: ReactNode;
-  accountOpen: boolean;
-  onAccountOpen: (open: boolean) => void;
 }) {
   const { profile, total, favorite, allCount, groupCount, items } = diary;
   const pages = Math.ceil(groupCount / 25);
@@ -73,6 +70,6 @@ export function MyShows({ diary, group, page, busy, expanded, setExpanded, onGro
       </div>;
     })}
     {pages > 1 && <div className="my-diary-pages pager"><button type="button" aria-label="Previous page" disabled={busy || page === 0} onClick={() => onPage(page - 1)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><span aria-live="polite">{page + 1} / {pages}</span><button type="button" aria-label="Next page" disabled={busy || page + 1 >= pages} onClick={() => onPage(page + 1)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></div>}
-    <section className="my-diary-account"><button type="button" className="my-diary-account-toggle" aria-expanded={accountOpen} aria-controls="my-diary-account-content" onClick={() => onAccountOpen(!accountOpen)}><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg> Account &amp; privacy</span><Chevron down={!accountOpen}/></button><div id="my-diary-account-content" hidden={!accountOpen}>{accountOpen && account}</div></section>
+    <p className="my-diary-account-link"><a href="/i-was-there?tab=account">Profile, privacy and linked lightsticks <Chevron/></a></p>
   </div>;
 }

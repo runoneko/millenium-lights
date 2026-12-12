@@ -38,8 +38,8 @@ test('unknown origins never become redirect destinations',()=>{
 test('shareable show URL is unchanged without navigation context',()=>assert.equal(nav.showLink(id),'/concerts-and-events/show/'+id));
 
 test('email callbacks accept canonical paths only',()=>{
-  for(const path of ['/i-was-there?tab=my-shows','/concerts-and-events/show/'+id]) assert.equal(nav.validDiaryReturn(path),true);
-  for(const path of ['/i-was-there','/i-was-there?tab=browse','/i-was-there?tab=my-shows&code=secret','/concerts-and-events/show/'+id+'?from=map','/concerts-and-events/show/'+id+'#fragment','/concerts-and-events/show/'+id+'\n']) assert.equal(nav.validDiaryReturn(path),false);
+  for(const path of ['/i-was-there?tab=my-shows','/i-was-there?tab=account','/concerts-and-events/show/'+id]) assert.equal(nav.validDiaryReturn(path),true);
+  for(const path of ['/i-was-there','/i-was-there?tab=browse','/i-was-there?tab=my-shows&code=secret','/i-was-there?tab=account&code=secret','/i-was-there?tab=account&account=1','/concerts-and-events/show/'+id+'?from=map','/concerts-and-events/show/'+id+'#fragment','/concerts-and-events/show/'+id+'\n']) assert.equal(nav.validDiaryReturn(path),false);
 });
 test('canonical email callback restores the tab-local origin only within one hour',()=>{
   nav.saveShowOrigin(id,'venue');
@@ -53,4 +53,12 @@ test('profile links retain their public identity when returning from concert det
  const url=new URL(nav.showLink(id,origin),'https://test.invalid');assert.equal(nav.readOrigin(url.searchParams.get('from')),origin);
  assert.equal(nav.backTarget(origin).href,'/i-was-there?profile=10000000-0000-4000-8000-000000000001');
  assert.equal(nav.readOrigin('profile:../../outside'),null);
+});
+test('account Back link only returns to same-site paths',()=>{
+  const store={};global.sessionStorage={getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=v;}};
+  const ts=require('typescript');const src=require('fs').readFileSync(require('path').join(__dirname,'../../src/lib/accountReturn.ts'),'utf8');
+  const m={exports:{}};new Function('module','exports',ts.transpileModule(src,{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText)(m,m.exports);
+  assert.deepEqual(m.exports.accountReturn(),{href:'/',label:'Back to the map'});
+  for(const [p,label] of [['/i-was-there?tab=browse','Back to I Was There'],['/','Back to the map'],['/concerts-and-events/show/ml-show-0001','Back to I Was There']]){store.ml_account_from=p;assert.deepEqual(m.exports.accountReturn(),{href:p,label});}
+  for(const p of ['//evil.invalid','https://evil.invalid','/\\\\evil','/i-was-there?tab=account','javascript:alert(1)']){store.ml_account_from=p;assert.equal(m.exports.accountReturn().href,'/');}
 });

@@ -79,7 +79,7 @@ export function SignIn({
   function destination() {
     const id = location.pathname.startsWith(HUB + '/show/') ? location.pathname.slice((HUB + '/show/').length) : null;
     if (id) saveShowOrigin(id, readOrigin(new URLSearchParams(location.search).get('from')));
-    return id ? showPath(id) : sectionPath('my-shows');
+    return id ? showPath(id) : sectionPath(new URLSearchParams(location.search).get('tab') === 'account' ? 'account' : 'my-shows');
   }
   // Google: the same PKCE return path as the email link (finishEmailFlow exchanges the code in this browser).
   async function google() {

@@ -378,10 +378,9 @@ function Globe({
       const padding = () => {
         const frame = box.current?.getBoundingClientRect();
         const title = document.querySelector('.concert-atlas-brand')?.getBoundingClientRect();
-        const tabs = document.querySelector('#diary > nav.diary-tabs')?.getBoundingClientRect();
         const height = frame?.height || innerHeight;
         const top = Math.max(0, Math.round((title?.bottom ?? 105) - (frame?.top ?? 0) + 4));
-        const nav = Math.max(0, Math.round((frame?.bottom ?? innerHeight) - (tabs?.top ?? innerHeight - 65) + 4));
+        const nav = 4;   // the section tabs now live in the top toolbar; nothing covers the lower edge
         // Reserve the same lower visual region as the lights homepage, rather
         // than centring the globe in the oversized area above a single nav row.
         const reserve = isMobileWidth()

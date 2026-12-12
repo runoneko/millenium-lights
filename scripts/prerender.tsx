@@ -1,5 +1,6 @@
 // Runs after `vite build`: renders the app to real HTML so search engines and link previews
 // get the full page (title, H1, tagline, About text, metadata) without running JavaScript.
+import './prerender-env';   // must stay the first import
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { renderToString } from 'react-dom/server';
 import App from '../src/App';

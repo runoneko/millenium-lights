@@ -417,3 +417,71 @@ body:has(#diary) { background: var(--concert-space, #0b0e1c); transition: backgr
 #diary .concert-legal summary::-webkit-details-marker { display: none; }
 #diary .concert-legal summary::before { content: ''; flex: none; width: 0; height: 0; border-left: 6px solid currentColor; border-top: 4px solid transparent; border-bottom: 4px solid transparent; opacity: .85; transition: transform .15s; }
 #diary .concert-legal[open] > summary::before { transform: rotate(90deg); }
+
+/* ===== Global navigation: sections in the top toolbar (no bottom bar) ===== */
+#diary .diary-head .section-link { position: relative; }
+#diary .diary-head .section-link[aria-current] { color: #e8f4ff; }
+#diary .diary-head .section-link[aria-current] svg { filter: drop-shadow(0 0 5px rgba(98,188,255,.75)); }
+#diary .diary-head .section-link[aria-current]::after,
+#diary .diary-head .account-link[aria-current]::after { content: ''; position: absolute; left: 50%; bottom: 3px; width: 14px; height: 2px; margin-left: -7px; border-radius: 2px; background: #62bcff; box-shadow: 0 0 6px rgba(98,188,255,.8); }
+#diary .diary-head .account-link { position: relative; }
+#diary .diary-head .account-link[aria-current] { color: #e8f4ff; }
+#diary .diary-head :is(.rankbtn,.ib):focus-visible { outline: 2px solid rgba(153,215,255,.8); outline-offset: -2px; }
+/* labels only where there is room; icons keep their tooltip and accessible name */
+#diary .diary-head .section-link > span { display: none; }
+#diary .diary-head .section-link { width: 40px; padding: 0; }
+@media (max-width: 1199px) { #diary .diary-head .concert-left .rankbtn > span { display: none; } #diary .diary-head .concert-left .rankbtn { width: 40px; padding: 0; } }
+@media (min-width: 1700px) { #diary .diary-head .section-link > span { display: inline; } #diary .diary-head .section-link { width: auto; padding: 0 10px; } }
+/* the space the bottom bar used to reserve goes back to the page */
+@media (max-width: 759px) { #diary .world-sheet { padding-bottom: calc(32px + var(--safeB)); } }
+#diary .map-tools.atlas-map-tools { bottom: calc(28px + env(safe-area-inset-bottom,0px)); }
+@media (max-width: 759px) { #diary .map-tools.atlas-map-tools { bottom: calc(52px + env(safe-area-inset-bottom,0px)); } }
+/* phones: one row of icons, the page title on its own row below (as on the map) */
+@media (max-width: 700px) {
+  #diary .diary-head { grid-template-columns: auto auto; grid-template-areas: "l r" "t t"; justify-content: space-between; height: auto; min-height: calc(54px + env(safe-area-inset-top,0px)); row-gap: 0; padding-bottom: 4px; }
+  #diary .diary-head .concert-left { grid-area: l; gap: 0; }
+  #diary .diary-head .concert-right { grid-area: r; gap: 0; }
+  #diary .diary-head > .concert-brand { grid-area: t; justify-self: center; font-size: clamp(20px,6.2vw,26px); padding: 2px 0 6px; }
+  /* tap areas share the row evenly (up to 40px); the 19px icons themselves do not change */
+  #diary .diary-head :is(.rankbtn,.ib), #diary .diary-head .concert-left .rankbtn, #diary:has(> .world-stage) > .diary-head :is(.rankbtn,.ib) { width: min(40px, calc((100vw - 24px) / 9)); height: 44px; min-height: 44px; padding: 0; }
+  #diary .diary-head .section-link[aria-current]::after, #diary .diary-head .account-link[aria-current]::after { bottom: 6px; }
+}
+@media (max-width: 359px) {
+  #diary .diary-head, #diary:has(> .world-stage) > .diary-head { padding-inline: 4px; }
+  #diary .diary-head :is(.rankbtn,.ib), #diary .diary-head .concert-left .rankbtn, #diary:has(> .world-stage) > .diary-head :is(.rankbtn,.ib) { width: calc((100vw - 10px) / 9); }
+}
+/* ===== Account page (Millennium Lights) ===== */
+#diary .account-page { max-width: 600px; margin: 0 auto; }
+#diary .account-page .concert-back { margin-bottom: 8px; }
+#diary .account-overview { text-align: center; padding: 6px 0 22px; }
+#diary .account-overview .fan-avatar { margin: 0 auto 12px; }
+#diary .account-overview .fan-avatar svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 1.4; }
+#diary .account-overview h1 { margin: 0; font-size: clamp(26px, 7vw, 34px); font-weight: 300; letter-spacing: .01em; }
+#diary .account-status { margin: 6px 0 0; color: var(--ink2); font-size: 13px; letter-spacing: .04em; }
+#diary .account-overview-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 18px; margin-top: 10px; }
+#diary .account-overview-actions :is(a, button) { min-height: 0; padding: 4px 0; border: 0; background: none; color: #bcd2f0; font: inherit; font-size: 14px; text-decoration: none; border-bottom: 1px solid rgba(188,210,240,.35); border-radius: 0; cursor: pointer; }
+#diary .account-overview-actions :is(a, button):hover { color: var(--ink); background: none; }
+#diary .account-warning { margin: 16px auto 0; max-width: 460px; padding: 10px 14px; border: 1px solid rgba(255,206,120,.3); border-radius: 14px; background: rgba(255,190,90,.06); color: #f1dcb4; font-size: 13.5px; line-height: 1.5; }
+#diary .account-warning a { color: #ffe4ad; }
+#diary .account-overview p.account-warning { line-height: 1.5; text-align: left; }
+#diary .account-overview p.account-warning a { display: inline; min-height: 0; padding: 0; }
+#diary .account-section summary { justify-content: flex-start; }
+#diary .account-section summary small { margin-left: auto; color: var(--ink2); font-size: 12.5px; }
+#diary .account-section summary { color: var(--ink); font-size: 15px; min-height: 44px; }
+#diary .account-section-body { padding: 4px 0 8px; display: grid; gap: 10px; justify-items: start; }
+#diary .account-section-body > p { margin: 0; font-size: 14px; color: #c0cde4; line-height: 1.55; }
+#diary .account-section-body :is(form, .fan-light-row, .fan-account, .notice) { justify-self: stretch; }
+#diary .account-field { display: flex; justify-content: space-between; gap: 12px; width: 100%; }
+#diary .account-field span { color: var(--ink2); }
+#diary .account-field strong { font-weight: 500; color: var(--ink); }
+#diary .account-section .fan-account { border: 0; background: none; padding: 0; border-radius: 0; }
+#diary .account-section .fan-account h2 { font-size: 15px !important; font-weight: 500; margin: 4px 0 6px; }
+#diary .account-intro { text-align: center; padding: 20px 0; }
+#diary .account-intro h1 { font-size: clamp(24px, 6.4vw, 32px); font-weight: 300; }
+#diary .account-intro p { color: var(--ink2); }
+#diary .account-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 14px; }
+#diary .my-diary-account-link { text-align: center; margin: 26px 0 8px; font-size: 14px; }
+#diary .my-diary-account-link a { color: var(--ink2); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
+#diary .my-diary-account-link a:hover { color: var(--ink); }
+#diary .my-diary-account-link svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+@media (prefers-reduced-motion: reduce) { #diary .diary-head :is(.rankbtn,.ib) { transition: none; } }

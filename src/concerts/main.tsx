@@ -10,7 +10,7 @@ import {
   type Intent,
   type Pending,
 } from './domain';
-import { Manage, Notice, PublicList, Tabs, BackLink } from './Views';
+import { Manage, Notice, PublicList, BackLink } from './Views';
 import { Browse } from './Browse';
 import { SignIn } from './Auth';
 import { ReportLink } from '../report/ReportLink';
@@ -28,7 +28,7 @@ import { AUTH_GOOGLE, FAN_IDENTITY } from '../config';
 import { fanId, fanPath } from '../lib/fanPublic';
 import { finishEmailFlow, withBrowserAuthLock, clearEmailFlow, authFlowOwner } from './identity';
 import { GuestStart } from './GuestStart';
-import { FanSettings, LinkLightsCard } from './FanAccount';
+import { AccountPage } from './Account';
 import { FanProfile } from './FanProfile';
 import { MyShows, DiaryWelcome, type DiaryGroup } from './MyShows';
 import { mine, store, isDetail } from '../lib/store';
@@ -50,7 +50,9 @@ const requestedProfile = params.get('profile');
 const publicProfile = FAN_IDENTITY && !id && location.pathname === WORLD && requestedProfile && fanId.test(requestedProfile) ? requestedProfile : null;
 const venue = !id && !publicProfile && location.pathname === WORLD ? readVenue(params) : null;
 const query = params.get('tab');
-const tab = !venue && ['my-shows', 'upcoming', 'browse'].includes(query) ? query : 'map';
+// Old links (/i-was-there?tab=my-shows&account=1) now open the account page.
+const legacyAccount = query === 'my-shows' && params.get('account') === '1';
+const tab = !venue && legacyAccount ? 'account' : !venue && ['my-shows', 'upcoming', 'browse', 'account'].includes(query) ? query : 'map';
 const isAtlas = tab === 'map' && !id && !venue && !publicProfile;
 function stash(p: Pending | null) {
   try {
@@ -115,11 +117,10 @@ function Layout({emailMessage = ''}: {emailMessage?:string}) {
   }, []);
   return (
     <>
-      <ConcertHeader isAtlas={isAtlas} mode={mode} onChange={changeMode} sharePath={publicProfile ? fanPath(publicProfile) : id && showId.test(id) ? showPath(id) : venue ? venuePath(venue) : WORLD} />
+      <ConcertHeader isAtlas={isAtlas} brand={tab === 'account' && !id && !venue && !publicProfile ? 'lights' : 'diary'} tab={id ? originSection(origin) : publicProfile ? '' : tab} isDetail={!!(id || venue)} mode={mode} onChange={changeMode} sharePath={tab === 'account' && !id && !venue && !publicProfile ? '/' : publicProfile ? fanPath(publicProfile) : id && showId.test(id) ? showPath(id) : venue ? venuePath(venue) : WORLD} />
       {import.meta.env.DEV && import.meta.env.VITE_CONCERTS_FIXTURES === 'on' && (
         <p role="note">LOCAL TEST DATA</p>
       )}
-      <Tabs tab={id ? originSection(origin) : publicProfile ? '' : tab} isDetail={!!(id || venue)} />
       <div className={isAtlas ? 'world-stage' : 'world-sheet'}>
         {emailMessage && <p className="fan-auth-message" role="status">{emailMessage}</p>}
         {publicProfile ? <FanProfile id={publicProfile} actor={actor}/> : isAtlas ? (
@@ -131,7 +132,7 @@ function Layout({emailMessage = ''}: {emailMessage?:string}) {
         )}
       </div>
       <footer className="diary-footer">
-        <details id="concert-privacy" className="footer-privacy">
+        {tab !== 'account' && <details id="concert-privacy" className="footer-privacy">
           <summary>Privacy, your data and account deletion</summary>
           <p>The full texts are in our <a href="/privacy">Privacy Policy</a> and <a href="/terms">Terms of Use</a>. In short:</p>
           <h4>Your diary</h4>
@@ -159,8 +160,8 @@ function Layout({emailMessage = ''}: {emailMessage?:string}) {
             still have your guest session. We verify ownership before deleting the account and its diary.
             Anonymous lightsticks have their own separate removal keys.
           </p>
-        </details>
-        <a className="footer-back" href="/">Back to Millennium Lights</a>
+        </details>}
+        {tab !== 'account' && <a className="footer-back" href="/">Back to Millennium Lights</a>}
       </footer>
     </>
   );
@@ -192,7 +193,7 @@ function Workspace({ actor, restoring, guest }: { actor: string | null; restorin
     writeNavigationState('my-group:' + actor, group);
     writeNavigationState('my-page:' + actor + ':' + group, page);
   }, [actor, group, page]);
-  const [expanded, setExpanded] = useState(''), [accountOpen, setAccountOpen] = useState(() => tab === 'my-shows' && params.get('account') === '1');
+  const [expanded, setExpanded] = useState('');
   const [onboarding, setOnboarding] = useState(false),
     [renaming, setRenaming] = useState(false);
   const locked = useRef(false),
@@ -207,7 +208,7 @@ function Workspace({ actor, restoring, guest }: { actor: string | null; restorin
     id && showId.test(id) ? detail(id, s) : Promise.resolve(null),
   );
   const personal = useLoad(JSON.stringify([actor, id, group, page, version]), (s) =>
-    actor && (id || tab === 'my-shows') ? owner(actor, id, group, page, s) : Promise.resolve(null),
+    actor && (id || tab === 'my-shows' || tab === 'account') ? owner(actor, id, group, page, s) : Promise.resolve(null),
   );
   const d = personal.value,
     profile = d?.profile;
@@ -304,7 +305,12 @@ function Workspace({ actor, restoring, guest }: { actor: string | null; restorin
     const p = pending(null);
     if (p) stash({ ...p, actor: who });
     // New root reads the actor-bound pending intent, even if the SDK notified listeners during verification.
-    location.replace(id ? showLink(id, origin) : WORLD + '?tab=my-shows');
+    location.replace(id ? showLink(id, origin) : WORLD + '?tab=' + (tab === 'account' ? 'account' : 'my-shows'));
+  }
+  async function signOut() {
+    stash(null);
+    const { error } = await withBrowserAuthLock(async()=>{ const c=sessionClient(); if((await c.auth.getSession()).data.session?.user.id!==actor)return {error:new Error('Session changed')};clearEmailFlow(authFlowOwner());return c.auth.signOut({scope:'local'}); });
+    if (error) setError('Sign-out failed. Try again.');
   }
   const login = (
     <SignIn
@@ -393,14 +399,14 @@ function Workspace({ actor, restoring, guest }: { actor: string | null; restorin
           </button>
         </div>
       )}
-      {tab !== 'my-shows' && guestStart && !actor && <GuestStart onVerified={verified} onCancel={()=>{stash(null);setGuestStart(false);}} onSignIn={()=>{setGuestStart(false);setSignIn(true);}}/>}
-      {tab !== 'my-shows' && signIn && !actor && login}
-      {(renaming || onboarding) && actor && nameForm}
+      {tab !== 'my-shows' && tab !== 'account' && guestStart && !actor && <GuestStart onVerified={verified} onCancel={()=>{stash(null);setGuestStart(false);}} onSignIn={()=>{setGuestStart(false);setSignIn(true);}}/>}
+      {tab !== 'my-shows' && tab !== 'account' && signIn && !actor && login}
+      {(renaming || onboarding) && actor && tab !== 'account' && nameForm}
       {id ? (
         !show.value ? (
           show.value === null ? (
             <p>
-              This performance is unavailable. <a href={WORLD + '?tab=browse'}>Shows</a>
+              This performance is unavailable. <a href={WORLD + '?tab=browse'}>Concerts</a>
             </p>
           ) : (
             <Notice error={show.error} retry={show.retry} />
@@ -432,6 +438,23 @@ function Workspace({ actor, restoring, guest }: { actor: string | null; restorin
             <div className="concert-correction"><ReportLink preset={{ entity: 'concert', id: show.value.publicId, name: show.value.venue }} label="Suggest a correction or report a problem" getToken={sessionToken} /></div>
           </div>
         )
+      ) : tab === 'account' ? (
+        <section className="account-page" aria-labelledby="account-title">
+          {guestStart && !actor && <GuestStart onVerified={verified} onCancel={()=>{stash(null);setGuestStart(false);}} onSignIn={()=>{setGuestStart(false);setSignIn(true);}}/>}
+          {signIn && !actor && login}
+          {restoring ? <Notice /> : !actor ? (
+            !signIn && !guestStart && <div className="account-intro">
+              <h1 id="account-title">Your Millennium Lights account</h1>
+              <p>Keep your fan profile, your linked lightsticks and your concert diary together. You can start as a guest on this device, with no email.</p>
+              <div className="account-actions">{FAN_IDENTITY ? <><button className="diary-primary" onClick={()=>setGuestStart(true)}>Start as a guest</button><button onClick={()=>setSignIn(true)}>Sign in</button></> : <button className="diary-primary" onClick={()=>setSignIn(true)}>Sign in</button>}</div>
+            </div>
+          ) : !d ? <Notice error={personal.error} retry={personal.retry} /> : (
+            <AccountPage actor={actor} guest={guest} profile={profile} concerts={d.allCount}
+              editingName={renaming || onboarding} nameForm={nameForm}
+              onEditName={() => { if (profile) { setName(profile.name); setRenaming(true); } else setOnboarding(true); }}
+              onSignOut={signOut} />
+          )}
+        </section>
       ) : tab === 'my-shows' ? (
         <>
           <h1 className="view-title">My Shows</h1>
@@ -444,33 +467,10 @@ function Workspace({ actor, restoring, guest }: { actor: string | null; restorin
           ) : !d ? (
             <Notice error={personal.error} retry={personal.retry} />
           ) : (<>
-            {FAN_IDENTITY && <LinkLightsCard actor={actor} hasProfile={!!profile} onOpenAccount={()=>setAccountOpen(true)}/>}
             <MyShows diary={d} group={group} page={page} busy={busy} expanded={expanded} setExpanded={setExpanded}
               onGroup={next=>{if(next===group)return;setGroup(next);setPage(restorePage(readNavigationState('my-page:' + actor + ':' + next, 0)));setExpanded('');}}
               onPage={next=>{setPage(next);setExpanded('');}}
-              renderTools={tools} accountOpen={accountOpen} onAccountOpen={setAccountOpen} account={<>
-              {profile && (
-                <button
-                  onClick={() => {
-                    setName(profile.name);
-                    setRenaming(true);
-                  }}
-                >
-                  Rename display name
-                </button>
-              )}
-              {FAN_IDENTITY && <FanSettings actor={actor} guest={guest} hasProfile={!!profile} shows={d.allCount} onName={()=>setOnboarding(true)}/>}
-              {!guest && <button
-                onClick={async () => {
-                  stash(null);
-                  const { error } = await withBrowserAuthLock(async()=>{ const c=sessionClient(); if((await c.auth.getSession()).data.session?.user.id!==actor)return {error:new Error('Session changed')};clearEmailFlow(authFlowOwner());return c.auth.signOut({scope:'local'}); });
-                  if (error) setError('Sign-out failed. Try again.');
-                }}
-              >
-                Sign out
-              </button>}
-              {guest && <p className="fan-linked-note">Link your email before signing out or clearing browser data. An unlinked guest diary cannot be recovered on another device.</p>}
-            </>}/>
+              renderTools={tools}/>
           </>)}
         </>
       ) : (
@@ -512,8 +512,9 @@ if (import.meta.env.VITE_CONCERTS_DIARY === 'on') {
   if (tab === 'my-shows' || query || venue || publicProfile)
     document.querySelector('meta[name=robots]')?.setAttribute('content', 'noindex,follow');
   if (venue) document.title = venue.name + ' | I Was There | Millennium Lights';
+  if (tab === 'account' && !id && !venue && !publicProfile) document.title = 'Your account | Millennium Lights';
   startAnalytics();
-  track(id ? 'concert-show-viewed' : tab === 'my-shows' ? 'concert-my-shows-opened' : 'concerts-opened');
+  track(id ? 'concert-show-viewed' : tab === 'my-shows' ? 'concert-my-shows-opened' : tab === 'account' ? 'concert-account-opened' : 'concerts-opened');
   createRoot(document.getElementById('diary')!).render(
     <Boundary>
       <Layout emailMessage={emailMessage}/>
