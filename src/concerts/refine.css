@@ -485,3 +485,10 @@ body:has(#diary) { background: var(--concert-space, #0b0e1c); transition: backgr
 #diary .my-diary-account-link a:hover { color: var(--ink); }
 #diary .my-diary-account-link svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; }
 @media (prefers-reduced-motion: reduce) { #diary .diary-head :is(.rankbtn,.ib) { transition: none; } }
+
+#diary .account-name-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; }
+#diary .account-name-row p { margin: 0; display: grid; gap: 2px; }
+#diary .account-name-row span { color: var(--ink2); font-size: 13px; }
+#diary .account-name-row strong { color: var(--ink); font-weight: 500; font-size: 16px; }
+#diary .account-small { min-height: 32px; padding: 4px 14px; font-size: 13px; flex: none; }
+#diary .account-signout { display: flex; justify-content: center; border-top: 1px solid var(--line); padding: 22px 0 8px; }

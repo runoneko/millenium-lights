@@ -37,14 +37,16 @@ export function AccountPage({ actor, guest, profile, concerts, editingName, name
       <p className="account-status">{status}{profile && !profile.approved ? ' · name awaiting review' : ''}{s ? ' · profile ' + (!s.visible ? 'private' : s.approved ? 'public' : 'public after review') : ''}</p>
       <div className="account-overview-actions">
         {publicLink && <a className="diary-link" href={publicLink}>View my public profile</a>}
-        {!guest && <button type="button" className="diary-link" onClick={onSignOut}>Sign out</button>}
       </div>
       {guest && <p className="account-warning">Your diary and settings live only in this browser until you link an email. <a href="#account-security" onClick={() => { if (security.current) security.current.open = true; }}>Keep them safe</a></p>}
     </header>
 
     <Section title="Personal information" refEl={personal}>
-      <p className="account-field"><span>Display name</span><strong>{profile?.name || 'Not chosen yet'}</strong></p>
-      {editingName ? nameForm : <button type="button" onClick={editName}>{profile ? 'Change display name' : 'Choose a display name'}</button>}
+      <div className="account-name-row">
+        <p><span>Display name</span><strong>{profile?.name || 'Not chosen yet'}</strong></p>
+        {!editingName && <button type="button" className="account-small" onClick={editName}>{profile ? 'Change display name' : 'Choose a display name'}</button>}
+      </div>
+      {editingName && nameForm}
       <p className="account-field"><span>Concerts in your diary</span><strong>{concerts}</strong></p>
     </Section>
 
@@ -62,7 +64,6 @@ export function AccountPage({ actor, guest, profile, concerts, editingName, name
         <EmailLink actor={actor} shows={concerts} />
       </> : <>
         <p>Your account is linked. Sign in with the same method on any device to open your diary.</p>
-        <button type="button" onClick={onSignOut}>Sign out</button>
       </>}
     </div></details>
 
@@ -70,5 +71,6 @@ export function AccountPage({ actor, guest, profile, concerts, editingName, name
       <p>You can remove a show or delete a memory in My Shows. To access, correct or delete your data or your whole account, write through the Contact form on the map from your sign-in address{guest ? ', or while you still have this guest session' : ''}. We verify ownership before deleting anything. Anonymous lightsticks have their own removal keys.</p>
       <p><a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Use</a></p>
     </Section>
+    {!guest && <div className="account-signout"><button type="button" className="account-small" onClick={onSignOut}>Sign out</button></div>}
   </div>;
 }
